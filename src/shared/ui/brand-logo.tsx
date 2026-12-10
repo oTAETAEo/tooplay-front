@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, useWindowDimensions } from 'react-native';
 
 /**
@@ -20,6 +21,7 @@ export function getBrandLogoTop(screenHeight: number) {
 
 export function BrandLogo() {
   const { width, height } = useWindowDimensions();
+  const { t } = useTranslation();
 
   return (
     <Image
@@ -28,7 +30,7 @@ export function BrandLogo() {
         styles.logo,
         { top: getBrandLogoTop(height), left: (width - BRAND_LOGO_SIZE.width) / 2 },
       ]}
-      accessibilityLabel="TOOPLAY, 운동이 이야기가 되는 공간"
+      accessibilityLabel={t('common.brandLabel')}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text } from 'react-native';
 
 import { radius, socialBrandColors, typography } from '@/shared/theme';
@@ -10,13 +11,13 @@ import { radius, socialBrandColors, typography } from '@/shared/theme';
 
 const PROVIDERS = {
   google: {
-    label: 'Google 로 계속하기',
+    labelKey: 'auth.continueWithGoogle',
     icon: require('@/assets/images/login/google-logo.png'),
     iconSize: { width: 26, height: 26 },
     colors: socialBrandColors.google,
   },
   apple: {
-    label: 'Apple 로 계속하기',
+    labelKey: 'auth.continueWithApple',
     icon: require('@/assets/images/login/apple-logo.png'),
     iconSize: { width: 25, height: 28 },
     colors: socialBrandColors.apple,
@@ -33,7 +34,9 @@ type SocialLoginButtonProps = {
 };
 
 export function SocialLoginButton({ provider, onPress }: SocialLoginButtonProps) {
-  const { label, icon, iconSize, colors } = PROVIDERS[provider];
+  const { t } = useTranslation();
+  const { labelKey, icon, iconSize, colors } = PROVIDERS[provider];
+  const label = t(labelKey);
 
   return (
     <Pressable

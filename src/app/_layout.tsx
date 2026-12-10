@@ -9,12 +9,15 @@ import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
+import { setupI18n } from '@/shared/i18n';
 import { fontAssets } from '@/shared/theme';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
 SplashScreen.preventAutoHideAsync();
 // API 클라이언트가 로그인 토큰을 쓰게 연결한다(ADR-0002).
 connectAuthToApiClient();
+// 기기 언어로 문구와 Accept-Language를 정한다(ADR-0005).
+setupI18n();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);

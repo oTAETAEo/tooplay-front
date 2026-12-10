@@ -1,0 +1,17 @@
+import jaAuth from './locales/ja/auth.json';
+import jaCommon from './locales/ja/common.json';
+import jaErrors from './locales/ja/errors.json';
+import jaHome from './locales/ja/home.json';
+import koAuth from './locales/ko/auth.json';
+import koCommon from './locales/ko/common.json';
+import koErrors from './locales/ko/errors.json';
+import koHome from './locales/ko/home.json';
+
+/**
+ * 문구 파일 모음. 기능마다 파일을 나누고, 키는 `t('auth.continueWithGoogle')`처럼 파일 이름으로 시작한다.
+ * 새 기능 문구 파일을 만들면 여기에 ko, ja 둘 다 추가한다(빠지면 resources.test.ts가 실패한다).
+ */
+export const resources = {
+  ko: { translation: { common: koCommon, auth: koAuth, home: koHome, errors: koErrors } },
+  ja: { translation: { common: jaCommon, auth: jaAuth, home: jaHome, errors: jaErrors } },
+} as const;

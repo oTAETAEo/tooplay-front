@@ -54,7 +54,7 @@ app  →  features  →  shared
 | 스타일     | `StyleSheet`와 `shared/theme` 토큰을 쓴다. UI 라이브러리(NativeBase, Tamagui 등)는 쓰지 않는다                                                                                   |
 | Figma 수치 | 시안(360×800)에서 측정한 값을 상수로 두고, 출처를 주석으로 남긴다. 세로 위치는 화면 높이 비율, 가로는 화면 가운데 기준으로 계산해서 다른 기기에서도 같은 느낌이 나게 한다        |
 | 이미지     | `name.png`, `name@2x.png`, `name@3x.png` 세 벌을 둔다. 디자이너에게는 3x를 받고 2x, 1x는 줄여서 만든다                                                                           |
-| 폰트       | Pretendard. 굵기별 파일 이름을 `fontFamily`로 쓴다(`fontFamily.medium` 등). `fontWeight`는 지정하지 않는다                                                                       |
+| 폰트       | Pretendard JP(한국어와 일본어 공용, ADR-0005). 굵기별 파일 이름을 `fontFamily`로 쓴다(`fontFamily.medium` 등). `fontWeight`는 지정하지 않는다                                    |
 | 스플래시   | 네이티브 스플래시는 배경색(`#FFF8F4`)만 보여주고, 로고와 일러스트는 앱 코드(`features/splash`)가 그린다. Android 12 이상에서 네이티브 스플래시 이미지가 원형으로 잘리기 때문이다 |
 | 화면 전환  | 스플래시와 로그인은 같은 `BrandLogo`를 같은 위치에 그린다. 그래서 전환할 때 로고는 그대로 있다                                                                                   |
 
@@ -126,7 +126,7 @@ B는 A의 단순함과 C의 확장성 사이 중간이다. 지금 규모에서�
 - ~~앱 전역 상태~~ → 로그인 세션만 Zustand로 결정([ADR-0004](0004-frontend-libraries-and-conventions.md)).
 - ~~인증 흐름~~ → [ADR-0002](0002-api-and-auth-tokens.md)에서 결정(2026-12-11). 구현 전까지 `app/index.tsx`는 무조건 `/login`으로 보낸다.
 - 테스트: 도구는 jest-expo, React Native Testing Library, Maestro로 결정([ADR-0004](0004-frontend-libraries-and-conventions.md)). 설정은 아직 없다.
-- 폰트 용량: Pretendard 4종이 약 6MB다. 출시 전에 필요한 글자만 남기는 서브셋을 검토한다.
+- 폰트 용량: Pretendard JP 4종이 약 15MB다(ADR-0005). 출시 전에 필요한 글자만 남기는 서브셋을 검토한다.
 
 ## 결과 (Consequences)
 
