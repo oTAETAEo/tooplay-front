@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Animated, Image, StyleSheet, useWindowDimensions } from 'react-native';
 
-import { brandColors } from '@/shared/theme';
+import { useTheme } from '@/shared/theme';
 import { BrandLogo } from '@/shared/ui';
 
 /**
@@ -31,6 +31,7 @@ type AppSplashProps = {
 
 export function AppSplash({ ready, onFinish }: AppSplashProps) {
   const { width } = useWindowDimensions();
+  const { colors } = useTheme();
   const [contentOpacity] = useState(() => new Animated.Value(0));
   const [overlayOpacity] = useState(() => new Animated.Value(1));
   const [started, setStarted] = useState(false);
@@ -64,7 +65,11 @@ export function AppSplash({ ready, onFinish }: AppSplashProps) {
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, styles.container, { opacity: overlayOpacity }]}
+      style={[
+        StyleSheet.absoluteFill,
+        styles.container,
+        { backgroundColor: colors.brandBackground, opacity: overlayOpacity },
+      ]}
       onLayout={handleLayout}
     >
       <StatusBar style="dark" />
@@ -82,7 +87,6 @@ export function AppSplash({ ready, onFinish }: AppSplashProps) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: brandColors.background,
     zIndex: 1,
   },
   illustration: {

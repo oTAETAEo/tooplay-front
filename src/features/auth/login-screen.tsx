@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { brandColors } from '@/shared/theme';
+import { useTheme } from '@/shared/theme';
 import { BrandLogo, getBrandLogoTop } from '@/shared/ui';
 
 import { SocialLoginButton } from './components/social-login-button';
@@ -31,6 +31,7 @@ const BUTTONS_BOTTOM = 58;
 
 export function LoginScreen() {
   const { width, height } = useWindowDimensions();
+  const { colors } = useTheme();
   const logoTop = getBrandLogoTop(height);
 
   // TODO: 실제 소셜 로그인 연동 (Google, Apple)
@@ -38,7 +39,7 @@ export function LoginScreen() {
   const handleAppleLogin = () => {};
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.brandBackground }]}>
       <StatusBar style="dark" />
       <Image
         source={WAVE_BASE}
@@ -74,7 +75,6 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: brandColors.background,
   },
   waveBase: {
     position: 'absolute',

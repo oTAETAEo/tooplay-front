@@ -52,7 +52,7 @@ tooplay-front는 새 프로젝트지만, 스토어에 이미 출시된 tooplay �
 | 미디어 업로드 | `POST .../presigned-upload-url`로 업로드 주소를 받고(최대 4개, `slotId`로 구분), 앱이 S3에 직접 `PUT`한다. 게시글 미디어는 `GET /post/{id}/processing-status`를 `pollAfterSeconds` 간격으로 확인한다 | 업로드와 상태 확인을 `shared/api`의 공용 모듈 하나로 만든다. 업로드 `PUT`은 공통 클라이언트를 거치지 않는 유일한 요청이다(S3 주소라서 인증 헤더를 붙이면 안 된다) |
 | 실시간        | WebSocket STOMP `/ws`, 구독 `/topic`, `/notification`                                                                                                                                                | 알림 기능을 만들 때 연결한다                                                                                                                                      |
 | 외부 연동     | Terra는 위젯 세션 URL, Garmin은 OAuth 후 `tooplay://garmin/connect`로 복귀                                                                                                                           | `expo-web-browser`의 인증 세션으로 열고, 스킴으로 돌아온 결과를 받는다                                                                                            |
-| 에러 문구     | 서버 `message`는 한국어 문장                                                                                                                                                                         | 기본은 서버 `message`를 보여준다. 화면 흐름이 바뀌는 코드(`A004` 등)만 코드로 분기한다                                                                            |
+| 에러 문구     | 서버 `message`는 한국어 문장                                                                                                                                                                         | ~~서버 `message`를 그대로 보여준다~~ → [ADR-0005](0005-dark-mode-and-i18n.md)에서 변경: `code`로 앱 문구 파일에서 찾고, 없을 때만 서버 `message`                  |
 
 ## 검토한 선택지
 

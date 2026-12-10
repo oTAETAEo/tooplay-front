@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text } from 'react-native';
 
-import { fontFamily } from '@/shared/theme';
+import { radius, socialBrandColors, typography } from '@/shared/theme';
 
 /**
  * 소셜 로그인 버튼. 값은 Figma 시안 기준:
@@ -13,15 +13,13 @@ const PROVIDERS = {
     label: 'Google 로 계속하기',
     icon: require('@/assets/images/login/google-logo.png'),
     iconSize: { width: 26, height: 26 },
-    backgroundColor: '#FFFFFF',
-    color: '#000000',
+    colors: socialBrandColors.google,
   },
   apple: {
     label: 'Apple 로 계속하기',
     icon: require('@/assets/images/login/apple-logo.png'),
     iconSize: { width: 25, height: 28 },
-    backgroundColor: '#222222',
-    color: '#FFFFFF',
+    colors: socialBrandColors.apple,
   },
 } as const;
 
@@ -35,21 +33,25 @@ type SocialLoginButtonProps = {
 };
 
 export function SocialLoginButton({ provider, onPress }: SocialLoginButtonProps) {
-  const { label, icon, iconSize, backgroundColor, color } = PROVIDERS[provider];
+  const { label, icon, iconSize, colors } = PROVIDERS[provider];
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: colors.background },
+        pressed && styles.pressed,
+      ]}
     >
       <Image
         source={icon}
         style={[styles.icon, iconSize, { top: (BUTTON_HEIGHT - iconSize.height) / 2 }]}
         accessible={false}
       />
-      <Text style={[styles.label, { color }]}>{label}</Text>
+      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -57,7 +59,7 @@ export function SocialLoginButton({ provider, onPress }: SocialLoginButtonProps)
 const styles = StyleSheet.create({
   button: {
     height: BUTTON_HEIGHT,
-    borderRadius: 15,
+    borderRadius: radius.button,
     justifyContent: 'center',
     paddingLeft: 18,
   },
@@ -69,10 +71,7 @@ const styles = StyleSheet.create({
     left: 31,
   },
   label: {
-    fontFamily: fontFamily.medium,
-    fontSize: 16,
-    lineHeight: 19,
-    letterSpacing: -0.32,
+    ...typography.m,
     textAlign: 'center',
   },
 });

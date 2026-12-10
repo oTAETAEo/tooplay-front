@@ -44,3 +44,6 @@ example
 
 # env
 .env
+
+# IDE
+.idea/

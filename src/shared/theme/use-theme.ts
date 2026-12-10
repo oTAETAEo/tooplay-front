@@ -1,6 +1,6 @@
 import { useColorScheme } from 'react-native';
 
-import { colors, radius, spacing, typography, type ColorSchemeName } from './tokens';
+import { colors, layout, radius, spacing, typography, type ColorSchemeName } from './tokens';
 
 /** 현재 라이트/다크 모드에 맞는 토큰을 돌려준다. */
 export function useTheme() {
@@ -10,6 +10,7 @@ export function useTheme() {
     scheme,
     colors: colors[scheme],
     spacing,
+    layout,
     radius,
     typography,
   };

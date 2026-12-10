@@ -37,14 +37,21 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트로 보여준다.
 - 패키지는 처음 쓰는 작업에서 `npx expo install`로 추가한다. 웹 버전은 만들지 않는다.
 
+## 다크 모드와 다국어 ([ADR-0005](docs/adr/0005-dark-mode-and-i18n.md))
+
+- 화면과 컴포넌트에 색 값(`#FFFFFF`)을 쓰지 않는다. `useTheme()`의 이름 있는 색만 쓴다. 다크 값은 디자인이 나오면 `tokens.ts`에서만 채운다. 그때까지 `app.json`은 `userInterfaceStyle: "light"`다.
+- 화면에 보이는 문구는 직접 쓰지 않고 i18next 키로 쓴다(`t(...)`). 언어는 한국어(`ko`)와 일본어(`ja`), 문구 파일은 `shared/i18n/locales/{ko,ja}/<기능>.json`.
+- 에러는 서버 `message` 대신 `code`로 문구 파일에서 찾는다. 모든 요청에 `Accept-Language`를 보낸다.
+
 ## Figma 시안 구현
 
 - 시안 기준은 360×800 프레임이다. 원본 시안은 `docs/design/`에 둔다.
 - 측정한 수치는 상수로 두고, 무엇을 기준으로 잰 값인지 주석을 단다.
 - 세로 위치는 화면 높이 비율, 가로 위치는 화면 가운데를 기준으로 계산한다. 그래야 다른 크기의 기기에서도 시안과 같은 느낌이 난다.
 - 색, 간격, 글자 스타일은 `shared/theme` 토큰을 쓴다. 새 값이 필요하면 토큰에 추가한다.
-  - 지금 `colors`는 임시값이다. 확정된 색은 `brandColors`에 있다(ADR 후속 작업 2).
-  - `typography`는 폰트(Pretendard)만 확정이고 크기와 줄 높이는 임시값이다(ADR 후속 작업 1).
+  - 색은 두 층이다. `palette`는 Figma Color guide의 이름과 값 그대로(화면에서 직접 쓰지 않음), `colors`는 용도별 이름(`text`, `primary`, `border` 등)이다. 화면은 `colors`만 쓴다.
+  - 글자는 Figma 텍스트 스타일 이름 그대로 `typography.xl / l / m / s / xs`다. 줄 높이는 Figma "Auto"라 지정하지 않는다.
+  - 레이아웃은 `layout`(좌우 마진 16, 열 간격 8, 4열)을 쓴다.
 - 폰트는 Pretendard다. `fontFamily.medium`처럼 굵기별 이름을 쓰고, `fontWeight`는 지정하지 않는다.
 - 이미지는 `name.png`, `name@2x.png`, `name@3x.png` 세 벌을 둔다. 3x 원본에서 `sips -z`로 줄여서 2x, 1x를 만든다.
 - 이미지를 새로 추가하면 개발 서버를 `npx expo start --clear`로 다시 띄운다. 그러지 않으면 2x, 3x 파일이 인식되지 않는다.
