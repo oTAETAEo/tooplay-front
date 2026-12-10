@@ -1,24 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { Redirect } from 'expo-router';
 
-import { useTheme } from '@/shared/theme';
-import { AppText, Screen } from '@/shared/ui';
-
-export default function HomeScreen() {
-  const { spacing } = useTheme();
-
-  return (
-    <Screen style={styles.center}>
-      <View style={{ gap: spacing.sm, alignItems: 'center' }}>
-        <AppText variant="title">tooplay</AppText>
-        <AppText tone="secondary">src/app/index.tsx를 고쳐서 첫 화면을 만들어 보세요.</AppText>
-      </View>
-    </Screen>
-  );
+// TODO: 로그인 상태를 확인해서, 로그인돼 있으면 홈으로 보낸다.
+export default function Index() {
+  return <Redirect href="/login" />;
 }
-
-const styles = StyleSheet.create({
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

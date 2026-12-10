@@ -5,6 +5,12 @@ import type { TextStyle } from 'react-native';
  * 지금 값은 임시값이다. Figma 디자인을 받으면 이 파일의 값만 바꾸면 앱 전체에 반영된다.
  */
 
+/** Figma 시안에서 확정된 브랜드 색. 라이트/다크 모드와 상관없이 같은 값을 쓴다. */
+export const brandColors = {
+  /** 스플래시, 로그인 화면 배경 */
+  background: '#FFF8F4',
+} as const;
+
 export const colors = {
   light: {
     text: '#111318',
