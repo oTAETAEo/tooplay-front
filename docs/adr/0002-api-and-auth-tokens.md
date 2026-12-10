@@ -105,7 +105,7 @@
 
 1. [ ] 백엔드: 위 "백엔드 변경" 구현, 기존 쿠키 경로 회귀 테스트, 테스트 서버 배포와 출시 앱으로 확인, 운영 배포
 2. [ ] 프론트: `npx expo install expo-secure-store`
-3. [ ] 프론트: `shared/api/client`에 `ApiResponse` 처리, `ApiError`(code, fieldErrors), `X-Client-Type` 헤더, 토큰 공급자 주입, 401 재발급 한 번 재시도
+3. [x] 프론트: `shared/api/client`에 `ApiResponse` 처리, `ApiError`(code, fieldErrors), `X-Client-Type` 헤더, 토큰 공급자 주입, 401 재발급 한 번 재시도
 4. [ ] 프론트: `features/auth/token-store.ts`(저장, 재발급, 삭제), Google·Apple 로그인 연동, 신규 회원 분기
 5. [ ] 프론트: 앱 시작 시 세션 복구 후 `app/index.tsx`에서 홈 또는 로그인으로 분기
-6. [ ] 개발 환경 API 주소를 테스트 서버(`https://api-dev.tooplay.app`)로 설정
+6. [x] 개발 환경 API 주소를 테스트 서버(`https://api-dev.tooplay.app`)로 설정

@@ -47,3 +47,6 @@ example
 
 # IDE
 .idea/
+
+# test
+coverage/

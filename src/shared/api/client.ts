@@ -1,77 +1,214 @@
 /**
- * 데이터 계층의 공통 HTTP 클라이언트.
- * 서버 주소는 .env의 EXPO_PUBLIC_API_URL에서 읽는다 (.env.example 참고).
- * 각 기능의 API 파일(예: features/rides/rides-api.ts)은 fetch를 직접 쓰지 않고 이것을 쓴다.
+ * 데이터 계층의 공통 HTTP 클라이언트(ADR-0002).
+ * - 백엔드 응답 껍데기 `{ result, code, message, data, timestamp }`를 벗겨 `data`만 돌려준다.
+ * - 실패는 `ApiError`(status, code, fieldErrors)로 던진다. 화면 문구는 서버 message 대신 code로 찾는다(ADR-0005).
+ * - 모든 요청에 `X-Client-Type: app`, `Accept-Language`를 보낸다.
+ * - 401 `A004`(액세스 토큰 만료)면 재발급을 한 번만 하고 같은 요청을 한 번만 다시 보낸다.
+ *
+ * 토큰 저장과 재발급 방법은 이 파일이 모른다. `features/auth`가 앱 시작 때 `configureApiClient`로 넣어 준다.
+ * 각 기능의 `api.ts`는 fetch를 직접 쓰지 않고 `api`를 쓴다.
  */
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
+/** 서버가 준 code 외에 클라이언트가 만드는 에러 코드 */
+export const CLIENT_ERROR_CODES = {
+  /** 서버에 닿지 못함(오프라인, DNS, 타임아웃) */
+  network: 'NETWORK_ERROR',
+  /** 서버 응답이 약속한 껍데기가 아님(게이트웨이 HTML 등) */
+  unknown: 'UNKNOWN',
+} as const;
+
+const ACCESS_TOKEN_EXPIRED = 'A004';
+
+export type FieldError = { field: string; code: string; message: string };
 
 export class ApiError extends Error {
+  /** HTTP 상태 코드. 서버에 닿지 못했으면 0 */
   readonly status: number;
-  readonly body: unknown;
+  /** 백엔드 에러 코드(A004, P001 등) 또는 CLIENT_ERROR_CODES */
+  readonly code: string;
+  /** 입력값 검증 실패(G002)일 때 필드별 에러 */
+  readonly fieldErrors: FieldError[];
 
-  constructor(status: number, message: string, body?: unknown) {
+  constructor(status: number, code: string, message: string, fieldErrors: FieldError[] = []) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
-    this.body = body;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
   }
 }
 
-type RequestOptions = Omit<RequestInit, 'body' | 'headers'> & {
-  body?: unknown;
-  headers?: Record<string, string>;
+type Envelope = {
+  result: 'SUCCESS' | 'ERROR';
+  code: string;
+  message: string;
+  data: unknown;
 };
 
-function parseBody(text: string): unknown {
+type QueryValue = string | number | boolean | null | undefined;
+
+export type RequestOptions = {
+  params?: Record<string, QueryValue>;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  /** 로그인, 토큰 재발급처럼 액세스 토큰 없이 보내고 만료 처리도 하지 않을 요청 */
+  skipAuth?: boolean;
+};
+
+export type ApiClientDeps = {
+  baseUrl: string;
+  fetch: typeof fetch;
+  /** 'ko' | 'ja'. 서버 문구(푸시 등)의 언어를 정한다 */
+  getLanguage: () => string;
+  getAccessToken: () => string | null;
+  /** 새 액세스 토큰을 돌려준다. 재발급에 실패하면 null(로그아웃 처리는 호출한 쪽 몫) */
+  refreshAccessToken: () => Promise<string | null>;
+};
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+function isEnvelope(value: unknown): value is Envelope {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'result' in value &&
+    'code' in value &&
+    'data' in value
+  );
+}
+
+function parseJson(text: string): unknown {
   if (!text) return undefined;
   try {
     return JSON.parse(text);
   } catch {
-    return text;
+    return undefined;
   }
 }
 
-async function request<T>(
-  path: string,
-  { body, headers, ...init }: RequestOptions = {},
-): Promise<T> {
-  if (!BASE_URL) {
-    throw new Error('EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env and fill it in.');
+function toFieldErrors(data: unknown): FieldError[] {
+  if (!Array.isArray(data)) return [];
+  return data.map((item: { field?: string; errorCode?: string; message?: string }) => ({
+    field: item.field ?? '',
+    code: item.errorCode ?? '',
+    message: item.message ?? '',
+  }));
+}
+
+function buildUrl(baseUrl: string, path: string, params?: Record<string, QueryValue>) {
+  const query = Object.entries(params ?? {})
+    .filter(([, value]) => value !== undefined && value !== null)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&');
+  return `${baseUrl}${path}${query ? `?${query}` : ''}`;
+}
+
+export function createApiClient(deps: ApiClientDeps) {
+  /** 동시에 여러 요청이 만료돼도 재발급은 하나만 돌게 한다 */
+  let refreshing: Promise<string | null> | null = null;
+
+  function refreshOnce() {
+    refreshing ??= deps.refreshAccessToken().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
   }
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: {
+  async function send(method: Method, path: string, body: unknown, options: RequestOptions) {
+    if (!deps.baseUrl) {
+      throw new Error('EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env and fill it in.');
+    }
+
+    const token = options.skipAuth ? null : deps.getAccessToken();
+    const headers: Record<string, string> = {
       Accept: 'application/json',
+      'X-Client-Type': 'app',
+      'Accept-Language': deps.getLanguage(),
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    };
 
-  const data = parseBody(await response.text());
+    let response: Response;
+    try {
+      response = await deps.fetch(buildUrl(deps.baseUrl, path, options.params), {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: options.signal,
+      });
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === 'AbortError') throw cause;
+      throw new ApiError(0, CLIENT_ERROR_CODES.network, `${method} ${path}: network error`);
+    }
 
-  if (!response.ok) {
+    const json = parseJson(await response.text());
+
+    if (response.ok && isEnvelope(json) && json.result === 'SUCCESS') {
+      return json.data;
+    }
+    if (isEnvelope(json)) {
+      throw new ApiError(response.status, json.code, json.message, toFieldErrors(json.data));
+    }
     throw new ApiError(
       response.status,
-      `${init.method ?? 'GET'} ${path} failed with ${response.status}`,
-      data,
+      CLIENT_ERROR_CODES.unknown,
+      `${method} ${path} failed with ${response.status}`,
     );
   }
 
-  return data as T;
+  async function request<T>(
+    method: Method,
+    path: string,
+    body: unknown,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    try {
+      return (await send(method, path, body, options)) as T;
+    } catch (error) {
+      const expired =
+        error instanceof ApiError && error.status === 401 && error.code === ACCESS_TOKEN_EXPIRED;
+      if (!expired || options.skipAuth) throw error;
+
+      const newToken = await refreshOnce();
+      if (!newToken) throw error;
+      return (await send(method, path, body, options)) as T;
+    }
+  }
+
+  return {
+    get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, undefined, options),
+    post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
+      request<T>('POST', path, body, options),
+    put: <T>(path: string, body?: unknown, options?: RequestOptions) =>
+      request<T>('PUT', path, body, options),
+    patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
+      request<T>('PATCH', path, body, options),
+    delete: <T>(path: string, options?: RequestOptions) =>
+      request<T>('DELETE', path, undefined, options),
+  };
 }
 
-export const api = {
-  get: <T>(path: string, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: 'GET' }),
-  post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: 'POST', body }),
-  put: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: 'PUT', body }),
-  patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: 'PATCH', body }),
-  delete: <T>(path: string, options?: RequestOptions) =>
-    request<T>(path, { ...options, method: 'DELETE' }),
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+type RuntimeConfig = Pick<ApiClientDeps, 'getLanguage' | 'getAccessToken' | 'refreshAccessToken'>;
+
+/** 로그인 전, 설정 전 기본값: 한국어, 토큰 없음 */
+let runtime: RuntimeConfig = {
+  getLanguage: () => 'ko',
+  getAccessToken: () => null,
+  refreshAccessToken: async () => null,
 };
+
+/** 앱 시작 때 auth(토큰)와 i18n(언어)이 자기 함수를 넣어 준다. shared가 features를 import하지 않기 위해서다. */
+export function configureApiClient(config: Partial<RuntimeConfig>) {
+  runtime = { ...runtime, ...config };
+}
+
+export const api = createApiClient({
+  baseUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
+  fetch: (input, init) => fetch(input, init),
+  getLanguage: () => runtime.getLanguage(),
+  getAccessToken: () => runtime.getAccessToken(),
+  refreshAccessToken: () => runtime.refreshAccessToken(),
+});

@@ -77,7 +77,7 @@ features/post/
 
 ### 템플릿 정리 (웹을 만들지 않으므로)
 
-`src`에서 쓰지 않고 앞으로도 쓸 계획이 없는 템플릿 의존성을 지운다: `react-native-web`, `react-dom`, `@expo/ui`, `expo-glass-effect`, `expo-symbols`, `expo-device`. `package.json`의 `web` 스크립트와 `app.json`의 `web` 설정도 지운다.
+`src`에서 쓰지 않고 앞으로도 쓸 계획이 없는 템플릿 의존성을 지운다: `react-native-web`, `react-dom`, `@expo/ui`, `expo-symbols`, `expo-device`. `package.json`의 `web` 스크립트와 `app.json`의 `web` 설정도 지운다. `expo-glass-effect`는 Expo Router가 직접 의존하는 패키지라 남긴다(2026-12-11 확인).
 
 남기는 것: `expo-image`(이미지), `expo-linking`·`expo-web-browser`(딥링크, 외부 연동), `expo-constants`·`expo-system-ui`(라우터와 시스템 UI), `react-native-gesture-handler`·`react-native-reanimated`(화면 전환과 제스처).
 
@@ -107,10 +107,10 @@ features/post/
 
 ## 후속 작업 (Action Items)
 
-1. [ ] 템플릿 의존성 정리(위 목록)와 `web` 설정 삭제, 이후 `npx expo-doctor` 통과 확인
+1. [x] 템플릿 의존성 정리(위 목록)와 `web` 설정 삭제, 이후 `npx expo-doctor` 통과 확인
 2. [ ] 첫 API 화면 작업에서 TanStack Query 설치, `QueryClientProvider`를 `app/_layout.tsx`에 추가
 3. [ ] 로그인 연동 작업에서 Zustand 세션 스토어 추가(ADR-0002 후속 작업과 함께)
 4. [ ] `shared/ui`에 `LoadingView`, `ErrorView`, `EmptyView`, `Toast` 추가
 5. [ ] `shared/lib/date.ts`에 날짜 표시 함수 추가
-6. [ ] jest-expo, React Native Testing Library 설정과 `npm test` 스크립트 추가. Maestro 첫 시나리오(앱 실행 → 로그인 화면)
-7. [ ] `.env.example`의 기본 주소를 테스트 서버로 변경, EAS 프로필별 `EXPO_PUBLIC_API_URL` 설정
+6. [ ] ~~jest-expo 설정과 `npm test` 스크립트 추가~~(완료). React Native Testing Library는 첫 컴포넌트 테스트 때 설치. Maestro 첫 시나리오(앱 실행 → 로그인 화면)
+7. [ ] ~~`.env.example`의 기본 주소를 테스트 서버로 변경~~(완료), EAS 프로필별 `EXPO_PUBLIC_API_URL` 설정

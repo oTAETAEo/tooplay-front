@@ -16,6 +16,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - `shared/`는 `features/`, `app/`을 import하지 않는다.
 - 기능끼리 서로의 파일을 import하지 않는다. 함께 써야 하면 `shared/`로 올린다.
 - 화면에서 `fetch`를 직접 쓰지 않는다. 화면 → 상태 훅 → 기능 API 파일 → `shared/api/client` 순서로 부른다.
+- 토큰과 언어는 `shared/api/client`의 `configureApiClient`로 넣어 준다. shared가 features를 import하지 않기 위해서다.
 - 위 규칙은 `eslint.config.js`가 린트 에러로 막는다. 규칙을 끄거나 예외를 추가하지 말고, 코드를 올바른 계층으로 옮긴다.
 - 새 기능 폴더를 만들면 규칙이 자동으로 적용된다(`src/features` 아래 폴더를 읽어서 만든다).
 
@@ -59,7 +60,8 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 ## 작업 환경과 확인
 
 - Node 24를 쓴다. Expo SDK 58은 Node 22.13 이상이 필요하다.
-- 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`를 통과시킨다.
+- 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`를 통과시킨다.
+- 테스트는 대상 파일 옆에 `<이름>.test.ts(x)`로 둔다. 로직(API 클라이언트, 상태 훅, 폼 검증)은 테스트를 먼저 쓴다.
 - 화면을 바꿨다면 iOS 시뮬레이터에서 스크린샷을 찍어 `docs/design/`의 시안과 비교한다.
 - 스플래시는 1.5초 정도만 보인다. 캡처하려면 `HOLD_MS`를 잠시 늘렸다가 반드시 원래대로 되돌린다.
 
