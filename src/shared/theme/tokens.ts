@@ -1,5 +1,7 @@
 import type { TextStyle } from 'react-native';
 
+import { fontFamily } from './fonts';
+
 /**
  * 디자인 토큰: 색, 간격, 모서리, 글자 스타일을 한 곳에 모은다.
  * 지금 값은 임시값이다. Figma 디자인을 받으면 이 파일의 값만 바꾸면 앱 전체에 반영된다.
@@ -52,11 +54,16 @@ export const radius = {
   full: 999,
 } as const;
 
+/**
+ * 글자 스타일. 폰트는 Pretendard로 확정이고, 크기와 줄 높이는 아직 임시값이다.
+ * Pretendard는 굵기마다 파일이 따로라서 fontWeight 대신 굵기별 fontFamily를 쓴다.
+ * (fontWeight를 함께 주면 iOS와 Android가 굵기를 다르게 고를 수 있다.)
+ */
 export const typography = {
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  title: { fontFamily: fontFamily.bold, fontSize: 28, lineHeight: 34 },
+  heading: { fontFamily: fontFamily.semiBold, fontSize: 20, lineHeight: 26 },
+  body: { fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
+  caption: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;

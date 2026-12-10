@@ -1,1 +1,61 @@
 @AGENTS.md
+
+# tooplay-front 프로젝트 규칙
+
+이 프로젝트의 구조와 그 이유는 [docs/adr/0001-frontend-architecture.md](docs/adr/0001-frontend-architecture.md)에 있다. 아래는 코드를 쓸 때 지켜야 할 요약이다.
+
+## 폴더와 의존 방향
+
+```
+src/app/        라우트만. 기능의 화면 컴포넌트를 렌더링하고 로직은 두지 않는다
+src/features/   기능별 폴더 (auth, splash, ...). 화면, 조각 컴포넌트, 상태 훅, API, 타입을 함께 둔다
+src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 클라이언트), lib(날짜 같은 순수 함수)
+```
+
+- 의존은 `app → features → shared` 한 방향만 허용한다.
+- `shared/`는 `features/`, `app/`을 import하지 않는다.
+- 기능끼리 서로의 파일을 import하지 않는다. 함께 써야 하면 `shared/`로 올린다.
+- 화면에서 `fetch`를 직접 쓰지 않는다. 화면 → 상태 훅 → 기능 API 파일 → `shared/api/client` 순서로 부른다.
+- 위 규칙은 `eslint.config.js`가 린트 에러로 막는다. 규칙을 끄거나 예외를 추가하지 말고, 코드를 올바른 계층으로 옮긴다.
+- 새 기능 폴더를 만들면 규칙이 자동으로 적용된다(`src/features` 아래 폴더를 읽어서 만든다).
+
+## API와 인증 ([ADR-0002](docs/adr/0002-api-and-auth-tokens.md))
+
+- 백엔드 응답은 `{ result, code, message, data, timestamp }` 껍데기다. `shared/api/client`가 벗겨서 `data`만 돌려주고, 에러는 `ApiError`(code, message, fieldErrors)로 던진다. 화면에서 껍데기를 직접 다루지 않는다.
+- 모든 요청에 `X-Client-Type: app` 헤더를 보낸다. 이 헤더가 있어야 백엔드가 리프레시 토큰을 본문으로 준다.
+- 리프레시 토큰은 `expo-secure-store`에만, 액세스 토큰은 메모리에만 둔다. AsyncStorage나 파일에 토큰을 쓰지 않는다.
+- 토큰 저장, 재발급, 삭제는 `features/auth/token-store.ts` 한 곳에서만 한다. 401(`A004`)은 클라이언트가 한 번만 재발급하고 재시도한다.
+- 날짜는 UTC 문자열로 받아 그대로 두고, 화면에 보여줄 때만 기기 시간대로 바꾼다. 목록 커서는 해석하지 않고 받은 `nextCursor`를 그대로 넘긴다. v2가 있는 API는 v2를 쓴다([ADR-0003](docs/adr/0003-app-identity-and-backend-contract.md)).
+- 이 앱은 출시된 앱을 교체한다. `app.json`의 Bundle ID(`com.tooplay.front`), 패키지(`com.tooplay.app`), 스킴(`tooplay`)은 백엔드와 출시된 앱에 묶여 있으니 바꾸지 않는다.
+
+## 기능 폴더와 공통 도구 ([ADR-0004](docs/adr/0004-frontend-libraries-and-conventions.md))
+
+- 기능 폴더는 `<이름>-screen.tsx`, `components/`, `api.ts`(백엔드 호출), `queries.ts`(TanStack Query 훅과 쿼리 키), `types.ts`, `schemas.ts`(zod, 폼이 있을 때)로 나눈다. 파일 이름은 kebab-case, export는 named export(라우트 파일만 default).
+- 서버 데이터는 TanStack Query로 가져온다. `useEffect`에서 직접 불러오지 않는다. 커서 목록은 `useInfiniteQuery`, 쿼리 키는 `queries.ts` 안에서만 만든다.
+- 전역 상태는 로그인 세션만 Zustand에 둔다. 서버에서 온 데이터를 Zustand에 복사하지 않는다.
+- 이미지는 `expo-image`, 폼은 `react-hook-form` + `zod`, 날짜 표시는 `Intl`(`shared/lib/date.ts`)을 쓴다.
+- 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트로 보여준다.
+- 패키지는 처음 쓰는 작업에서 `npx expo install`로 추가한다. 웹 버전은 만들지 않는다.
+
+## Figma 시안 구현
+
+- 시안 기준은 360×800 프레임이다. 원본 시안은 `docs/design/`에 둔다.
+- 측정한 수치는 상수로 두고, 무엇을 기준으로 잰 값인지 주석을 단다.
+- 세로 위치는 화면 높이 비율, 가로 위치는 화면 가운데를 기준으로 계산한다. 그래야 다른 크기의 기기에서도 시안과 같은 느낌이 난다.
+- 색, 간격, 글자 스타일은 `shared/theme` 토큰을 쓴다. 새 값이 필요하면 토큰에 추가한다.
+  - 지금 `colors`는 임시값이다. 확정된 색은 `brandColors`에 있다(ADR 후속 작업 2).
+  - `typography`는 폰트(Pretendard)만 확정이고 크기와 줄 높이는 임시값이다(ADR 후속 작업 1).
+- 폰트는 Pretendard다. `fontFamily.medium`처럼 굵기별 이름을 쓰고, `fontWeight`는 지정하지 않는다.
+- 이미지는 `name.png`, `name@2x.png`, `name@3x.png` 세 벌을 둔다. 3x 원본에서 `sips -z`로 줄여서 2x, 1x를 만든다.
+- 이미지를 새로 추가하면 개발 서버를 `npx expo start --clear`로 다시 띄운다. 그러지 않으면 2x, 3x 파일이 인식되지 않는다.
+
+## 작업 환경과 확인
+
+- Node 24를 쓴다. Expo SDK 58은 Node 22.13 이상이 필요하다.
+- 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`를 통과시킨다.
+- 화면을 바꿨다면 iOS 시뮬레이터에서 스크린샷을 찍어 `docs/design/`의 시안과 비교한다.
+- 스플래시는 1.5초 정도만 보인다. 캡처하려면 `HOLD_MS`를 잠시 늘렸다가 반드시 원래대로 되돌린다.
+
+## 구조를 바꿀 때
+
+폴더 구조, 의존 규칙, 상태 관리 도구처럼 되돌리기 어려운 결정을 바꾸거나 새로 정하면, `docs/adr/`에 다음 번호로 ADR을 추가한다.
