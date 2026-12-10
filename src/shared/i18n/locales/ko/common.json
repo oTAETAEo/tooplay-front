@@ -1,3 +1,12 @@
 {
-  "brandLabel": "TOOPLAY, 운동이 이야기가 되는 공간"
+  "brandLabel": "TOOPLAY, 운동이 이야기가 되는 공간",
+  "loading": "불러오는 중",
+  "retry": "다시 시도",
+  "time": {
+    "justNow": "방금 전",
+    "minutesAgo": "{{n}}분 전",
+    "hoursAgo": "{{n}}시간 전",
+    "yesterday": "어제",
+    "daysAgo": "{{n}}일 전"
+  }
 }

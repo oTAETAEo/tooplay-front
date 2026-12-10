@@ -1,3 +1,12 @@
 {
-  "brandLabel": "TOOPLAY、運動がストーリーになる場所"
+  "brandLabel": "TOOPLAY、運動がストーリーになる場所",
+  "loading": "読み込み中",
+  "retry": "再試行",
+  "time": {
+    "justNow": "たった今",
+    "minutesAgo": "{{n}}分前",
+    "hoursAgo": "{{n}}時間前",
+    "yesterday": "昨日",
+    "daysAgo": "{{n}}日前"
+  }
 }

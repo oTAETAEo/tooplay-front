@@ -21,16 +21,16 @@
 
 ### 도구
 
-| 영역            | 선택                                         | 이유                                                                                                                                                                                       |
-| --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 서버 데이터     | **TanStack Query**                           | 로딩·에러·캐시·재시도·새로고침을 직접 짜지 않는다. 커서 목록은 `useInfiniteQuery`의 `getNextPageParam: (last) => last.hasNext ? last.nextCursor : undefined`로 그대로 맞는다               |
-| 앱 전역 상태    | **Zustand** (로그인 세션만)                  | 서버 데이터는 TanStack Query가 갖는다. 전역에 둘 것은 세션 정도라 Redux는 과하다. 토큰 자체는 ADR-0002대로 `token-store`가 갖고, Zustand에는 "로그인됨·안 됨·확인 중"과 사용자 요약만 둔다 |
-| 이미지          | **expo-image** (이미 설치됨)                 | 디스크·메모리 캐시, 흐림 미리보기(placeholder), 전환 효과를 기본 제공한다. 피드처럼 이미지가 많은 화면에 맞다. 로컬 에셋(로고 등)은 지금처럼 RN `Image`도 괜찮다                           |
-| 폼              | **react-hook-form + zod**                    | 입력마다 다시 그리지 않아 가볍다. 검증 규칙을 zod 스키마 하나에 둔다. 서버 필드 에러(`G002`의 `field`)를 `setError`로 같은 칸에 표시한다                                                   |
-| 날짜 표시       | **`Intl`** (추가 라이브러리 없음)            | Hermes가 `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat`을 지원한다. "3분 전" 같은 표시는 `shared/lib/date.ts`에 함수로 모은다. 부족해지면 그때 라이브러리를 검토한다                     |
-| 단위 테스트     | **jest-expo + React Native Testing Library** | Expo 공식 조합이다. 상태 훅, API 응답 처리, 폼 검증부터 테스트한다                                                                                                                         |
-| E2E·인수 테스트 | **Maestro**                                  | YAML로 시나리오를 쓰고 시뮬레이터에서 돌린다. 로그인 후 피드 보기 같은 핵심 흐름을 자동으로 확인한다                                                                                       |
-| API 타입        | **openapi-typescript** (조건부)              | 테스트 서버에서 `/v3/api-docs`가 열리면 쓴다(ADR-0003 확인 항목 5). 안 열리면 `features/<기능>/types.ts`에 손으로 쓴다                                                                     |
+| 영역            | 선택                                         | 이유                                                                                                                                                                                                     |
+| --------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 서버 데이터     | **TanStack Query**                           | 로딩·에러·캐시·재시도·새로고침을 직접 짜지 않는다. 커서 목록은 `useInfiniteQuery`의 `getNextPageParam: (last) => last.hasNext ? last.nextCursor : undefined`로 그대로 맞는다                             |
+| 앱 전역 상태    | **Zustand** (로그인 세션만)                  | 서버 데이터는 TanStack Query가 갖는다. 전역에 둘 것은 세션 정도라 Redux는 과하다. 토큰 자체는 ADR-0002대로 `token-store`가 갖고, Zustand에는 "로그인됨·안 됨·확인 중"과 사용자 요약만 둔다               |
+| 이미지          | **expo-image** (이미 설치됨)                 | 디스크·메모리 캐시, 흐림 미리보기(placeholder), 전환 효과를 기본 제공한다. 피드처럼 이미지가 많은 화면에 맞다. 로컬 에셋(로고 등)은 지금처럼 RN `Image`도 괜찮다                                         |
+| 폼              | **react-hook-form + zod**                    | 입력마다 다시 그리지 않아 가볍다. 검증 규칙을 zod 스키마 하나에 둔다. 서버 필드 에러(`G002`의 `field`)를 `setError`로 같은 칸에 표시한다                                                                 |
+| 날짜 표시       | **`Intl`** (추가 라이브러리 없음)            | 날짜·시각은 `Intl.DateTimeFormat`을 쓴다. Hermes에는 `Intl.RelativeTimeFormat`이 **없어서**(2026-12-11 시뮬레이터 확인) "3분 전"은 문구 파일(`common.time`)로 만든다. 모두 `shared/lib/date.ts`에 모은다 |
+| 단위 테스트     | **jest-expo + React Native Testing Library** | Expo 공식 조합이다. 상태 훅, API 응답 처리, 폼 검증부터 테스트한다                                                                                                                                       |
+| E2E·인수 테스트 | **Maestro**                                  | YAML로 시나리오를 쓰고 시뮬레이터에서 돌린다. 로그인 후 피드 보기 같은 핵심 흐름을 자동으로 확인한다                                                                                                     |
+| API 타입        | **openapi-typescript** (조건부)              | 테스트 서버에서 `/v3/api-docs`가 열리면 쓴다(ADR-0003 확인 항목 5). 안 열리면 `features/<기능>/types.ts`에 손으로 쓴다                                                                                   |
 
 패키지는 각 도구를 처음 쓰는 작업에서 `npx expo install`로 추가한다. 미리 설치하지 않는다.
 
@@ -110,7 +110,7 @@ features/post/
 1. [x] 템플릿 의존성 정리(위 목록)와 `web` 설정 삭제, 이후 `npx expo-doctor` 통과 확인
 2. [x] TanStack Query 설치, `QueryClientProvider`를 `app/_layout.tsx`에 추가
 3. [x] Zustand 세션 스토어 추가(ADR-0002 후속 작업과 함께)
-4. [ ] `shared/ui`에 `LoadingView`, `ErrorView`, `EmptyView`, `Toast` 추가
-5. [ ] `shared/lib/date.ts`에 날짜 표시 함수 추가
-6. [ ] ~~jest-expo 설정과 `npm test` 스크립트 추가~~(완료). React Native Testing Library는 첫 컴포넌트 테스트 때 설치. Maestro 첫 시나리오(앱 실행 → 로그인 화면)
+4. [x] `shared/ui`에 `LoadingView`, `ErrorView`, `EmptyView`, `Toast` 추가
+5. [x] `shared/lib/date.ts`에 날짜 표시 함수 추가
+6. [ ] ~~jest-expo 설정과 `npm test` 스크립트 추가~~(완료). React Native Testing Library 설치(완료, v14는 `await render`). Maestro 첫 시나리오(앱 실행 → 로그인 화면)
 7. [ ] ~~`.env.example`의 기본 주소를 테스트 서버로 변경~~(완료), EAS 프로필별 `EXPO_PUBLIC_API_URL` 설정

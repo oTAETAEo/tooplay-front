@@ -83,6 +83,10 @@ const lightColors = {
   successSubtle: palette.subG4,
   /** 에러. 지금은 대표 색과 같다 */
   danger: palette.main,
+  /** 어두운 바탕(토스트) */
+  surfaceInverse: palette.black,
+  /** 어두운 바탕 위 글자 */
+  textInverse: palette.pureWhite,
 } as const;
 
 export const colors = {

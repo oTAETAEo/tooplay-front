@@ -11,6 +11,7 @@ import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
 import { setupI18n } from '@/shared/i18n';
 import { fontAssets } from '@/shared/theme';
+import { ToastProvider } from '@/shared/ui';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
 SplashScreen.preventAutoHideAsync();
@@ -37,18 +38,20 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="auto" />
-      {ready && (
-        // 로그인 상태가 바뀌면 막힌 화면에서 자동으로 빠져나간다(로그아웃 → index → 로그인).
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="login" />
-          </Stack.Protected>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="home" />
-          </Stack.Protected>
-        </Stack>
-      )}
+      <ToastProvider>
+        {ready && (
+          // 로그인 상태가 바뀌면 막힌 화면에서 자동으로 빠져나간다(로그아웃 → index → 로그인).
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="login" />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="home" />
+            </Stack.Protected>
+          </Stack>
+        )}
+      </ToastProvider>
       {!splashDone && <AppSplash ready={ready} onFinish={handleSplashFinish} />}
     </QueryClientProvider>
   );

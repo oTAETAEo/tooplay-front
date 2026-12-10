@@ -36,7 +36,9 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 서버 데이터는 TanStack Query로 가져온다. `useEffect`에서 직접 불러오지 않는다. 커서 목록은 `useInfiniteQuery`, 쿼리 키는 `queries.ts` 안에서만 만든다.
 - 전역 상태는 로그인 세션만 Zustand에 둔다. 서버에서 온 데이터를 Zustand에 복사하지 않는다.
 - 이미지는 `expo-image`, 폼은 `react-hook-form` + `zod`, 날짜 표시는 `Intl`(`shared/lib/date.ts`)을 쓴다.
-- 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트로 보여준다.
+- 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트(`LoadingView`, `ErrorView`, `EmptyView`, `useToast`)로 보여준다.
+- 날짜는 `shared/lib/date.ts`의 `formatDate`, `formatDateTime`, `formatRelativeTime`으로 보여준다. Hermes에는 `Intl.RelativeTimeFormat`이 없으니 직접 쓰지 않는다.
+- 컴포넌트 테스트는 React Native Testing Library v14로 쓴다. `render`와 `userEvent`는 `await`한다.
 - 패키지는 처음 쓰는 작업에서 `npx expo install`로 추가한다. 웹 버전은 만들지 않는다.
 
 ## 다크 모드와 다국어 ([ADR-0005](docs/adr/0005-dark-mode-and-i18n.md))
