@@ -108,8 +108,8 @@ features/post/
 ## 후속 작업 (Action Items)
 
 1. [x] 템플릿 의존성 정리(위 목록)와 `web` 설정 삭제, 이후 `npx expo-doctor` 통과 확인
-2. [ ] 첫 API 화면 작업에서 TanStack Query 설치, `QueryClientProvider`를 `app/_layout.tsx`에 추가
-3. [ ] 로그인 연동 작업에서 Zustand 세션 스토어 추가(ADR-0002 후속 작업과 함께)
+2. [x] TanStack Query 설치, `QueryClientProvider`를 `app/_layout.tsx`에 추가
+3. [x] Zustand 세션 스토어 추가(ADR-0002 후속 작업과 함께)
 4. [ ] `shared/ui`에 `LoadingView`, `ErrorView`, `EmptyView`, `Toast` 추가
 5. [ ] `shared/lib/date.ts`에 날짜 표시 함수 추가
 6. [ ] ~~jest-expo 설정과 `npm test` 스크립트 추가~~(완료). React Native Testing Library는 첫 컴포넌트 테스트 때 설치. Maestro 첫 시나리오(앱 실행 → 로그인 화면)

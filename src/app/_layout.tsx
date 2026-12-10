@@ -1,27 +1,52 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import { useSessionStore } from '@/features/auth/session-store';
+import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
 import { AppSplash } from '@/features/splash/app-splash';
+import { queryClient } from '@/shared/api/query-client';
 import { fontAssets } from '@/shared/theme';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
 SplashScreen.preventAutoHideAsync();
+// API 클라이언트가 로그인 토큰을 쓰게 연결한다(ADR-0002).
+connectAuthToApiClient();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  // 폰트를 못 불러와도 앱은 띄운다(기본 폰트로 표시됨).
-  const ready = fontsLoaded || fontError != null;
+  const status = useSessionStore((state) => state.status);
   const [splashDone, setSplashDone] = useState(false);
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
+  // 스플래시 동안 키체인의 리프레시 토큰으로 로그인 상태를 복구한다.
+  useEffect(() => {
+    restoreSession();
+  }, []);
+
+  // 폰트를 못 불러와도 앱은 띄운다(기본 폰트로 표시됨).
+  const ready = (fontsLoaded || fontError != null) && status !== 'restoring';
+  const signedIn = status === 'signedIn';
+
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
       <StatusBar style="auto" />
-      {ready && <Stack screenOptions={{ headerShown: false }} />}
+      {ready && (
+        // 로그인 상태가 바뀌면 막힌 화면에서 자동으로 빠져나간다(로그아웃 → index → 로그인).
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="login" />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="home" />
+          </Stack.Protected>
+        </Stack>
+      )}
       {!splashDone && <AppSplash ready={ready} onFinish={handleSplashFinish} />}
-    </>
+    </QueryClientProvider>
   );
 }

@@ -1,0 +1,99 @@
+/**
+ * 토큰 저장, 재발급, 삭제를 하는 유일한 곳(ADR-0002).
+ * - 리프레시 토큰: 키체인(expo-secure-store). 액세스 토큰: 메모리(session-store).
+ * - 서버가 거절(4xx)하면 세션을 지우고, 네트워크 오류면 토큰을 남겨 다음에 다시 시도한다.
+ */
+import * as SecureStore from 'expo-secure-store';
+
+import { ApiError, configureApiClient } from '@/shared/api/client';
+import { queryClient } from '@/shared/api/query-client';
+
+import { logout, reissueTokens } from './api';
+import { useSessionStore } from './session-store';
+import type { AuthTokens } from './types';
+
+export const REFRESH_TOKEN_KEY = 'tooplay.refreshToken';
+
+/** 잠금 해제 한 번 뒤부터 읽을 수 있게 한다. 푸시 처리처럼 화면이 잠긴 상태의 재발급을 위해서다. */
+const KEYCHAIN_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+};
+
+/** 서버가 토큰을 거절했는지(다시 시도해도 소용없는지) */
+function isRejectedByServer(error: unknown) {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
+
+/** 로그인, 회원가입 완료, 재발급 응답을 저장하고 로그인 상태로 만든다. */
+export async function saveSession({ accessToken, refreshToken }: AuthTokens) {
+  if (refreshToken) {
+    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken, KEYCHAIN_OPTIONS);
+  }
+  useSessionStore.setState({ status: 'signedIn', accessToken });
+}
+
+/** 기기의 세션을 모두 지운다: 키체인, 메모리 토큰, 서버 데이터 캐시 */
+export async function clearSession() {
+  await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
+  useSessionStore.setState({ status: 'signedOut', accessToken: null });
+  queryClient.clear();
+}
+
+type RefreshResult = { accessToken: string } | { rejected: boolean };
+
+/** 서버는 재발급 때 리프레시 토큰을 바꾼다. 같은 토큰으로 두 번 보내면 두 번째가 거절되므로 한 번만 보낸다. */
+let inFlight: Promise<RefreshResult> | null = null;
+
+async function reissue(): Promise<RefreshResult> {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
+  if (!refreshToken) return { rejected: true };
+  try {
+    const tokens = await reissueTokens(refreshToken);
+    await saveSession(tokens);
+    return { accessToken: tokens.accessToken };
+  } catch (error) {
+    if (isRejectedByServer(error)) {
+      await clearSession();
+      return { rejected: true };
+    }
+    return { rejected: false };
+  }
+}
+
+function reissueOnce() {
+  inFlight ??= reissue().finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+/** API 클라이언트가 A004를 받았을 때 부른다. 새 액세스 토큰, 실패하면 null */
+export async function refreshAccessToken() {
+  const result = await reissueOnce();
+  return 'accessToken' in result ? result.accessToken : null;
+}
+
+/** 앱 시작 때 스플래시 동안 부른다. 끝나면 status가 signedIn 또는 signedOut이다. */
+export async function restoreSession() {
+  const result = await reissueOnce();
+  if (!('accessToken' in result)) {
+    useSessionStore.setState({ status: 'signedOut', accessToken: null });
+  }
+}
+
+/** 로그아웃. 서버 호출이 실패해도 기기의 세션은 지운다. */
+export async function signOut() {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
+  if (refreshToken) {
+    await logout(refreshToken).catch(() => undefined);
+  }
+  await clearSession();
+}
+
+/** 앱 시작 때 한 번 불러 API 클라이언트가 이 파일의 토큰을 쓰게 한다. */
+export function connectAuthToApiClient() {
+  configureApiClient({
+    getAccessToken: () => useSessionStore.getState().accessToken,
+    refreshAccessToken,
+  });
+}

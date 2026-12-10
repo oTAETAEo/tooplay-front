@@ -1,6 +1,9 @@
 import { Redirect } from 'expo-router';
 
-// TODO: 로그인 상태를 확인해서, 로그인돼 있으면 홈으로 보낸다.
+import { useSessionStore } from '@/features/auth/session-store';
+
+// 앱의 첫 경로. 세션 복구가 끝난 뒤에만 그려진다(_layout).
 export default function Index() {
-  return <Redirect href="/login" />;
+  const signedIn = useSessionStore((state) => state.status === 'signedIn');
+  return <Redirect href={signedIn ? '/home' : '/login'} />;
 }

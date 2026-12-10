@@ -140,5 +140,5 @@ B는 A의 단순함과 C의 확장성 사이 중간이다. 지금 규모에서�
 2. [x] Figma 색 스타일로 `colors` 교체, 버튼 색을 토큰으로 이동
 3. [ ] 다크 모드 지원 여부 결정 (`app.json`의 `userInterfaceStyle`)
 4. [x] ESLint `no-restricted-imports`로 의존 방향 강제
-5. [ ] 로그인 상태에 따른 `app/index.tsx` 분기, 실제 소셜 로그인 연동 (방식은 ADR-0002)
+5. [ ] ~~로그인 상태에 따른 `app/index.tsx` 분기~~(완료, `Stack.Protected`), 실제 소셜 로그인 연동 (방식은 ADR-0002)
 6. [x] 첫 API 연동 시 서버 상태 관리 ADR 작성 (ADR-0004)

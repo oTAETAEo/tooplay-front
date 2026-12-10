@@ -101,11 +101,21 @@
 - 출시된 앱을 이 앱으로 교체할 때 기존 로그인 상태를 이어받을지(쿠키에 있는 토큰은 새 앱이 읽을 수 없으니, 처음 한 번은 다시 로그인하게 될 가능성이 크다).
 - Apple 로그인 `aud` 검증값: 백엔드 `apple.client-id`가 iOS 앱 Bundle ID와 같아야 한다. 앱 Bundle ID가 정해지면 확인한다.
 
+## 구현 메모 (2026-12-11)
+
+- 재발급이 **서버에 거절(4xx)**되면 세션을 지운다. **네트워크 오류나 5xx**면 키체인의 토큰을 남긴다. 앱 시작 때라면 로그인 화면으로 보내고, 다음 실행에서 다시 복구를 시도한다.
+- 재발급은 동시에 여러 번 불려도 한 번만 보낸다. 서버가 재발급 때 리프레시 토큰을 바꾸므로, 같은 토큰으로 두 번 보내면 두 번째가 거절되어 로그아웃되기 때문이다.
+- 키체인 접근 수준은 `AFTER_FIRST_UNLOCK`이다. 기기를 켠 뒤 한 번 잠금을 풀면, 화면이 잠긴 상태(푸시 처리 등)에서도 재발급할 수 있다.
+- 응답에 `refreshToken`이 없으면(백엔드 반영 전) 키체인의 기존 값을 지우지 않는다.
+- 로그인이 필요한 화면은 `app/_layout.tsx`의 `Stack.Protected guard={signedIn}` 안에 둔다. 로그아웃되면 Expo Router가 그 화면을 자동으로 빼고 로그인으로 보낸다.
+- 로그아웃하면 TanStack Query 캐시도 비운다. 다음 사용자에게 이전 사용자의 데이터가 보이지 않게 하기 위해서다.
+- 아직 정하지 않은 것: iOS 키체인은 앱을 지웠다 다시 설치해도 남는다. 재설치 뒤 첫 실행에서 이전 로그인을 이어 줄지, 지울지 정해야 한다.
+
 ## 후속 작업 (Action Items)
 
 1. [ ] 백엔드: 위 "백엔드 변경" 구현, 기존 쿠키 경로 회귀 테스트, 테스트 서버 배포와 출시 앱으로 확인, 운영 배포
-2. [ ] 프론트: `npx expo install expo-secure-store`
+2. [x] 프론트: `npx expo install expo-secure-store`
 3. [x] 프론트: `shared/api/client`에 `ApiResponse` 처리, `ApiError`(code, fieldErrors), `X-Client-Type` 헤더, 토큰 공급자 주입, 401 재발급 한 번 재시도
-4. [ ] 프론트: `features/auth/token-store.ts`(저장, 재발급, 삭제), Google·Apple 로그인 연동, 신규 회원 분기
-5. [ ] 프론트: 앱 시작 시 세션 복구 후 `app/index.tsx`에서 홈 또는 로그인으로 분기
+4. [ ] ~~프론트: `features/auth/token-store.ts`(저장, 재발급, 삭제)~~(완료, 2026-12-11). 남은 것: Google·Apple 로그인 연동, 신규 회원 분기
+5. [x] 프론트: 앱 시작 시 세션 복구 후 `app/index.tsx`에서 홈 또는 로그인으로 분기
 6. [x] 개발 환경 API 주소를 테스트 서버(`https://api-dev.tooplay.app`)로 설정

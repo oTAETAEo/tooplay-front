@@ -1,0 +1,180 @@
+import * as SecureStore from 'expo-secure-store';
+
+import { ApiError } from '@/shared/api/client';
+import { queryClient } from '@/shared/api/query-client';
+
+import { logout, reissueTokens } from './api';
+import { useSessionStore } from './session-store';
+import {
+  REFRESH_TOKEN_KEY,
+  clearSession,
+  refreshAccessToken,
+  restoreSession,
+  saveSession,
+  signOut,
+} from './token-store';
+
+// 키체인(네이티브)과 서버 호출은 테스트에서 쓸 수 없어 메모리 가짜로 바꾼다.
+jest.mock('expo-secure-store', () => {
+  const store = new Map<string, string>();
+  return {
+    AFTER_FIRST_UNLOCK: 0,
+    getItemAsync: jest.fn(async (key: string) => store.get(key) ?? null),
+    setItemAsync: jest.fn(async (key: string, value: string) => {
+      store.set(key, value);
+    }),
+    deleteItemAsync: jest.fn(async (key: string) => {
+      store.delete(key);
+    }),
+    __store: store,
+  };
+});
+jest.mock('./api');
+
+const keychain = (jest.requireMock('expo-secure-store') as { __store: Map<string, string> })
+  .__store;
+const mockedReissue = jest.mocked(reissueTokens);
+const mockedLogout = jest.mocked(logout);
+
+beforeEach(() => {
+  keychain.clear();
+  jest.clearAllMocks();
+  useSessionStore.setState({ status: 'restoring', accessToken: null });
+  queryClient.clear();
+});
+
+describe('saveSession', () => {
+  test('리프레시 토큰은 키체인에, 액세스 토큰은 메모리에 두고 로그인 상태가 된다', async () => {
+    await saveSession({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+
+    expect(keychain.get(REFRESH_TOKEN_KEY)).toBe('refresh-1');
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'access-1',
+    });
+  });
+
+  test('키체인은 기기를 한 번 잠금 해제한 뒤부터 읽을 수 있게 저장한다(백그라운드 재발급용)', async () => {
+    await saveSession({ accessToken: 'a', refreshToken: 'r' });
+
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(REFRESH_TOKEN_KEY, 'r', {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+    });
+  });
+
+  test('응답에 리프레시 토큰이 없으면(백엔드 A안 반영 전) 키체인의 기존 값을 지우지 않는다', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'old-refresh');
+
+    await saveSession({ accessToken: 'access-1' });
+
+    expect(keychain.get(REFRESH_TOKEN_KEY)).toBe('old-refresh');
+    expect(useSessionStore.getState().accessToken).toBe('access-1');
+  });
+});
+
+describe('restoreSession (앱 시작)', () => {
+  test('저장된 리프레시 토큰이 없으면 서버에 묻지 않고 로그아웃 상태가 된다', async () => {
+    await restoreSession();
+
+    expect(mockedReissue).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+
+  test('저장된 토큰으로 재발급에 성공하면 로그인 상태가 되고 바뀐 리프레시 토큰을 저장한다', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockResolvedValue({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await restoreSession();
+
+    expect(mockedReissue).toHaveBeenCalledWith('refresh-1');
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'access-2',
+    });
+    expect(keychain.get(REFRESH_TOKEN_KEY)).toBe('refresh-2');
+  });
+
+  test('서버가 토큰을 거절하면(401) 저장된 토큰을 지우고 로그아웃 상태가 된다', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'expired');
+    mockedReissue.mockRejectedValue(new ApiError(401, 'A005', '유효하지 않은 리프레시 토큰'));
+
+    await restoreSession();
+
+    expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+
+  test('네트워크 오류면 로그인 화면으로 보내되 저장된 토큰은 남겨 다음 실행에 다시 시도한다', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'offline'));
+
+    await restoreSession();
+
+    expect(keychain.get(REFRESH_TOKEN_KEY)).toBe('refresh-1');
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+});
+
+describe('refreshAccessToken (사용 중 만료)', () => {
+  test('새 액세스 토큰을 돌려주고 메모리 토큰을 바꾼다', async () => {
+    useSessionStore.setState({ status: 'signedIn', accessToken: 'old' });
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockResolvedValue({ accessToken: 'new', refreshToken: 'refresh-2' });
+
+    await expect(refreshAccessToken()).resolves.toBe('new');
+    expect(useSessionStore.getState().accessToken).toBe('new');
+  });
+
+  test('동시에 여러 번 불러도 재발급 요청은 한 번만 보낸다(바뀐 토큰을 다시 쓰면 서버가 거절하므로)', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockResolvedValue({ accessToken: 'new', refreshToken: 'refresh-2' });
+
+    const results = await Promise.all([refreshAccessToken(), refreshAccessToken()]);
+
+    expect(results).toEqual(['new', 'new']);
+    expect(mockedReissue).toHaveBeenCalledTimes(1);
+  });
+
+  test('재발급이 거절되면 null을 돌려주고 로그아웃 상태가 된다', async () => {
+    useSessionStore.setState({ status: 'signedIn', accessToken: 'old' });
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockRejectedValue(new ApiError(401, 'A005', 'invalid'));
+
+    await expect(refreshAccessToken()).resolves.toBeNull();
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', accessToken: null });
+  });
+
+  test('네트워크 오류면 null을 돌려주지만 로그인 상태는 유지한다', async () => {
+    useSessionStore.setState({ status: 'signedIn', accessToken: 'old' });
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'offline'));
+
+    await expect(refreshAccessToken()).resolves.toBeNull();
+    expect(useSessionStore.getState().status).toBe('signedIn');
+    expect(keychain.get(REFRESH_TOKEN_KEY)).toBe('refresh-1');
+  });
+});
+
+describe('로그아웃', () => {
+  test('clearSession은 키체인, 메모리 토큰, 서버 데이터 캐시를 모두 비운다', async () => {
+    await saveSession({ accessToken: 'a', refreshToken: 'r' });
+    queryClient.setQueryData(['me'], { id: 1 });
+
+    await clearSession();
+
+    expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', accessToken: null });
+    expect(queryClient.getQueryData(['me'])).toBeUndefined();
+  });
+
+  test('signOut은 서버에 로그아웃을 알리고, 서버 호출이 실패해도 기기의 세션은 지운다', async () => {
+    await saveSession({ accessToken: 'a', refreshToken: 'r' });
+    mockedLogout.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'offline'));
+
+    await signOut();
+
+    expect(mockedLogout).toHaveBeenCalledWith('r');
+    expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+});
