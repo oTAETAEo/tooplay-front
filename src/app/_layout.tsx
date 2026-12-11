@@ -25,9 +25,6 @@ setupI18n();
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
-/** 글 상세에서 뒤로 가는 끌기를 받는 왼쪽 가장자리 폭(pt). 그래프 그림은 이보다 오른쪽(65pt)에서 시작한다 */
-const EDGE_BACK_WIDTH = 40;
-
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const status = useSessionStore((state) => state.status);
@@ -65,11 +62,11 @@ export default function RootLayout() {
                   options={{ presentation: 'transparentModal', animation: 'none' }}
                 />
                 {/* 피드 글을 눌러 여는 글 상세. 보통 쌓이는 화면이다.
-                  iOS 26은 화면 아무 데서나 옆으로 끌면 뒤로 가서, 지도를 옮기거나 그래프를 눌러 끌 때 화면이 따라
-                  밀린다. 뒤로 가는 끌기는 왼쪽 가장자리(EDGE_BACK_WIDTH) 안에서 시작한 것만 받는다 */}
+                  iOS 26부터는 화면 아무 데서나 옆으로 끌면 뒤로 가서, 지도를 옮기거나 그래프를 눌러 끌 때 화면이
+                  따라 밀린다. 화면 전체 끌기를 끄고 왼쪽 가장자리에서 끄는 기본 뒤로 가기만 남긴다 */}
                 <Stack.Screen
                   name="post/[postId]/index"
-                  options={{ gestureResponseDistance: { end: EDGE_BACK_WIDTH } }}
+                  options={{ fullScreenGestureEnabled: false }}
                 />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>

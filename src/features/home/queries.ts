@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { getHomeFeed, likePost, unlikePost } from './api';
-import type { HomeFeedPage } from './types';
+import type { HomeFeedPage, HomePost } from './types';
 
 export const homeKeys = {
   all: ['home'] as const,
@@ -47,6 +47,19 @@ function setLiked(data: FeedData | undefined, { postId, liked }: ToggleLike) {
 /** 피드 캐시의 글 하나 좋아요 상태를 바꾼다. 글 상세에서 누른 좋아요도 피드에 이어 준다. */
 export function setFeedLiked(queryClient: QueryClient, postId: number, liked: boolean) {
   queryClient.setQueryData<FeedData>(homeKeys.feed(), (data) => setLiked(data, { postId, liked }));
+}
+
+/**
+ * 피드 캐시에 있는 글 하나의 경로 지도. 글 상세 API는 자세한 경로가 없는 옛 글에 지도를 주지 않아서,
+ * 라우트 파일이 이 값을 글 상세에 대신 넘긴다. 캐시에 없으면 null
+ */
+export function getFeedMap(queryClient: QueryClient, postId: number): HomePost['map'] {
+  const data = queryClient.getQueryData<FeedData>(homeKeys.feed());
+  for (const page of data?.pages ?? []) {
+    const post = page.activitySimples.find((item) => item.id === postId);
+    if (post) return post.map;
+  }
+  return null;
 }
 
 /**

@@ -2,7 +2,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
-import { layout, radius, useTheme } from '@/shared/theme';
+import { layout, useTheme } from '@/shared/theme';
 import { AppText, Icon } from '@/shared/ui';
 
 import type { PostDetail } from '../types';
@@ -15,7 +15,7 @@ type SocialBoxProps = {
   onOpenComments: () => void;
 };
 
-/** 좋아요, 댓글, 공유를 테두리 상자에 담는다. */
+/** 좋아요, 댓글, 공유 한 줄. 피드의 버튼 줄처럼 테두리 없이 둔다. */
 export function SocialBox({ post, onToggleLike, onOpenComments }: SocialBoxProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -23,7 +23,7 @@ export function SocialBox({ post, onToggleLike, onOpenComments }: SocialBoxProps
   const shareUrl = post.social?.url;
 
   return (
-    <View style={[styles.box, { borderColor: colors.border }]}>
+    <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(liked ? 'postDetail.unlike' : 'postDetail.like')}
@@ -64,14 +64,10 @@ export function SocialBox({ post, onToggleLike, onOpenComments }: SocialBoxProps
 }
 
 const styles = StyleSheet.create({
-  box: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: layout.screenMargin,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderRadius: radius.md,
+    paddingHorizontal: layout.screenMargin,
     gap: 16,
   },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6 },

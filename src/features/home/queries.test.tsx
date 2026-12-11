@@ -3,7 +3,14 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { getHomeFeed, likePost, unlikePost } from './api';
-import { adjustCommentCount, homeKeys, setFeedLiked, useHomeFeed, useToggleLike } from './queries';
+import {
+  adjustCommentCount,
+  getFeedMap,
+  homeKeys,
+  setFeedLiked,
+  useHomeFeed,
+  useToggleLike,
+} from './queries';
 import { makePage, makePost } from './test-utils/home-fixture';
 import type { HomeFeedPage } from './types';
 
@@ -200,5 +207,19 @@ describe('setFeedLiked', () => {
     setFeedLiked(client, 1, false);
 
     expect(cachedPost(client)?.social).toMatchObject({ isLiked: false, likeCount: 170 });
+  });
+});
+
+describe('getFeedMap', () => {
+  test('피드 캐시에 있는 글의 지도를 돌려준다', () => {
+    const post = makePost({ id: 1 });
+    const client = seededClient(post);
+
+    expect(getFeedMap(client, 1)).toEqual(post.map);
+  });
+
+  test('캐시에 없는 글이거나 피드를 받기 전이면 null', () => {
+    expect(getFeedMap(seededClient(), 99)).toBeNull();
+    expect(getFeedMap(createClient(), 1)).toBeNull();
   });
 });
