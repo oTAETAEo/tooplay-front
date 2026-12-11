@@ -157,4 +157,39 @@ describe('ChannelChart', () => {
     expect(screen.getByText('-')).toBeOnTheScreen();
     expect(chartProps().showReferenceLine1).toBeFalsy();
   });
+
+  test('값 범위가 좁은 고도(12~13m)도 세로축 숫자가 겹치지 않고 정수 간격이다', async () => {
+    const elevation: ElevationChannel = {
+      unit: 'm',
+      xAxisUnit: 'sec',
+      max: 13,
+      total_gain: 1,
+      graph: [
+        { t: 0, v: 12 },
+        { t: 60, v: 12.5 },
+        { t: 120, v: 13 },
+      ],
+    };
+    await render(<ChannelChart channelKey="elevation" channel={elevation} width={328} />);
+
+    const labels: string[] = chartProps().yAxisLabelTexts;
+    expect(new Set(labels).size).toBe(labels.length);
+    labels.forEach((label) => expect(Number.isInteger(Number(label))).toBe(true));
+    expect(chartProps().yAxisOffset).toBe(12);
+  });
+
+  test('x축 단위가 없으면 말풍선 끝에 구분점이 남지 않는다', async () => {
+    const { power } = makePostDetail();
+    await render(
+      <ChannelChart
+        channelKey="power"
+        channel={{ ...(power as GraphChannel), xAxisUnit: null }}
+        width={328}
+      />,
+    );
+
+    const label = chartProps().pointerConfig.pointerLabelComponent([], [], 1);
+    await render(label);
+    expect(screen.getByText('120 W')).toBeOnTheScreen();
+  });
 });

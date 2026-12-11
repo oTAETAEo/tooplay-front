@@ -219,6 +219,14 @@ describe('PostItem', () => {
       expect(onOpen).toHaveBeenNthCalledWith(1, 1);
     });
 
+    test('지도 슬라이드는 "경로 지도"로 읽히고 힌트로 글 자세히 보기를 알린다', async () => {
+      await renderPost();
+
+      const slide = screen.getByTestId('media-slide-map');
+      expect(slide.props.accessibilityLabel).toBe('경로 지도');
+      expect(slide.props.accessibilityHint).toBe('글 자세히 보기');
+    });
+
     test('"더보기"는 눌러도 글 상세를 열지 않고 본문만 펼친다', async () => {
       const { onOpen } = await renderPost();
       await fireEvent(

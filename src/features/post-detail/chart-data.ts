@@ -86,6 +86,8 @@ export function xAxisTicks(ts: number[], xAxisUnit: 'sec' | 'm' | null): Map<num
   const values = ts.map((t) => t / X_AXIS_SCALE[xAxisUnit]);
   const min = Math.min(...values);
   const max = Math.max(...values);
+  // NaN, Infinity면 눈금 간격 찾기가 끝나지 않는다
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return ticks;
   const step = xTickStep(min, max);
 
   for (let tick = Math.ceil(min / step) * step; tick <= max; tick += step) {

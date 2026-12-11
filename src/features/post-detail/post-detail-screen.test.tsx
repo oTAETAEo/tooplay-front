@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { Dimensions } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/shared/api/client';
 import { colors } from '@/shared/theme';
@@ -51,6 +53,29 @@ async function renderScreen(onLikedChange = jest.fn(), onBack = jest.fn()) {
     wrapper,
   });
   return { onLikedChange, onBack };
+}
+
+const INSET_TOP = 50;
+
+/** 상태 표시줄 높이(INSET_TOP)가 있는 기기에서 그린다 */
+async function renderScreenWithInsets() {
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 402, height: 874 },
+        insets: { top: INSET_TOP, right: 0, bottom: 34, left: 0 },
+      }}
+    >
+      <PostDetailScreen postId={1} onBack={jest.fn()} />
+    </SafeAreaProvider>,
+    { wrapper },
+  );
+}
+
+async function scrollTo(y: number) {
+  await fireEvent.scroll(screen.getByTestId('detail-scroll'), {
+    nativeEvent: { contentOffset: { x: 0, y } },
+  });
 }
 
 describe('PostDetailScreen', () => {
@@ -201,5 +226,52 @@ describe('PostDetailScreen', () => {
       pathname: '/post/[postId]/comments',
       params: { postId: '1', authorId: '7', authorName: '제동은옵션' },
     });
+  });
+
+  describe('상태 표시줄 배경 띠', () => {
+    test('맨 위 영역(지도나 사진)이 있으면 그 영역의 아래 끝이 상태 표시줄에 닿을 때부터 나온다', async () => {
+      mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+      await renderScreenWithInsets();
+      await screen.findByText('Great Ride!');
+      const edge = Dimensions.get('window').width - INSET_TOP;
+
+      expect(screen.queryByTestId('status-strip')).toBeNull();
+      await scrollTo(edge - 1);
+      expect(screen.queryByTestId('status-strip')).toBeNull();
+      await scrollTo(edge + 1);
+      expect(screen.getByTestId('status-strip')).toHaveStyle({ height: INSET_TOP });
+      await scrollTo(0);
+      expect(screen.queryByTestId('status-strip')).toBeNull();
+    });
+
+    test('맨 위 영역이 없으면 처음부터 띠가 있고, 뒤로 가기 버튼 자리만큼 비워 둔다', async () => {
+      mockGetPostDetail.mockResolvedValue({
+        activity: makePostDetail({ map: null, images: [] }),
+      });
+      await renderScreenWithInsets();
+      await screen.findByText('Great Ride!');
+
+      expect(screen.getByTestId('status-strip')).toHaveStyle({ height: INSET_TOP });
+      expect(screen.getByTestId('hero-spacer')).toHaveStyle({ height: INSET_TOP + 40 + 2 * 8 });
+      expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeOnTheScreen();
+    });
+  });
+
+  test('불러오는 중에도 뒤로 가기 버튼이 있다', async () => {
+    mockGetPostDetail.mockReturnValue(new Promise(() => {}));
+    const { onBack } = await renderScreen();
+
+    await userEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('POST_001이 아닌 에러 화면에도 뒤로 가기 버튼과 다시 시도가 있다', async () => {
+    // 4xx는 다시 받지 않으니 바로 에러 화면이 뜬다
+    mockGetPostDetail.mockRejectedValue(new ApiError(403, 'G001', 'GET detail'));
+    const { onBack } = await renderScreen();
+
+    expect(await screen.findByText('다시 시도')).toBeOnTheScreen();
+    await userEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

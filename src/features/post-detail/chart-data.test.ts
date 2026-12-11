@@ -191,4 +191,9 @@ describe('xAxisTicks', () => {
   test('점이 하나면 그 위치 하나만 붙인다', () => {
     expect(labels(xAxisTicks([0], 'sec'))).toEqual([[0, '0']]);
   });
+
+  test('값이 유한하지 않으면 끝나지 않고 눈금 없이 돌려준다', () => {
+    expect(xAxisTicks([0, Infinity], 'sec').size).toBe(0);
+    expect(xAxisTicks([0, NaN], 'm').size).toBe(0);
+  });
 });

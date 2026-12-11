@@ -13,6 +13,8 @@ import type { PostDetail } from '../types';
 
 /** 경로와 지도 가장자리 사이 여백(pt). 피드의 정적 지도와 같다 */
 const MAP_PADDING = 48;
+/** 점이 하나이거나 아주 짧은 경로에서 카메라가 끝까지 확대하지 않게 하는 한도. 피드 정적 지도의 MAX_ZOOM과 같다 */
+const MAX_ZOOM = 16;
 /** 시안의 출발·도착 원 지름(약 34px ÷ 2.78) */
 const DOT_SIZE = 12;
 /** 경로선 굵기(pt) */
@@ -71,6 +73,7 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
       >
         {fitPoints.length > 0 && (
           <Camera
+            maxZoomLevel={MAX_ZOOM}
             defaultSettings={{
               bounds: {
                 ne: [Math.max(...lngs), Math.max(...lats)],
