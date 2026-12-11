@@ -103,6 +103,37 @@ describe('useCreateComment', () => {
     expect(mockCreateComment).toHaveBeenCalledWith(POST_ID, '안녕');
     await waitFor(() => expect(cachedIds(client)).toEqual([3]));
   });
+
+  test('다시 받는 동안 기존 목록을 비우지 않고, 받은 뒤에는 첫 페이지만 남긴다', async () => {
+    mockCreateComment.mockResolvedValueOnce({ commentId: 9 });
+    let respond: (page: CommentPage) => void = () => undefined;
+    mockGetComments.mockReset();
+    mockGetComments.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+    const client = createClient();
+    // 화면을 열 때의 자동 새로고침은 빼고 댓글 쓴 뒤의 새로고침만 본다
+    client.setDefaultOptions({ queries: { retry: false, gcTime: Infinity, staleTime: Infinity } });
+    client.setQueryData<Data>(commentKeys.list(POST_ID), {
+      pages: [
+        makeCommentPage([makeComment({ id: 2 })], 'next'),
+        makeCommentPage([makeComment({ id: 1 })]),
+      ],
+      pageParams: [null, 'next'],
+    });
+    const { result } = await renderHook(
+      () => ({ list: useComments(POST_ID), create: useCreateComment(POST_ID) }),
+      { wrapper: wrapperFor(client) },
+    );
+
+    await act(async () => result.current.create.mutate('새 댓글'));
+
+    await waitFor(() => expect(mockGetComments).toHaveBeenCalledWith(POST_ID, null));
+    expect(result.current.list.isPending).toBe(false);
+    expect(cachedIds(client)).toEqual([2]);
+
+    await act(async () => respond(makeCommentPage([makeComment({ id: 9 })], 'n2')));
+    await waitFor(() => expect(cachedIds(client)).toEqual([9]));
+    expect(mockGetComments).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('useDeleteComment', () => {
