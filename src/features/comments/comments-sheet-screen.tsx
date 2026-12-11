@@ -25,11 +25,12 @@ import { EmojiBar } from './components/emoji-bar';
 import { canDeleteComment } from './permissions';
 import { useComments, useCreateComment, useDeleteComment, useReportComment } from './queries';
 import type { PostComment } from './types';
-import { footerOffset } from './footer-offset';
+import { footerOffset, openListHeight } from './footer-offset';
 import { useKeyboardInset } from './use-keyboard-inset';
 
 /** 처음엔 화면의 70%로 열고, 끌어 올리면 상태 표시줄 아래까지 늘어난다 */
-const SNAP_POINTS = ['70%', '100%'];
+const OPEN_RATIO = 0.7;
+const SNAP_POINTS = [`${OPEN_RATIO * 100}%`, '100%'];
 /** 머리("댓글") 글자 줄 높이 */
 const HEADER_ROW_HEIGHT = 48;
 /** 손잡이(grabber) 크기. iOS 시트의 손잡이(36×5)와 같게 했다 */
@@ -117,6 +118,7 @@ export function CommentsSheetScreen({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const keyboardInset = useKeyboardInset();
   const toast = useToast();
   const [text, setText] = useState('');
@@ -194,7 +196,21 @@ export function CommentsSheetScreen({
         onEndReachedThreshold={0.5}
         ListFooterComponent={comments.isFetchingNextPage ? <LoadingView /> : undefined}
         ListEmptyComponent={
-          <EmptyView title={t('comments.empty')} description={t('comments.emptyDescription')} />
+          // 목록은 끝까지 올린 높이로 그려지므로, 처음 열린 높이에서 보이는 목록 가운데에 문구를 둔다
+          <View
+            testID="comment-empty"
+            style={{
+              height: openListHeight({
+                containerHeight: windowHeight - insets.top,
+                openRatio: OPEN_RATIO,
+                headerHeight: HEADER_HEIGHT,
+                footerHeight,
+                safeBottom: insets.bottom,
+              }),
+            }}
+          >
+            <EmptyView title={t('comments.empty')} description={t('comments.emptyDescription')} />
+          </View>
         }
         testID="comment-list"
         keyboardShouldPersistTaps="handled"
@@ -203,7 +219,6 @@ export function CommentsSheetScreen({
         contentContainerStyle={[
           // 키보드가 있으면 목록 끝이 키보드에 가리지 않게 그만큼 더 비운다
           { paddingBottom: footerHeight + keyboardInset + spacing.sm },
-          list.length === 0 && styles.emptyList,
         ]}
       />
     );
@@ -300,7 +315,6 @@ const styles = StyleSheet.create({
   },
   grabber: { width: GRABBER_WIDTH, height: GRABBER_HEIGHT, borderRadius: GRABBER_HEIGHT / 2 },
   headerRow: { height: HEADER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  emptyList: { flexGrow: 1 },
   footerContainer: { position: 'absolute', top: 0, left: 0, right: 0 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
   // 화면 아래 끝까지 덮을 만큼 넉넉한 높이
