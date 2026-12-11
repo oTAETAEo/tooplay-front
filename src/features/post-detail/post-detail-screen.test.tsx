@@ -336,6 +336,8 @@ describe('PostDetailScreen', () => {
       nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
     });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
+    // 같은 시점의 값을 모든 그래프가 함께 보여 준다
+    expect(screen.getAllByTestId('chart-value')).toHaveLength(5);
     await fireEvent(area, 'responderRelease', {
       nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
     });

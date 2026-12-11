@@ -7,6 +7,7 @@ import { setupI18n } from '@/shared/i18n';
 
 import { makePostDetail } from '../test-utils/post-detail-fixture';
 import type { ElevationChannel, GraphChannel } from '../types';
+import { ChartCursorProvider } from '../chart-cursor';
 import { ChannelChart } from './channel-chart';
 
 jest.mock('expo-haptics', () => ({
@@ -149,21 +150,56 @@ describe('ChannelChart', () => {
     expect(screen.getByText('파워 (W)')).toBeOnTheScreen();
   });
 
-  test('값 보기를 시작하면 가볍게 진동하고, 가로축 눈금을 지날 때마다 짧게 진동한다', async () => {
+  test('값 보기를 시작하면 가볍게 진동하고, 끄는 동안 가리키는 점이 바뀔 때마다 짧게 진동한다', async () => {
     const { power } = makePostDetail();
     await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
-    const count = chartProps().data.length;
+    // 점 5개가 폭 292에 73 간격으로 놓인다
+    const moveTo = (x: number) =>
+      fireEvent(screen.getByTestId('chart-pointer'), 'responderMove', {
+        nativeEvent: { locationX: x, locationY: 50, pageX: x, pageY: 50 },
+      });
 
     await dragToPoint(1);
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
     expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
-    // 오른쪽 끝까지 끌면 사이의 눈금들을 지난다
-    await fireEvent(screen.getByTestId('chart-pointer'), 'responderMove', {
-      nativeEvent: { locationX: 292, locationY: 50, pageX: 292, pageY: 50 },
-    });
-    expect(count).toBeGreaterThan(2);
-    expect(Haptics.selectionAsync).toHaveBeenCalled();
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await moveTo(146);
+    await moveTo(150); // 같은 점이면 울리지 않는다
+    await moveTo(219);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(2);
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  test('한 그래프를 끌면 같은 화면의 다른 그래프도 같은 시점에 선과 값을 보여 준다', async () => {
+    const { power, heart_rate } = makePostDetail();
+    await render(
+      <ChartCursorProvider>
+        <ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />
+        <ChannelChart channelKey="heartRate" channel={heart_rate as GraphChannel} width={328} />
+      </ChartCursorProvider>,
+    );
+    const [powerArea] = screen.getAllByTestId('chart-pointer');
+
+    await fireEvent(powerArea, 'responderGrant', {
+      nativeEvent: { locationX: 0, locationY: 50, pageX: 0, pageY: 50 },
+    });
+    await fireEvent(powerArea, 'responderMove', {
+      nativeEvent: { locationX: 219, locationY: 50, pageX: 219, pageY: 50 },
+    });
+
+    // 파워 3번 점(3분)과 같은 시점의 심박수(199)
+    const values = screen.getAllByTestId('chart-value');
+    expect(values).toHaveLength(2);
+    expect(values[0]).toHaveTextContent('596 W · 3분');
+    expect(values[1]).toHaveTextContent('199 bpm · 3분');
+    expect(screen.getAllByTestId('chart-pointer-dot')).toHaveLength(2);
+    // 따라 움직이는 그래프는 진동하지 않는다(끄는 그래프에서 한 번만)
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+
+    await fireEvent(powerArea, 'responderRelease', {
+      nativeEvent: { locationX: 219, locationY: 50, pageX: 219, pageY: 50 },
+    });
+    expect(screen.queryAllByTestId('chart-value')).toHaveLength(0);
   });
 
   test('값을 보는 동안을 알려 준다(화면 스크롤을 멈추게)', async () => {
