@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     paddingHorizontal: layout.screenMargin,
     columnGap: 16,
-    rowGap: 8,
+    rowGap: 10,
   },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
