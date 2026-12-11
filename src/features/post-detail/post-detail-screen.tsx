@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -57,7 +57,43 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
     onLikedChange,
   });
 
-  if (detail.isPending) return <LoadingView />;
+  // 머리 줄이 없는 화면이라 불러오는 중이나 에러 화면에도 뒤로 가기 버튼을 겹쳐 둔다
+  const backButton = (
+    <View
+      pointerEvents="box-none"
+      style={[styles.backWrap, { top: insets.top + BACK_TOP_GAP, left: layout.screenMargin }]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('postDetail.back')}
+        onPress={onBack}
+        hitSlop={8}
+        style={styles.back}
+      >
+        <View
+          testID="back-button-bg"
+          style={[
+            StyleSheet.absoluteFill,
+            styles.backBg,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        />
+        <Icon name="chevronLeft" size={28} color={colors.text} />
+      </Pressable>
+    </View>
+  );
+  const withBack = (content: ReactNode) => (
+    <View style={[styles.screen, { backgroundColor: colors.surface }]}>
+      {content}
+      {backButton}
+    </View>
+  );
+
+  if (detail.isPending) return withBack(<LoadingView />);
   const post = detail.data;
   // 이미 받은 글이 있으면 백그라운드 새로고침이 실패해도 화면을 그대로 둔다. 글이 없을 때만 에러 화면이다
   if (!post) {
@@ -71,7 +107,7 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
         onRetry={onBack}
       />
     ) : (
-      <ErrorView error={detail.error} onRetry={() => detail.refetch()} />
+      withBack(<ErrorView error={detail.error} onRetry={() => detail.refetch()} />)
     );
   }
 
@@ -79,39 +115,19 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
   const chartWidth = width - 2 * layout.screenMargin;
   const deviceName = post.device?.name ?? post.dataSource?.deviceName ?? null;
 
+  // 맨 위 영역(정사각형, 높이 width)의 아래 끝이 상태 표시줄에 닿는 스크롤 위치.
+  // 영역이 없으면 첫 칸부터 글자가 상태 표시줄 밑으로 지나가니 처음부터 띠를 깐다
+  const stripAt = showHero ? width - insets.top : 0;
+  const stripVisible = !showHero || pastHero;
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    // 맨 위 영역(정사각형)을 지나면 상태 표시줄 뒤에 배경 띠를 깐다
-    const next = event.nativeEvent.contentOffset.y > width;
+    const next = event.nativeEvent.contentOffset.y > stripAt;
     if (next !== pastHero) setPastHero(next);
   };
-
-  const backButton = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('postDetail.back')}
-      onPress={onBack}
-      hitSlop={8}
-      style={styles.back}
-    >
-      <View
-        testID="back-button-bg"
-        style={[
-          StyleSheet.absoluteFill,
-          styles.backBg,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            shadowColor: colors.shadow,
-          },
-        ]}
-      />
-      <Icon name="chevronLeft" size={28} color={colors.text} />
-    </Pressable>
-  );
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
       <ScrollView
+        testID="detail-scroll"
         onScroll={handleScroll}
         scrollEventThrottle={16}
         contentContainerStyle={styles.content}
@@ -121,7 +137,10 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
         {showHero ? (
           <PostHero map={post.map} images={post.images} size={width} />
         ) : (
-          <View style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }} />
+          <View
+            testID="hero-spacer"
+            style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
+          />
         )}
         <DetailHeader post={post} />
         {post.title || post.content ? (
@@ -152,18 +171,14 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
           </View>
         ))}
       </ScrollView>
-      {pastHero && (
+      {stripVisible && (
         <View
+          testID="status-strip"
           pointerEvents="none"
           style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.surface }]}
         />
       )}
-      <View
-        pointerEvents="box-none"
-        style={[styles.backWrap, { top: insets.top + BACK_TOP_GAP, left: layout.screenMargin }]}
-      >
-        {backButton}
-      </View>
+      {backButton}
     </View>
   );
 }

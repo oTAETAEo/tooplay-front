@@ -60,9 +60,12 @@ function niceStep(raw: number): number {
   return unit * base;
 }
 
-/** 값의 범위를 눈금에 맞춰 넓힌다. 그래프는 lo에서 시작한다(yAxisOffset). */
-function niceDomain(min: number, max: number) {
-  const step = niceStep((max - min) / Y_SECTION_COUNT);
+/**
+ * 값의 범위를 눈금에 맞춰 넓힌다. 그래프는 lo에서 시작한다(yAxisOffset).
+ * 글자를 정수로 보여 주는 채널은 minStep 1로 둬서 "12, 13, 13"처럼 겹치지 않게 한다.
+ */
+function niceDomain(min: number, max: number, minStep: number) {
+  const step = Math.max(niceStep((max - min) / Y_SECTION_COUNT), minStep);
   const lo = Math.floor(min / step) * step;
   const hi = Math.max(Math.ceil(max / step) * step, lo + step);
   return { lo, hi, step, sections: Math.round((hi - lo) / step) };
@@ -107,7 +110,7 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
 
   const chart = useMemo(() => {
     if (series.points.length === 0) return null;
-    const { lo, hi, step, sections } = niceDomain(series.min, series.max);
+    const { lo, hi, step, sections } = niceDomain(series.min, series.max, isPace ? 0 : 1);
     const ticks = xAxisTicks(
       series.points.map((p) => p.t),
       channel.xAxisUnit,
@@ -157,6 +160,7 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
     const point = series.points[index];
     if (!point) return <View />;
     const value = formatValue(series.toDisplay(point.value));
+    const position = formatAxis(point.t);
     return (
       <View
         style={[
@@ -165,7 +169,7 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
         ]}
       >
         <AppText variant="xs" style={{ color: colors.textInverse }} numberOfLines={1}>
-          {`${value} ${channel.unit} · ${formatAxis(point.t)}`}
+          {position ? `${value} ${channel.unit} · ${position}` : `${value} ${channel.unit}`}
         </AppText>
       </View>
     );

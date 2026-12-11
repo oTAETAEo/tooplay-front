@@ -66,4 +66,11 @@ describe('RouteMap', () => {
     const finish = screen.getByTestId('map-finish-marker');
     expect((finish.children[0] as typeof start).props.testID).toBe('map-finish-label');
   });
+
+  test('점이 하나뿐인 경로에서도 카메라가 너무 확대되지 않게 한도를 둔다', async () => {
+    const one = { encoded_polyline: encodePolyline([route[0]]), start: route[0], end: route[0] };
+    await render(<RouteMap map={one} size={360} config={CONFIG} />);
+
+    expect(screen.getByTestId('map-camera').props.maxZoomLevel).toBe(16);
+  });
 });

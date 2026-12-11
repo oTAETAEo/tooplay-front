@@ -64,7 +64,9 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
         <Pressable
           testID="media-slide-map"
           accessibilityRole="button"
-          accessibilityLabel={t('home.openPost')}
+          // 슬라이드가 내용을 설명하는 라벨을 갖고, 누르면 하는 일은 힌트로 알린다
+          accessibilityLabel={t('home.routeMap')}
+          accessibilityHint={t('home.openPost')}
           onPress={onOpen}
         >
           <RouteMapImage map={item.map} size={width} config={item.config} />
@@ -76,7 +78,8 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
       <Pressable
         testID={`media-slide-${item.key}`}
         accessibilityRole="button"
-        accessibilityLabel={t('home.openPost')}
+        accessibilityLabel={isVideo ? t('home.video') : t('home.openPost')}
+        accessibilityHint={isVideo ? t('home.openPost') : undefined}
         onPress={onOpen}
         style={{ width, height: width, backgroundColor: colors.surfaceSubtle }}
       >
