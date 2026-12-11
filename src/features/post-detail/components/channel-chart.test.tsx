@@ -279,13 +279,44 @@ describe('ChannelChart', () => {
     expect(screen.getByText('5\'30"')).toBeOnTheScreen();
 
     const props = chartProps();
-    // min 4.25, max 6 → 뒤집은 값 = 10.25 - v
-    expect(props.data.map((p: { value: number }) => p.value)).toEqual([4.25, 6, 5.25]);
-    expect(props.referenceLine1Position).toBeCloseTo(4.75);
+    // 눈금 4'00"~6'00"(30초 간격). 빠를수록 위로 오도록 눈금 범위 안에서 뒤집는다(4 + 6 - v)
+    expect(props.yAxisOffset).toBe(4);
+    expect(props.maxValue).toBe(2);
+    expect(props.data.map((p: { value: number }) => p.value)).toEqual([4, 5.75, 5]);
+    expect(props.referenceLine1Position).toBeCloseTo(4.5);
+    // 아래(느림)에서 위(빠름)로
+    expect(props.yAxisLabelTexts).toEqual(['6\'00"', '5\'30"', '5\'00"', '4\'30"', '4\'00"']);
 
     await dragToPoint(1);
     expect(screen.getByText('4\'15" /km · 1.0km')).toBeOnTheScreen();
   });
+
+  test('평균이 모든 점보다 느린 페이스여도 평균선이 그래프 안에 있다', async () => {
+    // 멈춘 시간까지 넣어 계산한 평균은 그래프의 어느 점보다 느릴 수 있다(실제 글: 평균 34'54", 점은 33분대까지)
+    await render(<ChannelChart channelKey="pace" channel={paceChannel({ avg: 7 })} width={328} />);
+    const props = chartProps();
+    expect(props.referenceLine1Position).toBeGreaterThanOrEqual(props.yAxisOffset);
+    expect(props.referenceLine1Position).toBeLessThanOrEqual(props.yAxisOffset + props.maxValue);
+    expect(props.yAxisLabelTexts[0]).toBe('7\'00"');
+  });
+
+  test.each([1000, 10])(
+    '평균(%i W)이 모든 점보다 크거나 작아도 평균선이 그래프 안에 있다',
+    async (avg) => {
+      const { power } = makePostDetail();
+      await render(
+        <ChannelChart
+          channelKey="power"
+          channel={{ ...(power as GraphChannel), avg }}
+          width={328}
+        />,
+      );
+      const props = chartProps();
+      expect(props.referenceLine1Position).toBe(avg);
+      expect(props.referenceLine1Position).toBeGreaterThanOrEqual(props.yAxisOffset);
+      expect(props.referenceLine1Position).toBeLessThanOrEqual(props.yAxisOffset + props.maxValue);
+    },
+  );
 
   test('고도: 총 상승 고도와 최대 고도를 보여 주고 기준선과 Avg 범례는 없다', async () => {
     const { elevation } = makePostDetail();

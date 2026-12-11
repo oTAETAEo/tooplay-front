@@ -116,7 +116,7 @@ export const ChannelChart = memo(function ChannelChart({
   const isElevation = channelKey === 'elevation';
   const name = t(`postDetail.channel.${channelKey}`);
 
-  const series = useMemo(() => toChartSeries(channel, { invert: isPace }), [channel, isPace]);
+  const series = useMemo(() => toChartSeries(channel), [channel]);
   const formatValue = (v: number) => (isPace ? formatPace(v) : formatCount(v));
   const formatAxis = (pos: number) => {
     const n = formatAxisPosition(pos, channel.xAxisUnit);
@@ -127,11 +127,16 @@ export const ChannelChart = memo(function ChannelChart({
 
   const plotWidth = width - Y_AXIS_LABEL_WIDTH;
   const avg = 'avg' in channel ? channel.avg : null;
-  const referenceAt = avg === null ? null : isPace ? series.min + series.max - avg : avg;
 
   const chart = useMemo(() => {
     if (series.points.length === 0) return null;
-    const { lo, hi, step, sections } = niceDomain(series.min, series.max, isPace ? 0 : 1);
+    // 평균선도 그래프 안에 오도록 눈금 범위에 평균을 넣는다. 멈춘 시간까지 넣어 계산한 평균 페이스는
+    // 그래프의 어느 점보다 느릴 수 있다(평균 34'54", 점은 33분대까지인 글이 있었다)
+    const lowest = avg === null ? series.min : Math.min(series.min, avg);
+    const highest = avg === null ? series.max : Math.max(series.max, avg);
+    const { lo, hi, step, sections } = niceDomain(lowest, highest, isPace ? 0 : 1);
+    // 페이스는 낮을수록 빠르니 위로 오도록 눈금 범위 안에서 뒤집는다(lo ↔ hi). 눈금 글자도 그대로 딱 떨어진다
+    const plotted = (v: number) => (isPace ? lo + hi - v : v);
     const ticks = xAxisTicks(
       series.points.map((p) => p.t),
       channel.xAxisUnit,
@@ -140,15 +145,16 @@ export const ChannelChart = memo(function ChannelChart({
       lo,
       sections,
       maxValue: hi - lo,
-      yLabels: Array.from({ length: sections + 1 }, (_, i) => {
-        const display = series.toDisplay(lo + i * step);
-        return isPace ? formatPace(display) : formatCount(display);
-      }),
+      // 아래 눈금부터. 페이스는 아래가 느린 쪽(hi)이다
+      yLabels: Array.from({ length: sections + 1 }, (_, i) =>
+        isPace ? formatPace(hi - i * step) : formatCount(lo + i * step),
+      ),
+      referenceAt: avg === null ? null : plotted(avg),
       data: series.points.map((p, i) => {
         const label = ticks.get(i);
-        if (label === undefined) return { value: p.value, label: '' };
+        if (label === undefined) return { value: plotted(p.value), label: '' };
         return {
-          value: p.value,
+          value: plotted(p.value),
           label,
           // 라이브러리가 data를 깊이 복사하며 객체에 표시를 붙이므로, 얼어 있는 테마 객체를 넣지 않고 새 객체로 펼친다
           labelTextStyle: {
@@ -160,7 +166,7 @@ export const ChannelChart = memo(function ChannelChart({
         };
       }),
     };
-  }, [series, channel.xAxisUnit, isPace, plotWidth, typography, colors]);
+  }, [series, avg, channel.xAxisUnit, isPace, plotWidth, typography, colors]);
 
   // 손가락이 움직이면 값 글자와 가리키는 층만 바뀐다. 그래프는 무거우니 같은 요소를 그대로 둬 다시 그리지 않는다
   const lineChart = useMemo(
@@ -197,8 +203,8 @@ export const ChannelChart = memo(function ChannelChart({
           ]}
           rulesColor={colors.border}
           rulesType="solid"
-          showReferenceLine1={referenceAt !== null}
-          referenceLine1Position={referenceAt ?? 0}
+          showReferenceLine1={chart.referenceAt !== null}
+          referenceLine1Position={chart.referenceAt ?? 0}
           // 시안의 촘촘한 점선. 가는 검정 점선이라 화면에서는 진회색으로 보인다
           referenceLine1Config={{
             type: 'dashed',
@@ -209,7 +215,7 @@ export const ChannelChart = memo(function ChannelChart({
           }}
         />
       ) : null,
-    [chart, plotWidth, color, colors, typography, referenceAt],
+    [chart, plotWidth, color, colors, typography],
   );
 
   const summary = isElevation
@@ -271,7 +277,7 @@ export const ChannelChart = memo(function ChannelChart({
   const pointerText = (index: number) => {
     const point = series.points[index];
     if (!point) return '';
-    const value = formatValue(series.toDisplay(point.value));
+    const value = formatValue(point.value);
     const position = formatAxis(point.t);
     return position ? `${value} ${channel.unit} · ${position}` : `${value} ${channel.unit}`;
   };
