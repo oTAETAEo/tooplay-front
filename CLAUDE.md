@@ -81,10 +81,11 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 
 ## 브랜치와 머지
 
-- `main`에 직접 커밋하지 않는다. 작업은 `main`에서 브랜치를 따서 시작한다. 이름은 `feat/<무엇>`, `fix/<무엇>`, `docs/<무엇>`, `chore/<무엇>`(kebab-case)이다.
+- 저장소는 GitHub `oTAETAEo/tooplay-front`(비공개)이고 원격 이름은 `origin`이다.
+- `main`에 직접 커밋하거나 푸시하지 않는다. 작업은 최신 `main`(`git switch main && git pull --ff-only`)에서 브랜치를 따서 시작한다. 이름은 `feat/<무엇>`, `fix/<무엇>`, `docs/<무엇>`, `chore/<무엇>`(kebab-case)이다.
 - 브랜치 하나에는 기능이나 수정 하나만 담고, 며칠 안에 머지한다.
-- 머지 전에 `git rebase main`으로 최신 `main` 위에 올리고, 위의 확인 절차(typecheck, lint, format:check, test)를 다시 통과시킨다.
-- 머지는 `git switch main && git merge --ff-only <브랜치>`로 해서 기록을 한 줄로 둔다. 머지한 브랜치는 `git branch -d`로 지운다.
+- 머지 전에 `git fetch && git rebase origin/main`으로 최신 `main` 위에 올리고, 위의 확인 절차(typecheck, lint, format:check, test)를 다시 통과시킨다.
+- 머지는 PR로 한다. `git push -u origin <브랜치>`, `gh pr create`로 PR을 열고, `gh pr merge --rebase --delete-branch`로 합쳐서 기록을 한 줄로 둔다. 그다음 `git switch main && git pull --ff-only`, `git branch -d <브랜치>`로 정리한다.
 - 여러 작업을 동시에 하면 브랜치마다 `git worktree`로 폴더를 따로 둔다. 같은 파일(`app/_layout.tsx`, `shared/ui/index.ts` 등)을 크게 고치는 작업은 하나를 먼저 머지한 뒤 시작한다.
 
 ## 구조를 바꿀 때
