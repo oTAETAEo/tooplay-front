@@ -3,14 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { getHomeFeed, likePost, unlikePost } from './api';
-import { homeKeys, useHomeFeed, useToggleLike } from './queries';
+import { adjustCommentCount, homeKeys, useHomeFeed, useToggleLike } from './queries';
 import { makePage, makePost } from './test-utils/home-fixture';
 import type { HomeFeedPage } from './types';
 
 jest.mock('./api', () => ({
   HOME_FEED_PAGE_SIZE: 20,
   getHomeFeed: jest.fn(),
-  getMyProfile: jest.fn(),
   likePost: jest.fn(),
   unlikePost: jest.fn(),
 }));
@@ -139,5 +138,49 @@ describe('useToggleLike', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(cachedPost(client)?.social).toBeNull();
+  });
+});
+
+describe('adjustCommentCount', () => {
+  const commentCountOf = (client: QueryClient, postId: number) =>
+    client
+      .getQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed())
+      ?.pages[0]?.activitySimples.find((post) => post.id === postId)?.social?.commentCount;
+
+  function clientWith(commentCount: number) {
+    const client = createClient();
+    const social = { likeCount: 0, commentCount, isLiked: false, url: null };
+    client.setQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed(), {
+      pages: [makePage([makePost({ id: 1, social }), makePost({ id: 2, social })])],
+      pageParams: [0],
+    });
+    return client;
+  }
+
+  test('그 글의 댓글 수만 하나 늘리거나 줄인다', () => {
+    const client = clientWith(3);
+
+    adjustCommentCount(client, 1, 1);
+    expect(commentCountOf(client, 1)).toBe(4);
+    expect(commentCountOf(client, 2)).toBe(3);
+
+    adjustCommentCount(client, 1, -1);
+    adjustCommentCount(client, 1, -1);
+    expect(commentCountOf(client, 1)).toBe(2);
+  });
+
+  test('0 밑으로 내려가지 않는다', () => {
+    const client = clientWith(0);
+
+    adjustCommentCount(client, 1, -1);
+
+    expect(commentCountOf(client, 1)).toBe(0);
+  });
+
+  test('피드 캐시가 없으면 아무것도 하지 않는다', () => {
+    const client = createClient();
+
+    expect(() => adjustCommentCount(client, 1, 1)).not.toThrow();
+    expect(client.getQueryData(homeKeys.feed())).toBeUndefined();
   });
 });

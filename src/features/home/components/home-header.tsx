@@ -2,10 +2,9 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { useMyProfile } from '@/shared/api/me';
 import { layout, useTheme } from '@/shared/theme';
 import { Icon } from '@/shared/ui';
-
-import { useMyProfile } from '../queries';
 
 const WORDMARK = require('@/assets/images/home/home-wordmark.png');
 /** 시안(홈 프레임 1000px ≈ 360pt)에서 로고 가로 약 325px ≈ 117pt. 원본 비율 227×31 */

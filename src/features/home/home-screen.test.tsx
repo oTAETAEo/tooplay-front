@@ -9,21 +9,25 @@ import {
 import type { ReactElement, ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
+import { getMyProfile } from '@/shared/api/me';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
-import { getHomeFeed, getMyProfile, likePost } from './api';
+import { getHomeFeed, likePost } from './api';
 import { HomeScreen } from './home-screen';
 import { makePage, makePost } from './test-utils/home-fixture';
 
 jest.mock('./api', () => ({
   HOME_FEED_PAGE_SIZE: 20,
   getHomeFeed: jest.fn(),
-  getMyProfile: jest.fn(),
   likePost: jest.fn(),
   unlikePost: jest.fn(),
 }));
 const mockGetHomeFeed = jest.mocked(getHomeFeed);
+jest.mock('@/shared/api/me', () => ({
+  ...jest.requireActual('@/shared/api/me'),
+  getMyProfile: jest.fn(),
+}));
 const mockGetMyProfile = jest.mocked(getMyProfile);
 const mockLikePost = jest.mocked(likePost);
 

@@ -39,9 +39,3 @@ export type HomeFeedPage = {
   size: number;
   hasNext: boolean;
 };
-
-/** GET /api/v1/users/me 중 홈에서 쓰는 값 */
-export type MyProfile = {
-  nickName: string;
-  profileImage: string | null;
-};

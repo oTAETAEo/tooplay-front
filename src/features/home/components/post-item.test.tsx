@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { Share } from 'react-native';
+import { router } from 'expo-router';
 
 import { formatDateTimeDot } from '@/shared/lib/date';
 import { setupI18n } from '@/shared/i18n';
@@ -13,6 +14,8 @@ jest.mock('../map-image', () => ({
   getMapboxConfig: jest.fn(),
 }));
 const mockGetMapboxConfig = jest.mocked(getMapboxConfig);
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 const WIDTH = 360;
 
@@ -175,6 +178,16 @@ describe('PostItem', () => {
 
       expect(screen.queryByTestId('media-slide-map')).toBeNull();
       expect(screen.getByTestId('media-slide-photo-11')).toBeOnTheScreen();
+    });
+  });
+  test('댓글 버튼을 누르면 글 번호와 글쓴이를 넘겨 댓글 시트를 연다', async () => {
+    await renderPost();
+
+    await userEvent.press(screen.getByRole('button', { name: '댓글' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/comments',
+      params: { postId: '1', authorId: '7', authorName: '제동은옵션' },
     });
   });
 });
