@@ -37,12 +37,15 @@ const CHART_HEIGHT = 120;
 const CHART_TOP_GAP = CHART_HEIGHT / 20;
 const X_AXIS_LABEL_WIDTH = 40;
 /**
- * 끄는 동안 이만큼(pt) 움직일 때마다 진동한다. 점은 2~3pt 간격으로 촘촘해서 점마다 부르면
- * 1초에 수십 번 불러 iOS가 너무 잦은 진동을 건너뛴다. 그러면 울렸다 말았다 하므로 손가락 거리로 간격을 둔다
+ * 끄는 동안 이만큼(pt) 움직일 때마다 진동한다. 점은 2~3pt 간격이라 점마다 부르면 iOS 한도를 넘긴다.
+ * 4pt면 천천히(초당 100pt) 끌어도 1초에 25번쯤 울려 "다다다닥" 이어진다
  */
-const HAPTIC_STEP_PT = 10;
-/** 두 진동 사이 최소 간격(ms). 빠르게 끌어도 하나하나 또렷하게 느껴지도록 한다 */
-const HAPTIC_MIN_INTERVAL_MS = 30;
+const HAPTIC_STEP_PT = 4;
+/**
+ * 두 진동 사이 최소 간격(ms). iOS는 진동 요청이 1초에 약 32번을 넘으면 버린다
+ * (Apple Developer Forums 773643의 rate-limit 32Hz 로그). 빠르게 끌어도 한도 안에서 빈틈없이 울리도록 맞춘다
+ */
+const HAPTIC_MIN_INTERVAL_MS = 32;
 const Y_SECTION_COUNT = 4;
 /** 평균 점선의 한 칸과 빈칸 길이(pt). 시안(post-detail-mockup.png)의 촘촘한 점선 */
 const REFERENCE_DASH = 2;
