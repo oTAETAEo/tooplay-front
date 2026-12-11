@@ -13,6 +13,8 @@ import { useSessionStore } from './session-store';
 import type { AuthLoginResponse, AuthTokens } from './types';
 
 export const REFRESH_TOKEN_KEY = 'tooplay.refreshToken';
+/** 로그인한 회원 id. 토큰이 아니지만 세션과 함께 남기고 함께 지운다 */
+export const USER_ID_KEY = 'tooplay.userId';
 
 /** 잠금 해제 한 번 뒤부터 읽을 수 있게 한다. 푸시 처리처럼 화면이 잠긴 상태의 재발급을 위해서다. */
 const KEYCHAIN_OPTIONS: SecureStore.SecureStoreOptions = {
@@ -24,12 +26,34 @@ function isRejectedByServer(error: unknown) {
   return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
-/** 로그인, 회원가입 완료, 재발급 응답을 저장하고 로그인 상태로 만든다. */
-export async function saveSession({ accessToken, refreshToken }: AuthTokens) {
+/** 저장된 회원 id. 없거나 숫자가 아니면 null */
+async function readUserId() {
+  const stored = await SecureStore.getItemAsync(USER_ID_KEY, KEYCHAIN_OPTIONS);
+  const userId = stored === null ? NaN : Number(stored);
+  return Number.isInteger(userId) ? userId : null;
+}
+
+/**
+ * 로그인, 회원가입 완료, 재발급 응답을 저장하고 로그인 상태로 만든다.
+ * 로그인과 가입 완료는 회원 id를 함께 넘긴다. 재발급은 넘기지 않으므로 저장해 둔 값을 읽는다.
+ */
+export async function saveSession({
+  accessToken,
+  refreshToken,
+  userId,
+}: AuthTokens & { userId?: number }) {
   if (refreshToken) {
     await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken, KEYCHAIN_OPTIONS);
   }
-  useSessionStore.setState({ status: 'signedIn', accessToken, signup: null });
+  if (userId !== undefined) {
+    await SecureStore.setItemAsync(USER_ID_KEY, String(userId), KEYCHAIN_OPTIONS);
+  }
+  useSessionStore.setState({
+    status: 'signedIn',
+    accessToken,
+    signup: null,
+    userId: userId ?? (await readUserId()),
+  });
 }
 
 /**
@@ -49,14 +73,19 @@ export async function applyLoginResponse(response: AuthLoginResponse) {
     });
     return 'signup' as const;
   }
-  await saveSession({ accessToken: response.accessToken, refreshToken: response.refreshToken });
+  await saveSession({
+    accessToken: response.accessToken,
+    refreshToken: response.refreshToken,
+    userId: response.userId,
+  });
   return 'signedIn' as const;
 }
 
 /** 기기의 세션을 모두 지운다: 키체인, 메모리 토큰, 서버 데이터 캐시 */
 export async function clearSession() {
   await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
-  useSessionStore.setState({ status: 'signedOut', accessToken: null, signup: null });
+  await SecureStore.deleteItemAsync(USER_ID_KEY, KEYCHAIN_OPTIONS);
+  useSessionStore.setState({ status: 'signedOut', accessToken: null, signup: null, userId: null });
   queryClient.clear();
 }
 
