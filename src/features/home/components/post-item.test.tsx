@@ -28,10 +28,11 @@ beforeEach(() => {
 async function renderPost(
   overrides: Parameters<typeof makePost>[0] = {},
   onToggleLike = jest.fn(),
+  onOpen = jest.fn(),
 ) {
   const post = makePost(overrides);
-  await render(<PostItem post={post} width={WIDTH} onToggleLike={onToggleLike} />);
-  return { post, onToggleLike };
+  await render(<PostItem post={post} width={WIDTH} onToggleLike={onToggleLike} onOpen={onOpen} />);
+  return { post, onToggleLike, onOpen };
 }
 
 describe('PostItem', () => {
@@ -188,6 +189,43 @@ describe('PostItem', () => {
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/post/[postId]/comments',
       params: { postId: '1', authorId: '7', authorName: '제동은옵션' },
+    });
+  });
+
+  describe('글 상세 열기', () => {
+    test('본문을 누르면 글 번호로 연다', async () => {
+      const { onOpen } = await renderPost();
+
+      await userEvent.press(screen.getByTestId('post-body'));
+
+      expect(onOpen).toHaveBeenCalledWith(1);
+    });
+
+    test('기록 줄을 누르면 글 번호로 연다', async () => {
+      const { onOpen } = await renderPost();
+
+      await userEvent.press(screen.getByTestId('workout-stats'));
+
+      expect(onOpen).toHaveBeenCalledWith(1);
+    });
+
+    test('사진 슬라이드와 지도 슬라이드를 누르면 글 번호로 연다', async () => {
+      const { onOpen } = await renderPost();
+
+      await userEvent.press(screen.getByTestId('media-slide-photo-11'));
+      await userEvent.press(screen.getByTestId('media-slide-map'));
+
+      expect(onOpen).toHaveBeenCalledTimes(2);
+      expect(onOpen).toHaveBeenNthCalledWith(1, 1);
+    });
+
+    test('좋아요와 댓글 버튼은 글 상세를 열지 않는다', async () => {
+      const { onOpen } = await renderPost();
+
+      await userEvent.press(screen.getByRole('button', { name: '좋아요' }));
+      await userEvent.press(screen.getByRole('button', { name: '댓글' }));
+
+      expect(onOpen).not.toHaveBeenCalled();
     });
   });
 });

@@ -10,7 +10,14 @@ import type { HomePost } from '../types';
 const BODY_LINES = 2;
 
 /** 제목 한 줄과 본문 두 줄. 본문이 넘치면 "더보기"로 펼친다. */
-export function PostText({ activity }: { activity: HomePost['activity'] }) {
+export function PostText({
+  activity,
+  onOpen,
+}: {
+  activity: HomePost['activity'];
+  /** 제목이나 본문을 누르면 부른다 */
+  onOpen: () => void;
+}) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
@@ -20,7 +27,12 @@ export function PostText({ activity }: { activity: HomePost['activity'] }) {
   if (!title && !body) return null;
 
   return (
-    <View style={styles.box}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('home.openPost')}
+      onPress={onOpen}
+      style={styles.box}
+    >
       {title ? (
         <AppText variant="m" numberOfLines={1}>
           {title}
@@ -51,7 +63,7 @@ export function PostText({ activity }: { activity: HomePost['activity'] }) {
           ) : null}
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 

@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { layout, useTheme } from '@/shared/theme';
@@ -11,7 +11,7 @@ import type { HomePost } from '../types';
 type Stat = { key: string; icon: IconName; label: string; value: string; unit: string };
 
 /** 운동 기록 한 줄: 거리 · 획득고도 · 칼로리 · 기기. 값이 있는 것만 보인다. */
-export function WorkoutStats({ post }: { post: HomePost }) {
+export function WorkoutStats({ post, onOpen }: { post: HomePost; onOpen: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { distanceKm, elevGainM, caloriesCal } = post.stats ?? {};
@@ -54,7 +54,13 @@ export function WorkoutStats({ post }: { post: HomePost }) {
   );
 
   return (
-    <View testID="workout-stats" style={styles.row}>
+    <Pressable
+      testID="workout-stats"
+      accessibilityRole="button"
+      accessibilityLabel={t('home.openPost')}
+      onPress={onOpen}
+      style={styles.row}
+    >
       {stats.map((stat, i) => (
         <Fragment key={stat.key}>
           {i > 0 && separator}
@@ -82,7 +88,7 @@ export function WorkoutStats({ post }: { post: HomePost }) {
           </View>
         </>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 

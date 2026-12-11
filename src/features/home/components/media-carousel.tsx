@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
   FlatList,
+  Pressable,
   StyleSheet,
   View,
   type NativeScrollEvent,
@@ -40,10 +41,12 @@ type MediaCarouselProps = {
   post: HomePost;
   /** 화면 가로. 한 장은 이 크기의 정사각형이다 */
   width: number;
+  /** 사진이나 지도를 누르면 부른다 */
+  onOpen: () => void;
 };
 
 /** 인스타그램처럼 화면 가로를 꽉 채운 정사각형을 한 장씩 넘겨 본다. */
-export function MediaCarousel({ post, width }: MediaCarouselProps) {
+export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [index, setIndex] = useState(0);
@@ -58,15 +61,23 @@ export function MediaCarousel({ post, width }: MediaCarouselProps) {
   const renderSlide = ({ item }: { item: Slide }) => {
     if (item.kind === 'map') {
       return (
-        <View testID="media-slide-map">
+        <Pressable
+          testID="media-slide-map"
+          accessibilityRole="button"
+          accessibilityLabel={t('home.openPost')}
+          onPress={onOpen}
+        >
           <RouteMapImage map={item.map} size={width} config={item.config} />
-        </View>
+        </Pressable>
       );
     }
     const isVideo = item.media.type === 'VIDEO';
     return (
-      <View
+      <Pressable
         testID={`media-slide-${item.key}`}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.openPost')}
+        onPress={onOpen}
         style={{ width, height: width, backgroundColor: colors.surfaceSubtle }}
       >
         <Image
@@ -80,7 +91,7 @@ export function MediaCarousel({ post, width }: MediaCarouselProps) {
             <Icon name="playCircle" size={48} color={colors.textInverse} />
           </View>
         )}
-      </View>
+      </Pressable>
     );
   };
 
