@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { setupI18n } from '@/shared/i18n';
@@ -11,6 +11,19 @@ beforeAll(() => setupI18n('ko'));
 
 function chartProps() {
   return screen.getByTestId('line-chart').props;
+}
+
+/** 그래프 위에서 왼쪽 끝부터 index번째 점까지 옆으로 끈다(그래프 폭 328 - y축 글자 36 = 292) */
+async function dragToPoint(index: number) {
+  const count = chartProps().data.length;
+  const x = (292 / (count - 1)) * index;
+  const area = screen.getByTestId('chart-pointer');
+  await fireEvent(area, 'responderGrant', {
+    nativeEvent: { locationX: 0, locationY: 50, pageX: 0, pageY: 50 },
+  });
+  await fireEvent(area, 'responderMove', {
+    nativeEvent: { locationX: x, locationY: 50, pageX: x, pageY: 50 },
+  });
 }
 
 function paceChannel(overrides: Partial<GraphChannel> = {}): GraphChannel {
@@ -42,8 +55,9 @@ describe('ChannelChart', () => {
     expect(screen.getByText('104 W')).toBeOnTheScreen();
 
     const props = chartProps();
-    expect(props.pointerConfig.activatePointersOnLongPress).toBe(true);
-    expect(props.pointerConfig.activatePointersDelay).toBe(200);
+    // 값 보기는 그래프 위에 겹친 가벼운 층이 맡는다. 라이브러리 포인터는 손가락이 움직일 때마다 그래프 전체를 다시 그려 느리다
+    expect(props.pointerConfig).toBeUndefined();
+    expect(screen.getByTestId('chart-pointer')).toBeOnTheScreen();
     expect(props.showReferenceLine1).toBe(true);
     expect(props.referenceLine1Position).toBe(104);
     expect(props.areaChart).toBe(true);
@@ -107,8 +121,7 @@ describe('ChannelChart', () => {
     const { power } = makePostDetail();
     await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
 
-    const label = chartProps().pointerConfig.pointerLabelComponent([{ value: 596 }], [], 3);
-    await render(label);
+    await dragToPoint(3);
     expect(screen.getByText('596 W · 3분')).toBeOnTheScreen();
   });
 
@@ -125,8 +138,7 @@ describe('ChannelChart', () => {
     expect(props.data.map((p: { value: number }) => p.value)).toEqual([4.25, 6, 5.25]);
     expect(props.referenceLine1Position).toBeCloseTo(4.75);
 
-    const label = props.pointerConfig.pointerLabelComponent([{ value: 6 }], [], 1);
-    await render(label);
+    await dragToPoint(1);
     expect(screen.getByText('4\'15" /km · 1.0km')).toBeOnTheScreen();
   });
 
@@ -188,8 +200,7 @@ describe('ChannelChart', () => {
       />,
     );
 
-    const label = chartProps().pointerConfig.pointerLabelComponent([], [], 1);
-    await render(label);
+    await dragToPoint(1);
     expect(screen.getByText('120 W')).toBeOnTheScreen();
   });
 });

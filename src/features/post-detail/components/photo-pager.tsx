@@ -30,19 +30,21 @@ function sortMedia(images: DetailMedia[]): DetailMedia[] {
 
 type PhotoPagerProps = {
   images: DetailMedia[];
-  /** 한 장의 가로와 세로(정사각형) */
-  size: number;
+  /** 한 장의 가로(pt). 한 장씩 넘기는 폭이다 */
+  width: number;
+  /** 한 장의 세로(pt) */
+  height: number;
 };
 
-/** 정사각형 사진을 한 장씩 넘겨 본다. 동영상은 썸네일에 재생 표시를 단다. */
-export function PhotoPager({ images, size }: PhotoPagerProps) {
+/** 사진을 한 장씩 넘겨 본다. 칸보다 비율이 다르면 가운데를 채워 자른다. 동영상은 썸네일에 재생 표시를 단다. */
+export function PhotoPager({ images, width, height }: PhotoPagerProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [index, setIndex] = useState(0);
   const items = sortMedia(images);
 
   const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / size));
+    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
   };
 
   return (
@@ -51,7 +53,7 @@ export function PhotoPager({ images, size }: PhotoPagerProps) {
         data={items}
         keyExtractor={(item, i) => `${item.url}-${i}`}
         renderItem={({ item }) => (
-          <View style={{ width: size, height: size, backgroundColor: colors.surfaceSubtle }}>
+          <View style={{ width, height, backgroundColor: colors.surfaceSubtle }}>
             <Image
               source={{ uri: (item.type === 'VIDEO' && item.thumbnail_url) || item.url }}
               style={StyleSheet.absoluteFill}
@@ -69,7 +71,7 @@ export function PhotoPager({ images, size }: PhotoPagerProps) {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleScrollEnd}
-        getItemLayout={(_, i) => ({ length: size, offset: size * i, index: i })}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
       />
       {items.length > 1 && (
         <View testID="photo-dots" style={styles.dots}>

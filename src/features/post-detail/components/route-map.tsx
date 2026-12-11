@@ -39,15 +39,17 @@ const toPosition = ({ lat, lng }: LatLng): [number, number] => [lng, lat];
 
 type RouteMapProps = {
   map: NonNullable<PostDetail['map']>;
-  /** 정사각형 한 변(pt) */
-  size: number;
+  /** 지도 가로(pt) */
+  width: number;
+  /** 지도 세로(pt) */
+  height: number;
   config: MapboxConfig;
   /** 지도에 손가락이 닿고(true) 모두 떨어질 때(false) 부른다. 화면은 그동안 스크롤을 멈춘다 */
   onTouchingChange?: (touching: boolean) => void;
 };
 
 /** 움직이는 경로 지도. 확대와 이동은 되고 회전과 기울이기는 막는다. */
-export function RouteMap({ map, size, config, onTouchingChange }: RouteMapProps) {
+export function RouteMap({ map, width, height, config, onTouchingChange }: RouteMapProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -72,7 +74,7 @@ export function RouteMap({ map, size, config, onTouchingChange }: RouteMapProps)
   const ne: [number, number] = [Math.max(...lngs), Math.max(...lats)];
   const sw: [number, number] = [Math.min(...lngs), Math.min(...lats)];
   const tooClose =
-    fitZoom(fitPoints, size, size, {
+    fitZoom(fitPoints, width, height, {
       top: padding.paddingTop,
       right: MAP_PADDING,
       bottom: MAP_PADDING,
@@ -93,7 +95,7 @@ export function RouteMap({ map, size, config, onTouchingChange }: RouteMapProps)
   return (
     <View
       accessibilityLabel={t('postDetail.routeMap')}
-      style={{ width: size, height: size, backgroundColor: colors.surfaceSubtle }}
+      style={{ width, height, backgroundColor: colors.surfaceSubtle }}
       onTouchStart={() => onTouchingChange?.(true)}
       onTouchEnd={reportTouches}
       onTouchCancel={reportTouches}

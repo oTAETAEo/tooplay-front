@@ -29,6 +29,8 @@ import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
 import type { PostDetail } from './types';
 import { useAfterTransition, useStaggeredCount } from './use-deferred-render';
 
+/** 맨 위 지도·사진 영역의 세로 ÷ 가로. 인스타그램 세로 사진처럼 4:5로 정사각형보다 크게 보여 준다 */
+const HERO_RATIO = 1.25;
 /** 뒤로 가기 원형 버튼 지름(pt) */
 const BACK_SIZE = 40;
 const BACK_TOP_GAP = 8;
@@ -140,9 +142,10 @@ export function PostDetailScreen({
   const chartWidth = width - 2 * layout.screenMargin;
   const deviceName = post.device?.name ?? post.dataSource?.deviceName ?? null;
 
-  // 맨 위 영역(정사각형, 높이 width)의 아래 끝이 상태 표시줄에 닿는 스크롤 위치.
+  const heroHeight = Math.round(width * HERO_RATIO);
+  // 맨 위 영역의 아래 끝이 상태 표시줄에 닿는 스크롤 위치.
   // 영역이 없으면 첫 칸부터 글자가 상태 표시줄 밑으로 지나가니 처음부터 띠를 깐다
-  const stripAt = showHero ? width - insets.top : 0;
+  const stripAt = showHero ? heroHeight - insets.top : 0;
   const stripVisible = !showHero || pastHero;
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = event.nativeEvent.contentOffset.y > stripAt;
@@ -164,7 +167,8 @@ export function PostDetailScreen({
           <PostHero
             map={post.map}
             images={post.images}
-            size={width}
+            width={width}
+            height={heroHeight}
             onMapTouchingChange={handleMapTouching}
           />
         ) : (

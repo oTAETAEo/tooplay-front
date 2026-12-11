@@ -18,7 +18,7 @@ beforeAll(() => setupI18n('ko'));
 
 describe('RouteMap', () => {
   test('축척 막대는 뒤로 가기 버튼과 겹쳐서 끄고, Mapbox 로고와 저작권 표시는 그대로 둔다', async () => {
-    await render(<RouteMap map={map} size={360} config={CONFIG} />);
+    await render(<RouteMap map={map} width={360} height={360} config={CONFIG} />);
 
     const props = screen.getByTestId('map-view').props;
     expect(props.scaleBarEnabled).toBe(false);
@@ -34,7 +34,7 @@ describe('RouteMap', () => {
           insets: { top: 62, right: 0, bottom: 34, left: 0 },
         }}
       >
-        <RouteMap map={map} size={360} config={CONFIG} />
+        <RouteMap map={map} width={360} height={360} config={CONFIG} />
       </SafeAreaProvider>,
     );
 
@@ -51,7 +51,7 @@ describe('RouteMap', () => {
   });
 
   test('출발·도착 원은 한가운데(좌표)에 있고, 꼬리표는 경로 안쪽에 하나만 보인다', async () => {
-    await render(<RouteMap map={map} size={360} config={CONFIG} />);
+    await render(<RouteMap map={map} width={360} height={360} config={CONFIG} />);
 
     const start = screen.getByTestId('map-start-marker');
     // 원 양옆에 같은 크기 자리를 두어 원이 표시의 가운데(좌표)에 오게 한다
@@ -68,7 +68,7 @@ describe('RouteMap', () => {
   });
 
   test('손으로는 얼마든지 확대할 수 있게 확대 한도를 두지 않는다', async () => {
-    await render(<RouteMap map={map} size={360} config={CONFIG} />);
+    await render(<RouteMap map={map} width={360} height={360} config={CONFIG} />);
 
     expect(screen.getByTestId('map-camera').props.maxZoomLevel).toBeUndefined();
   });
@@ -80,7 +80,7 @@ describe('RouteMap', () => {
       start: route[0],
       end: near,
     };
-    await render(<RouteMap map={short} size={360} config={CONFIG} />);
+    await render(<RouteMap map={short} width={360} height={360} config={CONFIG} />);
 
     const settings = screen.getByTestId('map-camera').props.defaultSettings;
     expect(settings.bounds).toBeUndefined();
@@ -92,7 +92,13 @@ describe('RouteMap', () => {
   test('지도에 손가락이 닿아 있는 동안을 알려 준다(화면 스크롤을 멈추게)', async () => {
     const onTouchingChange = jest.fn();
     await render(
-      <RouteMap map={map} size={360} config={CONFIG} onTouchingChange={onTouchingChange} />,
+      <RouteMap
+        map={map}
+        width={360}
+        height={360}
+        config={CONFIG}
+        onTouchingChange={onTouchingChange}
+      />,
     );
     const area = screen.getByLabelText('경로 지도');
 

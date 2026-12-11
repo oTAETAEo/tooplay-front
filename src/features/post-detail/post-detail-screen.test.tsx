@@ -262,7 +262,8 @@ describe('PostDetailScreen', () => {
       mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
       await renderScreenWithInsets();
       await screen.findByText('Great Ride!');
-      const edge = Dimensions.get('window').width - INSET_TOP;
+      // 맨 위 영역은 세로가 긴 4:5(폭 × 1.25)다
+      const edge = Math.round(Dimensions.get('window').width * 1.25) - INSET_TOP;
 
       expect(screen.queryByTestId('status-strip')).toBeNull();
       await scrollTo(edge - 1);

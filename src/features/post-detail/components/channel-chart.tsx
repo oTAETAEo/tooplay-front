@@ -10,6 +10,7 @@ import { radius, useTheme } from '@/shared/theme';
 import { toChartSeries, xAxisTicks } from '../chart-data';
 import { formatAxisPosition, formatPace } from '../format';
 import type { ChannelKey, ElevationChannel, GraphChannel } from '../types';
+import { ChartPointer } from './chart-pointer';
 
 type ChannelChartProps = {
   channelKey: ChannelKey;
@@ -24,12 +25,12 @@ const PLOT_PADDING_V = 8;
 const Y_AXIS_LABEL_WIDTH = 36;
 /** 시안에서 잰 그래프 높이(x축 글자 제외) */
 const CHART_HEIGHT = 120;
+/** 라이브러리가 그래프 그림 위에 두는 여백(pt). 선의 세로 위치 = 이 여백 + 높이 - 값 비율 × 높이(gifted-charts-core getY) */
+const CHART_TOP_GAP = 10;
 const X_AXIS_LABEL_WIDTH = 40;
 const Y_SECTION_COUNT = 4;
 /** 평균 점선의 한 칸과 빈칸 길이(pt). 시안(post-detail-mockup.png)의 촘촘한 점선 */
 const REFERENCE_DASH = 2;
-/** 길게 누르고 0.2초 뒤에 말풍선이 뜬다(스크롤과 구분) */
-const POINTER_DELAY_MS = 200;
 const POINTER_LABEL_WIDTH = 120;
 const POINTER_LABEL_HEIGHT = 28;
 
@@ -159,7 +160,7 @@ export const ChannelChart = memo(function ChannelChart({
           { label: t('postDetail.avg', { name }), value: avg },
         ];
 
-  const renderPointerLabel = (_items: unknown, _secondary: unknown, index: number) => {
+  const renderPointerLabel = (index: number) => {
     const point = series.points[index];
     if (!point) return <View />;
     const value = formatValue(series.toDisplay(point.value));
@@ -244,21 +245,27 @@ export const ChannelChart = memo(function ChannelChart({
               dashGap: REFERENCE_DASH,
               thickness: 1,
             }}
-            pointerConfig={{
-              activatePointersOnLongPress: true,
-              activatePointersDelay: POINTER_DELAY_MS,
-              showPointerStrip: true,
-              pointerStripColor: color,
-              pointerStripWidth: 1,
-              pointerColor: color,
-              radius: 4,
-              pointerLabelWidth: POINTER_LABEL_WIDTH,
-              pointerLabelHeight: POINTER_LABEL_HEIGHT,
-              autoAdjustPointerLabelPosition: true,
-              pointerLabelComponent: renderPointerLabel,
-            }}
           />
         ) : null}
+        {chart && (
+          <View style={[styles.pointerArea, { left: Y_AXIS_LABEL_WIDTH }]}>
+            <ChartPointer
+              count={chart.data.length}
+              width={plotWidth}
+              height={CHART_TOP_GAP + CHART_HEIGHT}
+              plotTop={CHART_TOP_GAP}
+              color={color}
+              yAt={(i) =>
+                CHART_TOP_GAP +
+                CHART_HEIGHT -
+                ((chart.data[i].value - chart.lo) / chart.maxValue) * CHART_HEIGHT
+              }
+              labelWidth={POINTER_LABEL_WIDTH}
+              labelHeight={POINTER_LABEL_HEIGHT}
+              renderLabel={renderPointerLabel}
+            />
+          </View>
+        )}
       </View>
 
       <View style={styles.summary}>
@@ -293,6 +300,8 @@ const styles = StyleSheet.create({
   legendSquare: { width: 8, height: 8 },
   legendDash: { width: 12, borderTopWidth: 1, borderStyle: 'dashed', marginLeft: 4 },
   plot: { paddingVertical: PLOT_PADDING_V },
+  // 그래프 그림 위에 겹친다. 위는 plot의 위 여백만큼 내려 라이브러리 그래프의 맨 위와 맞춘다
+  pointerArea: { position: 'absolute', top: PLOT_PADDING_V },
   summary: { flexDirection: 'row', gap: 8, marginTop: 12 },
   cell: { flex: 1, gap: 4 },
   pointerLabel: {
