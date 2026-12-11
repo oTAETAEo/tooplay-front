@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type TextStyle } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { useTranslation } from 'react-i18next';
 
@@ -7,7 +7,7 @@ import { formatCount } from '@/shared/lib/number-format';
 import { AppText, Icon } from '@/shared/ui';
 import { radius, useTheme } from '@/shared/theme';
 
-import { toChartSeries } from '../chart-data';
+import { toChartSeries, xAxisTicks } from '../chart-data';
 import { formatAxisPosition, formatPace } from '../format';
 import type { ChannelKey, ElevationChannel, GraphChannel } from '../types';
 
@@ -25,9 +25,10 @@ const BOX_BORDER = 1;
 const Y_AXIS_LABEL_WIDTH = 36;
 /** 시안에서 잰 그래프 높이(x축 글자 제외) */
 const CHART_HEIGHT = 120;
-const X_AXIS_LABEL_COUNT = 6;
 const X_AXIS_LABEL_WIDTH = 40;
 const Y_SECTION_COUNT = 4;
+/** 평균 점선의 한 칸과 빈칸 길이(pt). 시안(post-detail-mockup.png)의 촘촘한 점선 */
+const REFERENCE_DASH = 2;
 /** 길게 누르고 0.2초 뒤에 말풍선이 뜬다(스크롤과 구분) */
 const POINTER_DELAY_MS = 200;
 const POINTER_LABEL_WIDTH = 120;
@@ -67,13 +68,20 @@ function niceDomain(min: number, max: number) {
   return { lo, hi, step, sections: Math.round((hi - lo) / step) };
 }
 
-/** x축 글자를 붙일 점의 번호. 처음부터 끝까지 고르게 나눈다. */
-function labelIndexes(length: number): Set<number> {
-  const count = Math.min(X_AXIS_LABEL_COUNT, length);
-  if (count <= 1) return new Set([0]);
-  return new Set(
-    Array.from({ length: count }, (_, i) => Math.round((i * (length - 1)) / (count - 1))),
-  );
+/**
+ * x축 글자 하나의 자리. 라이브러리는 글자 상자 왼쪽을 (점 - 점 간격/2)에 두므로 marginLeft로 옮긴다.
+ * 보통은 글자 가운데가 점 위에 오고, 그래프 양 끝에서 잘릴 만큼 가까우면 끝에 맞춰 붙인다.
+ */
+function xLabelPosition(index: number, count: number, plotWidth: number): TextStyle {
+  // adjustToWidth일 때 라이브러리가 쓰는 점 간격과 같은 식
+  const spacing = plotWidth / Math.max(count - 1, 1);
+  const x = index * spacing;
+  const boxLeft = x - spacing / 2;
+  if (x < X_AXIS_LABEL_WIDTH / 2) return { textAlign: 'left', marginLeft: x - boxLeft };
+  if (x > plotWidth - X_AXIS_LABEL_WIDTH / 2) {
+    return { textAlign: 'right', marginLeft: x - X_AXIS_LABEL_WIDTH - boxLeft };
+  }
+  return { textAlign: 'center', marginLeft: x - X_AXIS_LABEL_WIDTH / 2 - boxLeft };
 }
 
 export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) {
@@ -100,7 +108,10 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
   const chart = useMemo(() => {
     if (series.points.length === 0) return null;
     const { lo, hi, step, sections } = niceDomain(series.min, series.max);
-    const shown = labelIndexes(series.points.length);
+    const ticks = xAxisTicks(
+      series.points.map((p) => p.t),
+      channel.xAxisUnit,
+    );
     return {
       lo,
       sections,
@@ -109,12 +120,23 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
         const display = series.toDisplay(lo + i * step);
         return isPace ? formatPace(display) : formatCount(display);
       }),
-      data: series.points.map((p, i) => ({
-        value: p.value,
-        label: shown.has(i) ? formatAxisPosition(p.t, channel.xAxisUnit) : '',
-      })),
+      data: series.points.map((p, i) => {
+        const label = ticks.get(i);
+        if (label === undefined) return { value: p.value, label: '' };
+        return {
+          value: p.value,
+          label,
+          // 라이브러리가 data를 깊이 복사하며 객체에 표시를 붙이므로, 얼어 있는 테마 객체를 넣지 않고 새 객체로 펼친다
+          labelTextStyle: {
+            ...typography.xs,
+            color: colors.textSecondary,
+            width: X_AXIS_LABEL_WIDTH,
+            ...xLabelPosition(i, series.points.length, plotWidth),
+          },
+        };
+      }),
     };
-  }, [series, channel.xAxisUnit, isPace]);
+  }, [series, channel.xAxisUnit, isPace, plotWidth, typography, colors]);
 
   const summary = isElevation
     ? [
@@ -203,16 +225,18 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
             yAxisTextStyle={[typography.xs, { color: colors.textSecondary }]}
             xAxisLabelTextStyle={[
               typography.xs,
-              { color: colors.textSecondary, width: X_AXIS_LABEL_WIDTH, textAlign: 'center' },
+              { color: colors.textSecondary, width: X_AXIS_LABEL_WIDTH },
             ]}
             rulesColor={colors.border}
             rulesType="solid"
             showReferenceLine1={referenceAt !== null}
             referenceLine1Position={referenceAt ?? 0}
+            // 시안의 촘촘한 점선. 가는 검정 점선이라 화면에서는 진회색으로 보인다
             referenceLine1Config={{
+              type: 'dashed',
               color: colors.text,
-              dashWidth: 3,
-              dashGap: 3,
+              dashWidth: REFERENCE_DASH,
+              dashGap: REFERENCE_DASH,
               thickness: 1,
             }}
             pointerConfig={{

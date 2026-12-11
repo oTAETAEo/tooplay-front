@@ -93,7 +93,18 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
       hitSlop={8}
       style={styles.back}
     >
-      <View style={[StyleSheet.absoluteFill, styles.backBg, { backgroundColor: colors.surface }]} />
+      <View
+        testID="back-button-bg"
+        style={[
+          StyleSheet.absoluteFill,
+          styles.backBg,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            shadowColor: colors.shadow,
+          },
+        ]}
+      />
       <Icon name="chevronLeft" size={28} color={colors.text} />
     </Pressable>
   );
@@ -170,6 +181,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // 지도 위에서도 보이게 반투명 배경 판을 깐다(아이콘은 흐려지지 않게 따로 둔다)
-  backBg: { borderRadius: BACK_SIZE / 2, opacity: 0.85 },
+  // 지도 위에서도 보이게 반투명 배경 판을 깐다(아이콘은 흐려지지 않게 따로 둔다).
+  // 흰 본문 위로 스크롤돼도 버튼으로 보이게 옅은 테두리와 그림자를 준다
+  backBg: {
+    borderRadius: BACK_SIZE / 2,
+    opacity: 0.85,
+    borderWidth: 1,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
 });

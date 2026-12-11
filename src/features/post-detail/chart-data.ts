@@ -61,3 +61,41 @@ export function toChartSeries(
     max,
   };
 }
+
+/** 가로축 눈금 최대 개수(시안: 0, 20 … 120의 7개) */
+const MAX_X_TICKS = 7;
+/** 축 위치(초, 미터)를 화면 단위(분, km)로 바꾸는 나눗수 */
+const X_AXIS_SCALE = { sec: 60, m: 1000 } as const;
+
+/** 1, 2, 5 × 10^k(1 이상, 정수) 중 눈금이 MAX_X_TICKS개 이하가 되는 가장 작은 간격 */
+function xTickStep(min: number, max: number): number {
+  const count = (step: number) => Math.floor(max / step) - Math.ceil(min / step) + 1;
+  for (let base = 1; ; base *= 10) {
+    const step = [1, 2, 5].map((u) => u * base).find((s) => count(s) <= MAX_X_TICKS);
+    if (step !== undefined) return step;
+  }
+}
+
+/**
+ * 가로축 글자. 둥근 눈금 값(분이나 km: 0, 20, 40 …)을 그 값에 가장 가까운 점에 붙인다.
+ * 그래프 글자는 점마다 붙으므로 점 번호 → 글자로 돌려준다. ts는 시작부터의 초 또는 미터(오름차순).
+ */
+export function xAxisTicks(ts: number[], xAxisUnit: 'sec' | 'm' | null): Map<number, string> {
+  const ticks = new Map<number, string>();
+  if (!xAxisUnit || ts.length === 0) return ticks;
+  const values = ts.map((t) => t / X_AXIS_SCALE[xAxisUnit]);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const step = xTickStep(min, max);
+
+  for (let tick = Math.ceil(min / step) * step; tick <= max; tick += step) {
+    let nearest = 0;
+    values.forEach((v, i) => {
+      if (Math.abs(v - tick) < Math.abs(values[nearest] - tick)) nearest = i;
+    });
+    if (!ticks.has(nearest)) ticks.set(nearest, String(tick));
+  }
+  // 한 점뿐이라 둥근 눈금이 없으면(예: 0.6분) 그 위치를 그대로 쓴다
+  if (ticks.size === 0) ticks.set(0, String(Math.round(values[0])));
+  return ticks;
+}
