@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { layout, radius, spacing, useTheme } from '@/shared/theme';
@@ -43,7 +44,7 @@ export function CommentInput({
         )}
       </View>
       <View style={[styles.field, { borderColor: colors.border }]}>
-        <TextInput
+        <BottomSheetTextInput
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

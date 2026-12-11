@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetFlatList,
+  BottomSheetFooter,
+  type BottomSheetBackdropProps,
+  type BottomSheetFooterProps,
+} from '@gorhom/bottom-sheet';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Keyboard, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMyProfile } from '@/shared/api/me';
 import { getErrorMessage } from '@/shared/i18n';
-import { spacing, useTheme } from '@/shared/theme';
+import { radius, spacing, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
 import { CommentInput } from './components/comment-input';
@@ -16,12 +23,29 @@ import { useComments, useCreateComment, useDeleteComment, useReportComment } fro
 import type { PostComment } from './types';
 import { useKeyboardInset } from './use-keyboard-inset';
 
+/** 처음엔 화면의 70%로 열고, 끌어 올리면 상태 표시줄 아래까지 늘어난다 */
+const SNAP_POINTS = ['70%', '100%'];
 /** 머리("댓글") 글자 줄 높이 */
 const HEADER_ROW_HEIGHT = 48;
-/** 시트 손잡이(grabber)와 "댓글" 사이를 띄우는 여백. 시뮬레이터에서 손잡이에 붙어 보여서 더했다 */
-const HEADER_TOP_GAP = spacing.sm;
-/** 목록 위에 겹친 머리의 전체 높이 */
-const HEADER_HEIGHT = HEADER_TOP_GAP + HEADER_ROW_HEIGHT;
+/** 손잡이(grabber) 크기. iOS 시트의 손잡이(36×5)와 같게 했다 */
+const GRABBER_WIDTH = 36;
+const GRABBER_HEIGHT = 5;
+
+/**
+ * gorhom은 footerComponent를 컴포넌트로 그린다. 그리는 함수가 바뀌면 아래 영역을 새로 만들어 입력 중인 글과 포커스를 잃으니,
+ * 함수는 한 번만 만들고 바뀌는 내용(입력창 값 등)은 이 컨텍스트로 넘긴다.
+ */
+const FooterContentContext = createContext<ReactNode>(null);
+function FooterContent() {
+  return useContext(FooterContentContext);
+}
+function renderFooter(props: BottomSheetFooterProps) {
+  return (
+    <BottomSheetFooter {...props}>
+      <FooterContent />
+    </BottomSheetFooter>
+  );
+}
 
 type CommentsSheetScreenProps = {
   postId: number;
@@ -32,10 +56,14 @@ type CommentsSheetScreenProps = {
   myUserId: number | null;
   /** 댓글을 쓰거나 지웠을 때. 라우트 파일이 피드의 댓글 수를 맞춘다 */
   onCommentCountChange: (delta: 1 | -1) => void;
+  /** 시트를 끝까지 내려 닫았을 때. 라우트 파일이 화면을 닫는다 */
+  onClose: () => void;
 };
 
 /**
- * 댓글 바텀시트(app/_layout에서 formSheet로 띄운다). 인스타그램 댓글 시트를 본떴다.
+ * 댓글 바텀시트. 인스타그램 댓글 시트를 본떴다.
+ * app/_layout에서 투명한 화면(transparentModal)으로 띄우고, 그 위에 gorhom 바텀시트를 그린다.
+ * iOS 26의 기본 시트(formSheet)는 70% 높이에서 화면 가장자리에서 떠 보여서, iOS와 Android가 같게 보이도록 직접 그린다(ADR-0008).
  * 답글과 댓글 좋아요는 백엔드에 없어서 두지 않는다(docs/superpowers/specs/2026-12-12-post-comments-sheet-design.md).
  */
 export function CommentsSheetScreen({
@@ -44,6 +72,7 @@ export function CommentsSheetScreen({
   postAuthorName,
   myUserId,
   onCommentCountChange,
+  onClose,
 }: CommentsSheetScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -51,7 +80,7 @@ export function CommentsSheetScreen({
   const keyboardInset = useKeyboardInset();
   const toast = useToast();
   const [text, setText] = useState('');
-  /** 아래에 겹쳐 둔 이모지 줄과 입력창의 높이. 목록은 이만큼 아래를 비워야 끝까지 보인다 */
+  /** 아래에 붙은 이모지 줄과 입력창의 높이. 목록은 이만큼 아래를 비워야 끝까지 보인다 */
   const [footerHeight, setFooterHeight] = useState(0);
 
   const showError = (error: unknown) => toast.show(getErrorMessage(error));
@@ -115,7 +144,7 @@ export function CommentsSheetScreen({
     if (comments.isError)
       return <ErrorView error={comments.error} onRetry={() => comments.refetch()} />;
     return (
-      <FlatList
+      <BottomSheetFlatList
         data={list}
         keyExtractor={(comment) => String(comment.id)}
         renderItem={({ item }) => <CommentItem comment={item} onLongPress={openMenu} />}
@@ -132,85 +161,103 @@ export function CommentsSheetScreen({
         // 목록을 끌어 시트를 내리기 시작하면 키보드도 바로 내린다
         keyboardDismissMode="on-drag"
         contentContainerStyle={[
-          { paddingTop: HEADER_HEIGHT, paddingBottom: footerHeight + keyboardInset + spacing.sm },
+          { paddingBottom: footerHeight + spacing.sm },
           list.length === 0 && styles.emptyList,
         ]}
       />
     );
   })();
 
-  // 시트 구조는 features/terms/term-sheet-screen.tsx와 같다(iOS formSheet가 시트 안 ScrollView 크기를 덮어쓰는 문제).
-  // 빈 View를 첫 자식으로 두고, 목록은 시트 전체를 채우고, 머리와 아래 영역은 목록 위에 겹쳐 둔다.
-  // 머리를 목록 위에 따로 두면 iOS가 목록을 시트 맨 위(0, 0)에 붙여 첫 댓글이 머리 뒤에 겹친다(시뮬레이터에서 확인).
-  // 키보드가 올라오면 아래 영역을 키보드 위로 올린다(use-keyboard-inset.ts).
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} />
+    ),
+    [],
+  );
+
+  // 손잡이 자리에 머리("댓글")를 둔다. 머리를 잡고 끌면 시트가 따라온다
+  const renderHeader = useCallback(
+    () => (
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View style={[styles.grabber, { backgroundColor: colors.textDisabled }]} />
+        <View style={styles.headerRow}>
+          <AppText variant="m" accessibilityRole="header">
+            {t('comments.title')}
+          </AppText>
+        </View>
+      </View>
+    ),
+    [colors, t],
+  );
+
+  // 이모지 줄과 입력창은 시트 아래에 붙고, 키보드가 올라오면 gorhom이 키보드 위로 올린다
+  const footer = (
+    <View
+      onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+      style={[
+        styles.footer,
+        {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          // 키보드가 홈 인디케이터를 가리므로 키보드가 있으면 안전 영역 대신 작은 여백만 둔다
+          paddingBottom: keyboardInset > 0 ? spacing.sm : insets.bottom,
+        },
+      ]}
+    >
+      <EmojiBar onPick={(emoji) => setText((value) => value + emoji)} />
+      <CommentInput
+        value={text}
+        onChangeText={setText}
+        onSubmit={submit}
+        submitting={create.isPending}
+        placeholder={
+          postAuthorName
+            ? t('comments.placeholder', { name: postAuthorName })
+            : t('comments.placeholderNoName')
+        }
+        avatarUrl={me?.profileImage ?? null}
+      />
+    </View>
+  );
+
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <View collapsable={false} />
-      <View style={styles.body}>{body}</View>
-      {/* 머리를 잡아 시트를 내리기 시작하면 키보드도 바로 내린다.
-          iOS는 시트를 다 내린 뒤에야 sheetDetentChange를 알려 주므로 끌기 시작한 순간을 여기서 잡는다 */}
-      <View
-        onTouchStart={() => Keyboard.dismiss()}
-        style={[
-          styles.header,
-          { backgroundColor: colors.surface, borderBottomColor: colors.border },
-        ]}
-      >
-        <AppText variant="m" accessibilityRole="header">
-          {t('comments.title')}
-        </AppText>
-      </View>
-      <View
-        onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
-        style={[
-          styles.footer,
-          {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-            bottom: keyboardInset,
-            // 키보드가 홈 인디케이터를 가리므로 키보드가 있으면 안전 영역 대신 작은 여백만 둔다
-            paddingBottom: keyboardInset > 0 ? spacing.sm : insets.bottom,
-          },
-        ]}
-      >
-        <EmojiBar onPick={(emoji) => setText((value) => value + emoji)} />
-        <CommentInput
-          value={text}
-          onChangeText={setText}
-          onSubmit={submit}
-          submitting={create.isPending}
-          placeholder={
-            postAuthorName
-              ? t('comments.placeholder', { name: postAuthorName })
-              : t('comments.placeholderNoName')
-          }
-          avatarUrl={me?.profileImage ?? null}
-        />
-      </View>
+    <View style={styles.container}>
+      <FooterContentContext.Provider value={footer}>
+        <BottomSheet
+          index={0}
+          snapPoints={SNAP_POINTS}
+          enableDynamicSizing={false}
+          // 끝까지 늘려도 상태 표시줄은 가리지 않는다
+          topInset={insets.top}
+          enablePanDownToClose
+          onClose={onClose}
+          // 입력창을 누르면 시트를 끝까지 올리고, 시트를 끌기 시작하면 키보드를 내린다
+          keyboardBehavior="extend"
+          keyboardBlurBehavior="restore"
+          enableBlurKeyboardOnGesture
+          android_keyboardInputMode="adjustResize"
+          backdropComponent={renderBackdrop}
+          handleComponent={renderHeader}
+          footerComponent={renderFooter}
+          backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radius.lg }}
+        >
+          {body}
+        </BottomSheet>
+      </FooterContentContext.Provider>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // 투명한 화면 전체. 시트 뒤의 피드가 비쳐 보인다
   container: { flex: 1 },
   header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: HEADER_HEIGHT,
-    paddingTop: HEADER_TOP_GAP,
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  body: { flex: 1 },
+  grabber: { width: GRABBER_WIDTH, height: GRABBER_HEIGHT, borderRadius: GRABBER_HEIGHT / 2 },
+  headerRow: { height: HEADER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   emptyList: { flexGrow: 1 },
-  footer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth },
 });

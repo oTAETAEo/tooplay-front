@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Alert, Keyboard, type AlertButton } from 'react-native';
+import { Alert, type AlertButton } from 'react-native';
 
 import { ApiError } from '@/shared/api/client';
 import { getMyProfile } from '@/shared/api/me';
@@ -45,6 +45,7 @@ async function renderSheet({ myUserId = 3 as number | null } = {}) {
   });
   clients.push(client);
   const onCommentCountChange = jest.fn();
+  const onClose = jest.fn();
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <ToastProvider>{children}</ToastProvider>
@@ -57,10 +58,11 @@ async function renderSheet({ myUserId = 3 as number | null } = {}) {
       postAuthorName="라이더"
       myUserId={myUserId}
       onCommentCountChange={onCommentCountChange}
+      onClose={onClose}
     />,
     { wrapper: Wrapper },
   );
-  return { onCommentCountChange };
+  return { onCommentCountChange, onClose };
 }
 
 /** Alert.alert로 띄운 마지막 메뉴에서 그 이름의 버튼을 누른다 */
@@ -89,15 +91,30 @@ describe('CommentsSheetScreen', () => {
     expect(screen.getByText('댓글')).toBeOnTheScreen();
   });
 
-  test('시트 머리를 잡으면(시트를 내리기 시작하면) 키보드를 내린다', async () => {
+  test('70% 높이로 열고, 끝까지 끌어 올릴 수 있다', async () => {
     mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
-    const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await renderSheet();
 
-    fireEvent(screen.getByRole('header'), 'touchStart');
+    const sheet = screen.getByTestId('bottom-sheet');
+    expect(sheet).toHaveProp('index', 0);
+    expect(sheet).toHaveProp('snapPoints', ['70%', '100%']);
+  });
 
-    expect(dismiss).toHaveBeenCalledTimes(1);
-    dismiss.mockRestore();
+  test('시트를 끝까지 내리면 닫는다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    const { onClose } = await renderSheet();
+
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enablePanDownToClose', true);
+    await act(async () => screen.getByTestId('bottom-sheet').props.onClose());
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('시트를 끌기 시작하면 키보드를 내린다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    await renderSheet();
+
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableBlurKeyboardOnGesture', true);
   });
 
   test('목록을 끌면 키보드를 내린다', async () => {

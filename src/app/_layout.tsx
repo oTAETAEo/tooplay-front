@@ -4,6 +4,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
+import { LogBox, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
@@ -19,6 +21,9 @@ SplashScreen.preventAutoHideAsync();
 connectAuthToApiClient();
 // 기기 언어로 문구와 Accept-Language를 정한다(ADR-0005).
 setupI18n();
+// gorhom 바텀시트가 Reanimated 4에서 무시되는 의존성 배열을 넘겨 경고가 계속 뜬다(동작에는 영향 없음).
+// 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
+LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -37,58 +42,60 @@ export default function RootLayout() {
   const signedIn = status === 'signedIn';
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="auto" />
-      <ToastProvider>
-        {ready && (
-          // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
-          // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Protected guard={signedIn}>
-              {/* 탭 화면들. 첫 탭(홈)이 앱의 첫 경로("/")라 로그인 상태면 앱을 열 때 바로 나온다 */}
-              <Stack.Screen name="(tabs)" />
-              {/* 피드의 댓글 버튼으로 여는 댓글 시트. 처음엔 70%, 끝까지 늘릴 수 있다 */}
-              <Stack.Screen
-                name="post/[postId]/comments"
-                options={{
-                  presentation: 'formSheet',
-                  sheetAllowedDetents: [0.7, 1],
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: radius.lg,
-                }}
-              />
-            </Stack.Protected>
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="login" />
-              {/* 신규 회원은 로그인 뒤 약관에 동의해야 가입이 끝난다(아직 로그인 전 상태) */}
-              <Stack.Screen name="terms/index" />
-              <Stack.Screen
-                name="terms/[type]"
-                options={{
-                  presentation: 'formSheet',
-                  sheetAllowedDetents: [1],
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: radius.lg,
-                }}
-              />
-              {/* 약관 동의 다음 단계. 가입완료를 누르면 로그인 상태가 되어 홈으로 넘어간다 */}
-              <Stack.Screen name="profile-setup/index" />
-              <Stack.Screen
-                name="profile-setup/[option]"
-                options={{
-                  presentation: 'formSheet',
-                  sheetAllowedDetents: 'fitToContents',
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: radius.lg,
-                  // 시트가 내용 아래에 더하는 안전 영역도 흰색으로 칠한다
-                  contentStyle: { backgroundColor: colors.surface },
-                }}
-              />
-            </Stack.Protected>
-          </Stack>
-        )}
-      </ToastProvider>
-      {!splashDone && <AppSplash ready={ready} onFinish={handleSplashFinish} />}
-    </QueryClientProvider>
+    // gorhom 바텀시트(댓글 시트)가 끌기 제스처를 받으려면 앱 전체를 감싸야 한다
+    <GestureHandlerRootView style={styles.root}>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="auto" />
+        <ToastProvider>
+          {ready && (
+            // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
+            // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={signedIn}>
+                {/* 탭 화면들. 첫 탭(홈)이 앱의 첫 경로("/")라 로그인 상태면 앱을 열 때 바로 나온다 */}
+                <Stack.Screen name="(tabs)" />
+                {/* 피드의 댓글 버튼으로 여는 댓글 시트. 처음엔 70%, 끝까지 늘릴 수 있다.
+                  iOS 26의 formSheet는 70% 높이에서 화면 가장자리에서 떠 보여서, 투명한 화면 위에
+                  gorhom 바텀시트를 직접 그린다(ADR-0008). 시트가 스스로 올라오고 내려가므로 화면 전환 애니메이션은 끈다 */}
+                <Stack.Screen
+                  name="post/[postId]/comments"
+                  options={{ presentation: 'transparentModal', animation: 'none' }}
+                />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="login" />
+                {/* 신규 회원은 로그인 뒤 약관에 동의해야 가입이 끝난다(아직 로그인 전 상태) */}
+                <Stack.Screen name="terms/index" />
+                <Stack.Screen
+                  name="terms/[type]"
+                  options={{
+                    presentation: 'formSheet',
+                    sheetAllowedDetents: [1],
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: radius.lg,
+                  }}
+                />
+                {/* 약관 동의 다음 단계. 가입완료를 누르면 로그인 상태가 되어 홈으로 넘어간다 */}
+                <Stack.Screen name="profile-setup/index" />
+                <Stack.Screen
+                  name="profile-setup/[option]"
+                  options={{
+                    presentation: 'formSheet',
+                    sheetAllowedDetents: 'fitToContents',
+                    sheetGrabberVisible: true,
+                    sheetCornerRadius: radius.lg,
+                    // 시트가 내용 아래에 더하는 안전 영역도 흰색으로 칠한다
+                    contentStyle: { backgroundColor: colors.surface },
+                  }}
+                />
+              </Stack.Protected>
+            </Stack>
+          )}
+        </ToastProvider>
+        {!splashDone && <AppSplash ready={ready} onFinish={handleSplashFinish} />}
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

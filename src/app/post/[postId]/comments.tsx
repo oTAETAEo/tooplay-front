@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { CommentsSheetScreen } from '@/features/comments/comments-sheet-screen';
@@ -31,6 +31,7 @@ export default function PostCommentsRoute() {
       myUserId={myUserId}
       // 댓글 시트는 홈 기능을 모른다. 피드의 댓글 수는 여기서 이어 준다
       onCommentCountChange={(delta) => adjustCommentCount(queryClient, id, delta)}
+      onClose={() => router.back()}
     />
   );
 }
