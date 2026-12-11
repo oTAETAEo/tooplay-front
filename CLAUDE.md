@@ -75,6 +75,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - Node 24를 쓴다. Expo SDK 58은 Node 22.13 이상이 필요하다.
 - Expo Go는 쓰지 않는다. 개발 빌드(`npx expo run:ios`)에서 개발하고, 개발 서버는 `npx expo start`로 띄운다. CocoaPods가 UTF-8 로케일을 요구하니 `LANG=en_US.UTF-8`로 빌드한다. 네이티브 라이브러리를 넣거나 app.json을 바꾸면 다시 빌드한다([ADR-0006](docs/adr/0006-social-login-and-development-build.md)). `ios/`, `android/`는 만들어지는 폴더라 커밋하지 않는다.
 - 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`를 통과시킨다.
+- CI(`.github/workflows/ci.yml`)가 `main`으로 가는 PR과 `main` 푸시마다 같은 확인 절차를 돌린다. 비공개 저장소라 GitHub Free의 월 2,000분 무료 한도 안에서만 돌도록 `ubuntu-latest` 러너 한 대, 잡 하나만 쓴다. macOS 러너(1분이 10분으로 계산됨), 큰 러너, 매트릭스, 네이티브 빌드는 넣지 않는다.
 - 테스트는 대상 파일 옆에 `<이름>.test.ts(x)`로 둔다. 로직(API 클라이언트, 상태 훅, 폼 검증)은 테스트를 먼저 쓴다.
 - 화면을 바꿨다면 iOS 시뮬레이터에서 스크린샷을 찍어 `docs/design/`의 시안과 비교한다.
 - 스플래시는 1.5초 정도만 보인다. 캡처하려면 `HOLD_MS`를 잠시 늘렸다가 반드시 원래대로 되돌린다.
