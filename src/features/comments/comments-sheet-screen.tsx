@@ -1,13 +1,17 @@
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetFlatList,
-  BottomSheetFooter,
   type BottomSheetBackdropProps,
-  type BottomSheetFooterProps,
+  useBottomSheet,
 } from '@gorhom/bottom-sheet';
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  useAnimatedKeyboard,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMyProfile } from '@/shared/api/me';
@@ -21,6 +25,7 @@ import { EmojiBar } from './components/emoji-bar';
 import { canDeleteComment } from './permissions';
 import { useComments, useCreateComment, useDeleteComment, useReportComment } from './queries';
 import type { PostComment } from './types';
+import { footerOffset } from './footer-offset';
 import { useKeyboardInset } from './use-keyboard-inset';
 
 /** 처음엔 화면의 70%로 열고, 끌어 올리면 상태 표시줄 아래까지 늘어난다 */
@@ -30,6 +35,10 @@ const HEADER_ROW_HEIGHT = 48;
 /** 손잡이(grabber) 크기. iOS 시트의 손잡이(36×5)와 같게 했다 */
 const GRABBER_WIDTH = 36;
 const GRABBER_HEIGHT = 5;
+/** 손잡이 위 여백 */
+const GRABBER_TOP_GAP = spacing.sm;
+/** 머리 전체 높이. 아래 영역 위치를 계산하려고 고정해 둔다 */
+const HEADER_HEIGHT = GRABBER_TOP_GAP + GRABBER_HEIGHT + HEADER_ROW_HEIGHT;
 
 /**
  * gorhom은 footerComponent를 컴포넌트로 그린다. 그리는 함수가 바뀌면 아래 영역을 새로 만들어 입력 중인 글과 포커스를 잃으니,
@@ -39,12 +48,43 @@ const FooterContentContext = createContext<ReactNode>(null);
 function FooterContent() {
   return useContext(FooterContentContext);
 }
-function renderFooter(props: BottomSheetFooterProps) {
+/**
+ * 이모지 줄과 입력창을 시트 아래에 붙이고, 키보드가 오르내리면 키보드를 프레임마다 따라간다(footer-offset.ts).
+ * gorhom의 BottomSheetFooter는 키보드보다 먼저 한 번에 움직여서 쓰지 않는다.
+ */
+function KeyboardSyncedFooter() {
+  const { animatedPosition } = useBottomSheet();
+  const keyboard = useAnimatedKeyboard();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const footerHeight = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: footerOffset({
+          // 시트는 상태 표시줄 아래 영역에 놓인다(topInset)
+          containerHeight: windowHeight - insets.top,
+          sheetTop: animatedPosition.value,
+          headerHeight: HEADER_HEIGHT,
+          footerHeight: footerHeight.value,
+          keyboardHeight: keyboard.height.value,
+          safeBottom: insets.bottom,
+          keyboardGap: spacing.sm,
+        }),
+      },
+    ],
+  }));
   return (
-    <BottomSheetFooter {...props}>
+    <Animated.View
+      onLayout={(event) => footerHeight.set(event.nativeEvent.layout.height)}
+      style={[styles.footerContainer, style]}
+    >
       <FooterContent />
-    </BottomSheetFooter>
+    </Animated.View>
   );
+}
+function renderFooter() {
+  return <KeyboardSyncedFooter />;
 }
 
 type CommentsSheetScreenProps = {
@@ -161,7 +201,8 @@ export function CommentsSheetScreen({
         // 목록을 끌어 시트를 내리기 시작하면 키보드도 바로 내린다
         keyboardDismissMode="on-drag"
         contentContainerStyle={[
-          { paddingBottom: footerHeight + spacing.sm },
+          // 키보드가 있으면 목록 끝이 키보드에 가리지 않게 그만큼 더 비운다
+          { paddingBottom: footerHeight + keyboardInset + spacing.sm },
           list.length === 0 && styles.emptyList,
         ]}
       />
@@ -199,11 +240,11 @@ export function CommentsSheetScreen({
         {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          // 키보드가 홈 인디케이터를 가리므로 키보드가 있으면 안전 영역 대신 작은 여백만 둔다
-          paddingBottom: keyboardInset > 0 ? spacing.sm : insets.bottom,
         },
       ]}
     >
+      {/* 아래 영역은 홈 인디케이터나 키보드 위에 떠 있다. 그 아래로 목록이 비치지 않게 바탕을 이어 칠한다 */}
+      <View style={[styles.footerUnderlay, { backgroundColor: colors.surface }]} />
       <EmojiBar onPick={(emoji) => setText((value) => value + emoji)} />
       <CommentInput
         value={text}
@@ -252,12 +293,16 @@ const styles = StyleSheet.create({
   // 투명한 화면 전체. 시트 뒤의 피드가 비쳐 보인다
   container: { flex: 1 },
   header: {
+    height: HEADER_HEIGHT,
     alignItems: 'center',
-    paddingTop: spacing.sm,
+    paddingTop: GRABBER_TOP_GAP,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   grabber: { width: GRABBER_WIDTH, height: GRABBER_HEIGHT, borderRadius: GRABBER_HEIGHT / 2 },
   headerRow: { height: HEADER_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   emptyList: { flexGrow: 1 },
+  footerContainer: { position: 'absolute', top: 0, left: 0, right: 0 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth },
+  // 화면 아래 끝까지 덮을 만큼 넉넉한 높이
+  footerUnderlay: { position: 'absolute', top: '100%', left: 0, right: 0, height: 1000 },
 });
