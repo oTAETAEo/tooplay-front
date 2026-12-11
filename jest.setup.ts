@@ -36,3 +36,25 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetFooter: ({ children }: { children?: unknown }) => children,
   };
 });
+
+// Reanimated는 네이티브 모듈이 있어야 돈다. 라이브러리 목도 실제 모듈을 불러 테스트에서 깨지므로,
+// 앱 코드가 쓰는 것(댓글 시트 아래 영역)만 가볍게 흉내 낸다. 애니메이션 없이 첫 값으로 그린다.
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual('react-native');
+  const sharedValue = <T>(value: T) => ({
+    value,
+    get() {
+      return this.value;
+    },
+    set(next: T) {
+      this.value = next;
+    },
+  });
+  return {
+    __esModule: true,
+    default: { View },
+    useSharedValue: sharedValue,
+    useAnimatedStyle: (updater: () => object) => updater(),
+    useAnimatedKeyboard: () => ({ height: sharedValue(0), state: sharedValue(0) }),
+  };
+});
