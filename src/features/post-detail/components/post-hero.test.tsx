@@ -19,7 +19,7 @@ describe('PostHero', () => {
   test('지도와 사진이 둘 다 있으면 지도를 먼저 보이고 버튼으로 바꾼다', async () => {
     const user = userEvent.setup();
     const post = makePostDetail();
-    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
 
     expect(screen.getByTestId('map-view')).toBeOnTheScreen();
     expect(screen.queryByTestId('photo-pager')).toBeNull();
@@ -34,14 +34,14 @@ describe('PostHero', () => {
 
   test('지도만 있으면 버튼이 없다', async () => {
     const post = makePostDetail({ images: [] });
-    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
     expect(screen.getByTestId('map-view')).toBeOnTheScreen();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
   test('사진만 있으면(map null) 사진을 보이고 버튼이 없다', async () => {
     const post = makePostDetail({ map: null });
-    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
     expect(screen.getByTestId('photo-pager')).toBeOnTheScreen();
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -49,7 +49,7 @@ describe('PostHero', () => {
   test('토큰이 없으면 사진만 보이고 버튼이 없다', async () => {
     jest.mocked(getMapboxConfig).mockReturnValue(null);
     const post = makePostDetail();
-    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
     expect(screen.getByTestId('photo-pager')).toBeOnTheScreen();
     expect(screen.queryByTestId('map-view')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
@@ -67,7 +67,7 @@ describe('PostHero', () => {
         },
       ],
     });
-    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
     expect(screen.getByLabelText('동영상')).toBeOnTheScreen();
   });
 
@@ -77,7 +77,7 @@ describe('PostHero', () => {
     expect(hasHero(makePostDetail({ images: [] }), null)).toBe(false);
     expect(hasHero(makePostDetail(), null)).toBe(true);
     expect(hasHero(makePostDetail({ images: [] }), CONFIG)).toBe(true);
-    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
     expect(screen.toJSON()).toBeNull();
   });
 });

@@ -22,8 +22,10 @@ export function hasHero(post: PostDetail, config: MapboxConfig | null): boolean 
 type PostHeroProps = {
   map: PostDetail['map'];
   images: DetailMedia[];
-  /** 정사각형 한 변(pt) */
-  size: number;
+  /** 영역 가로(pt) */
+  width: number;
+  /** 영역 세로(pt). 지도와 사진이 같은 높이를 써서 바꿔도 아래 내용이 움직이지 않는다 */
+  height: number;
   /** 지도에 손가락이 닿아 있는지 알린다(RouteMap의 onTouchingChange) */
   onMapTouchingChange?: (touching: boolean) => void;
 };
@@ -35,7 +37,8 @@ type PostHeroProps = {
 export const PostHero = memo(function PostHero({
   map,
   images,
-  size,
+  width,
+  height,
   onMapTouchingChange,
 }: PostHeroProps) {
   const { t } = useTranslation();
@@ -54,9 +57,15 @@ export const PostHero = memo(function PostHero({
   return (
     <View>
       {photosVisible || !config || !map ? (
-        <PhotoPager images={images} size={size} />
+        <PhotoPager images={images} width={width} height={height} />
       ) : (
-        <RouteMap map={map} size={size} config={config} onTouchingChange={onMapTouchingChange} />
+        <RouteMap
+          map={map}
+          width={width}
+          height={height}
+          config={config}
+          onTouchingChange={onMapTouchingChange}
+        />
       )}
       {canToggle && (
         <Pressable
@@ -65,7 +74,7 @@ export const PostHero = memo(function PostHero({
           onPress={() => setShowPhotos((prev) => !prev)}
           style={[
             styles.toggle,
-            { top: size - TOGGLE_SIZE - TOGGLE_MARGIN, backgroundColor: colors.accent },
+            { top: height - TOGGLE_SIZE - TOGGLE_MARGIN, backgroundColor: colors.accent },
           ]}
           hitSlop={4}
         >
