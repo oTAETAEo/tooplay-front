@@ -219,6 +219,26 @@ describe('PostItem', () => {
       expect(onOpen).toHaveBeenNthCalledWith(1, 1);
     });
 
+    test('"더보기"는 눌러도 글 상세를 열지 않고 본문만 펼친다', async () => {
+      const { onOpen } = await renderPost();
+      await fireEvent(
+        screen.getByTestId('post-body-measure', { includeHiddenElements: true }),
+        'textLayout',
+        { nativeEvent: { lines: [{}, {}, {}] } },
+      );
+
+      await userEvent.press(screen.getByRole('button', { name: '더보기' }));
+
+      expect(onOpen).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: '더보기' })).toBeNull();
+    });
+
+    test('기록 줄을 눌러 열 수 있어도 항목별 라벨은 그대로 읽힌다', async () => {
+      await renderPost();
+
+      expect(screen.getByLabelText('거리 227.9km')).toBeOnTheScreen();
+    });
+
     test('좋아요와 댓글 버튼은 글 상세를 열지 않는다', async () => {
       const { onOpen } = await renderPost();
 
