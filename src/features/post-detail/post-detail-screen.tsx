@@ -26,6 +26,7 @@ import { hasHero, PostHero } from './components/post-hero';
 import { SocialBox } from './components/social-box';
 import { StatGrid } from './components/stat-grid';
 import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
+import type { PostDetail } from './types';
 
 /** 뒤로 가기 원형 버튼 지름(pt) */
 const BACK_SIZE = 40;
@@ -35,6 +36,11 @@ type PostDetailScreenProps = {
   postId: number;
   /** 좋아요가 바뀔 때(실패해서 되돌릴 때도) 부른다. 피드 캐시는 라우트 파일이 이어 준다 */
   onLikedChange?: (postId: number, liked: boolean) => void;
+  /**
+   * 상세 API가 지도를 주지 않을 때 대신 그릴 경로. 서버는 자세한 경로가 없는 옛 글에 상세 지도를 비워 주지만,
+   * 피드에는 같은 글의 경로가 있다. 피드 캐시는 라우트 파일이 꺼내 준다
+   */
+  fallbackMap?: PostDetail['map'];
   onBack: () => void;
 };
 
@@ -42,7 +48,12 @@ type PostDetailScreenProps = {
  * 글 상세(docs/superpowers/specs/2026-12-12-post-detail-screen-design.md).
  * 맨 위 지도/사진이 상태 표시줄 아래까지 올라가고, 뒤로 가기 버튼은 그 위에 떠 있다.
  */
-export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailScreenProps) {
+export function PostDetailScreen({
+  postId,
+  onLikedChange,
+  fallbackMap = null,
+  onBack,
+}: PostDetailScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -94,7 +105,11 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
   );
 
   if (detail.isPending) return withBack(<LoadingView />);
-  const post = detail.data;
+  const received = detail.data;
+  const post =
+    received && !received.map?.encoded_polyline && fallbackMap
+      ? { ...received, map: fallbackMap }
+      : received;
   // 이미 받은 글이 있으면 백그라운드 새로고침이 실패해도 화면을 그대로 둔다. 글이 없을 때만 에러 화면이다
   if (!post) {
     // 없는 글(POST_001)이거나 글이 비어 오면 다시 시도해도 같다. 뒤로 가게 한다
@@ -163,10 +178,12 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
             })
           }
         />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <StatGrid stats={post.stats} />
         <ActivityChips type={post.type} deviceName={deviceName} />
         {pickChannels(post).map(({ key, channel }) => (
           <View key={key} style={styles.chart}>
+            <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
             <ChannelChart channelKey={key} channel={channel} width={chartWidth} />
           </View>
         ))}
@@ -188,6 +205,9 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 32, gap: 16 },
   texts: { paddingHorizontal: layout.screenMargin, gap: 8 },
   chart: { paddingHorizontal: layout.screenMargin },
+  // 상자 테두리 대신 가는 선 하나로 덩어리를 나눈다
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: layout.screenMargin },
+  chartDivider: { height: StyleSheet.hairlineWidth, marginBottom: 16 },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
   backWrap: { position: 'absolute' },
   back: {

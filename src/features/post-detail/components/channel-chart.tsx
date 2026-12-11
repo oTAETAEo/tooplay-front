@@ -18,9 +18,8 @@ type ChannelChartProps = {
   width: number;
 };
 
-/** 시안(360 폭)에서 그래프 상자의 안쪽 여백과 테두리 */
-const BOX_PADDING = 12;
-const BOX_BORDER = 1;
+/** 그래프 위아래 여백(pt). 상자 테두리 없이 화면 여백 안에 바로 그린다 */
+const PLOT_PADDING_V = 8;
 /** y축 글자가 차지하는 너비(시안의 "600", "1,200" 정도) */
 const Y_AXIS_LABEL_WIDTH = 36;
 /** 시안에서 잰 그래프 높이(x축 글자 제외) */
@@ -104,7 +103,7 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
     return '';
   };
 
-  const plotWidth = width - 2 * (BOX_PADDING + BOX_BORDER) - Y_AXIS_LABEL_WIDTH;
+  const plotWidth = width - Y_AXIS_LABEL_WIDTH;
   const avg = 'avg' in channel ? channel.avg : null;
   const referenceAt = avg === null ? null : isPace ? series.min + series.max - avg : avg;
 
@@ -198,9 +197,7 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
         </View>
       </View>
 
-      <View
-        style={[styles.box, { width, borderColor: colors.border, backgroundColor: colors.surface }]}
-      >
+      <View style={[styles.plot, { width }]}>
         {chart ? (
           <LineChart
             areaChart
@@ -262,11 +259,8 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
 
       <View style={styles.summary}>
         {summary.map((cell) => (
-          <View
-            key={cell.label}
-            style={[styles.cell, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          >
-            <AppText variant="s" tone="secondary">
+          <View key={cell.label} style={styles.cell}>
+            <AppText variant="xs" tone="secondary">
               {cell.label}
             </AppText>
             <AppText variant="m">
@@ -294,23 +288,9 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendSquare: { width: 8, height: 8 },
   legendDash: { width: 12, borderTopWidth: 1, borderStyle: 'dashed', marginLeft: 4 },
-  box: {
-    borderWidth: BOX_BORDER,
-    borderRadius: radius.md,
-    padding: BOX_PADDING,
-    overflow: 'hidden',
-  },
-  summary: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  cell: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: BOX_BORDER,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
+  plot: { paddingVertical: PLOT_PADDING_V },
+  summary: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  cell: { flex: 1, gap: 2 },
   pointerLabel: {
     height: POINTER_LABEL_HEIGHT,
     borderRadius: radius.sm,

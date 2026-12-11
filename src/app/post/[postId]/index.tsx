@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { setFeedLiked } from '@/features/home/queries';
+import { getFeedMap, setFeedLiked } from '@/features/home/queries';
 import { PostDetailScreen } from '@/features/post-detail/post-detail-screen';
 import { ErrorView } from '@/shared/ui';
 
@@ -17,11 +17,17 @@ export default function PostDetailRoute() {
   const id = toId(postId);
 
   if (id === null) return <ErrorView error={new Error(`invalid postId ${postId}`)} />;
+  // 피드와 상세는 응답 모양이 달라 지도 필드 이름을 맞춰 넘긴다
+  const feedMap = getFeedMap(queryClient, id);
+  const fallbackMap = feedMap?.encodedPolyline
+    ? { encoded_polyline: feedMap.encodedPolyline, start: feedMap.start, end: feedMap.end }
+    : null;
   return (
     <PostDetailScreen
       postId={id}
       // 글 상세는 홈 기능을 모른다. 피드의 좋아요 표시는 여기서 이어 준다
       onLikedChange={(postId, liked) => setFeedLiked(queryClient, postId, liked)}
+      fallbackMap={fallbackMap}
       onBack={() => router.back()}
     />
   );

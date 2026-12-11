@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiError } from '@/shared/api/client';
 import { colors } from '@/shared/theme';
 import { setupI18n } from '@/shared/i18n';
+import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { ToastProvider } from '@/shared/ui';
 
 import { getPostDetail, likePost, recordPostView, unlikePost } from './api';
@@ -22,6 +23,8 @@ jest.mock('./api', () => ({
   unlikePost: jest.fn(),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+// 지도 토큰은 기본으로 없다. 지도가 필요한 테스트만 값을 준다
+jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn(() => null) }));
 
 const mockGetPostDetail = jest.mocked(getPostDetail);
 const mockRecordPostView = jest.mocked(recordPostView);
@@ -255,6 +258,23 @@ describe('PostDetailScreen', () => {
       expect(screen.getByTestId('hero-spacer')).toHaveStyle({ height: INSET_TOP + 40 + 2 * 8 });
       expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeOnTheScreen();
     });
+  });
+
+  test('상세에 지도가 없는 옛 글은 넘겨받은 피드 지도를 맨 위에 그린다', async () => {
+    jest.mocked(getMapboxConfig).mockReturnValue({ token: 'pk.test', style: 'mapbox/streets-v12' });
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail({ map: null, images: [] }) });
+    const fallbackMap = {
+      encoded_polyline: '_p~iF~ps|U_ulLnnqC',
+      start: { lat: 38.5, lng: -120.2 },
+      end: { lat: 40.7, lng: -120.95 },
+    };
+    await render(<PostDetailScreen postId={1} onBack={jest.fn()} fallbackMap={fallbackMap} />, {
+      wrapper,
+    });
+    await screen.findByText('Great Ride!');
+
+    expect(screen.getByTestId('map-view')).toBeOnTheScreen();
+    expect(screen.queryByTestId('hero-spacer')).toBeNull();
   });
 
   test('불러오는 중에도 뒤로 가기 버튼이 있다', async () => {

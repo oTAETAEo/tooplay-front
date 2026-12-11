@@ -78,7 +78,7 @@ describe('ChannelChart', () => {
   });
 
   test('가로축 글자는 가운데가 점 위에 오고, 그래프 양 끝에서는 잘리지 않게 끝에 맞춘다', async () => {
-    // 그래프 폭 = 328 - 2 × (12 + 1) - 36 = 266, 점 5개 → 점 간격 66.5
+    // 그래프 폭 = 328 - 36(y축 글자) = 292, 점 5개 → 점 간격 73
     const graph = [0, 1000, 2000, 3000, 4000].map((t) => ({ t, v: 10 }));
     await render(
       <ChannelChart
@@ -87,7 +87,7 @@ describe('ChannelChart', () => {
         width={328}
       />,
     );
-    const spacing = 266 / 4;
+    const spacing = 292 / 4;
     // 라이브러리는 글자 상자 왼쪽을 (점 - 간격/2)에 둔다
     const boxLeft = (i: number) => i * spacing - spacing / 2;
     const style = (i: number) => StyleSheet.flatten(chartProps().data[i].labelTextStyle);
