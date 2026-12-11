@@ -28,6 +28,7 @@ import { StatGrid } from './components/stat-grid';
 import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
 import type { PostDetail } from './types';
 import { useAfterTransition, useStaggeredCount } from './use-deferred-render';
+import { ChartCursorProvider } from './chart-cursor';
 
 /** 맨 위 지도·사진 영역의 세로 ÷ 가로. 인스타그램 세로 사진처럼 4:5로 정사각형보다 크게 보여 준다 */
 const HERO_RATIO = 1.25;
@@ -207,17 +208,19 @@ export function PostDetailScreen({
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <StatGrid stats={post.stats} />
         <ActivityChips type={post.type} deviceName={deviceName} />
-        {channels.slice(0, chartCount).map(({ key, channel }) => (
-          <View key={key} style={styles.chart}>
-            <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
-            <ChannelChart
-              channelKey={key}
-              channel={channel}
-              width={chartWidth}
-              onScrubbingChange={handleChartScrubbing}
-            />
-          </View>
-        ))}
+        <ChartCursorProvider>
+          {channels.slice(0, chartCount).map(({ key, channel }) => (
+            <View key={key} style={styles.chart}>
+              <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
+              <ChannelChart
+                channelKey={key}
+                channel={channel}
+                width={chartWidth}
+                onScrubbingChange={handleChartScrubbing}
+              />
+            </View>
+          ))}
+        </ChartCursorProvider>
       </ScrollView>
       {stripVisible && (
         <View

@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { AppText, Icon } from '@/shared/ui';
 import { useTheme } from '@/shared/theme';
 
 import { toChartSeries, xAxisTicks } from '../chart-data';
+import { cursorIndexFor, useChartCursor } from '../chart-cursor';
 import { formatAxisPosition, formatPace } from '../format';
 import type { ChannelKey, ElevationChannel, GraphChannel } from '../types';
 import { ChartPointer } from './chart-pointer';
@@ -212,27 +213,34 @@ export const ChannelChart = memo(function ChannelChart({
           { label: t('postDetail.avg', { name }), value: avg },
         ];
 
-  // 손가락이 가리키는 점. 그래프 머리의 범례 자리에 그 값을 보여 준다
-  const [pointerIndex, setPointerIndex] = useState<number | null>(null);
+  // 같은 화면의 그래프들이 함께 가리키는 시점. 한 그래프를 끌면 모든 그래프가 같은 시점에 선과 값을 보여 준다
+  const [cursor, setCursor] = useChartCursor();
+  const pointerIndex = cursorIndexFor(cursor, channelKey, series.points, channel.xAxisUnit);
   const shownIndex = useRef<number | null>(null);
-  const tickIndices = useMemo(
-    () => (chart?.data ?? []).flatMap((item, i) => (item.label === '' ? [] : [i])),
-    [chart],
-  );
+  // 이 그래프를 끌 때만 부른다. 따라 움직이는 그래프는 진동하지 않는다
   const handlePointer = (next: number | null) => {
     const prev = shownIndex.current;
     shownIndex.current = next;
     if (prev === null && next !== null) {
       // 값 보기를 시작했다는 가벼운 진동
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } else if (prev !== null && next !== null) {
-      // 가로축 눈금(그래프 아래 숫자)을 지날 때마다 자 눈금처럼 짧게 진동한다
-      const [from, to] = prev < next ? [prev, next] : [next, prev];
-      const crossed = tickIndices.some((i) => i > from && i <= to && i !== prev);
-      if (crossed) void Haptics.selectionAsync();
+    } else if (next !== null) {
+      // 끄는 동안 가리키는 점이 바뀔 때마다 짧게 진동한다
+      void Haptics.selectionAsync();
     }
     if ((prev === null) !== (next === null)) onScrubbingChange?.(next !== null);
-    setPointerIndex(next);
+    const point = next === null ? undefined : series.points[next];
+    setCursor(
+      next === null || !point
+        ? null
+        : {
+            source: channelKey,
+            index: next,
+            t: point.t,
+            unit: channel.xAxisUnit,
+            fraction: series.points.length > 1 ? next / (series.points.length - 1) : 0,
+          },
+    );
   };
   const pointerText = (index: number) => {
     const point = series.points[index];
