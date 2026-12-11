@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, Keyboard, type AlertButton } from 'react-native';
 
 import { ApiError } from '@/shared/api/client';
 import { getMyProfile } from '@/shared/api/me';
@@ -87,6 +87,25 @@ describe('CommentsSheetScreen', () => {
     expect(await screen.findByText('둘')).toBeOnTheScreen();
     expect(screen.getByText('하나')).toBeOnTheScreen();
     expect(screen.getByText('댓글')).toBeOnTheScreen();
+  });
+
+  test('시트 머리를 잡으면(시트를 내리기 시작하면) 키보드를 내린다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await renderSheet();
+
+    fireEvent(screen.getByRole('header'), 'touchStart');
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    dismiss.mockRestore();
+  });
+
+  test('목록을 끌면 키보드를 내린다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([makeComment({ content: '하나' })]));
+    await renderSheet();
+    await screen.findByText('하나');
+
+    expect(screen.getByTestId('comment-list')).toHaveProp('keyboardDismissMode', 'on-drag');
   });
 
   test('댓글이 없으면 빈 화면 문구를 보여 준다', async () => {
