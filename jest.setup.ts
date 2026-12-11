@@ -83,3 +83,13 @@ jest.mock('@rnmapbox/maps', () => {
     default: { ...components, setAccessToken },
   };
 });
+
+// react-native-gifted-charts는 SVG와 제스처로 그려서 테스트에서 돌지 않는다. props를 그대로 받는 View로 대신하고,
+// 그래프는 testID "line-chart"로 찾는다.
+jest.mock('react-native-gifted-charts', () => {
+  const { View } = jest.requireActual('react-native');
+  const { createElement } = jest.requireActual('react');
+  return {
+    LineChart: (props: object) => createElement(View, { testID: 'line-chart', ...props }),
+  };
+});

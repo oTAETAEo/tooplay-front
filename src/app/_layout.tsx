@@ -61,6 +61,8 @@ export default function RootLayout() {
                   name="post/[postId]/comments"
                   options={{ presentation: 'transparentModal', animation: 'none' }}
                 />
+                {/* 피드 글을 눌러 여는 글 상세. 보통 쌓이는 화면이다 */}
+                <Stack.Screen name="post/[postId]/index" />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" />

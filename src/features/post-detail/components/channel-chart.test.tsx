@@ -6,14 +6,6 @@ import { makePostDetail } from '../test-utils/post-detail-fixture';
 import type { ElevationChannel, GraphChannel } from '../types';
 import { ChannelChart } from './channel-chart';
 
-jest.mock('react-native-gifted-charts', () => {
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  const { createElement } = jest.requireActual<typeof import('react')>('react');
-  return {
-    LineChart: (props: object) => createElement(View, { testID: 'line-chart', ...props }),
-  };
-});
-
 beforeAll(() => setupI18n('ko'));
 
 function chartProps() {

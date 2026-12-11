@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSessionStore } from '@/features/auth/session-store';
 import { CommentsSheetScreen } from '@/features/comments/comments-sheet-screen';
 import { adjustCommentCount } from '@/features/home/queries';
+import { adjustDetailCommentCount } from '@/features/post-detail/queries';
 import { ErrorView } from '@/shared/ui';
 
 /** 링크 파라미터는 문자열이다. 빈 값이나 숫자가 아니면 null */
@@ -29,8 +30,11 @@ export default function PostCommentsRoute() {
       postAuthorId={toId(authorId)}
       postAuthorName={authorName || null}
       myUserId={myUserId}
-      // 댓글 시트는 홈 기능을 모른다. 피드의 댓글 수는 여기서 이어 준다
-      onCommentCountChange={(delta) => adjustCommentCount(queryClient, id, delta)}
+      // 댓글 시트는 홈, 글 상세 기능을 모른다. 두 화면의 댓글 수는 여기서 이어 준다
+      onCommentCountChange={(delta) => {
+        adjustCommentCount(queryClient, id, delta);
+        adjustDetailCommentCount(queryClient, id, delta);
+      }}
       onClose={() => router.back()}
     />
   );

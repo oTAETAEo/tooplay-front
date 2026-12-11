@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Animated,
@@ -64,6 +65,9 @@ export function HomeScreen() {
             post={item}
             width={width}
             onToggleLike={(postId, liked) => toggleLike.mutate({ postId, liked })}
+            onOpen={(postId) =>
+              router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } })
+            }
           />
         )}
         ListEmptyComponent={<EmptyView title={t('home.emptyTitle')} />}
