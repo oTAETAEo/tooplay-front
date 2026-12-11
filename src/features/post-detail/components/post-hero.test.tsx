@@ -1,0 +1,83 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+
+import { setupI18n } from '@/shared/i18n';
+import { getMapboxConfig } from '@/shared/lib/mapbox';
+
+import { makePostDetail } from '../test-utils/post-detail-fixture';
+import { hasHero, PostHero } from './post-hero';
+
+jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn() }));
+
+const CONFIG = { token: 'pk.test', style: 'mapbox/streets-v12' };
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  jest.mocked(getMapboxConfig).mockReturnValue(CONFIG);
+});
+
+describe('PostHero', () => {
+  test('지도와 사진이 둘 다 있으면 지도를 먼저 보이고 버튼으로 바꾼다', async () => {
+    const user = userEvent.setup();
+    const post = makePostDetail();
+    await render(<PostHero map={post.map} images={post.images} size={360} />);
+
+    expect(screen.getByTestId('map-view')).toBeOnTheScreen();
+    expect(screen.queryByTestId('photo-pager')).toBeNull();
+
+    await user.press(screen.getByRole('button', { name: '사진 보기' }));
+    expect(screen.getByTestId('photo-pager')).toBeOnTheScreen();
+    expect(screen.queryByTestId('map-view')).toBeNull();
+
+    await user.press(screen.getByRole('button', { name: '지도 보기' }));
+    expect(screen.getByTestId('map-view')).toBeOnTheScreen();
+  });
+
+  test('지도만 있으면 버튼이 없다', async () => {
+    const post = makePostDetail({ images: [] });
+    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    expect(screen.getByTestId('map-view')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('사진만 있으면(map null) 사진을 보이고 버튼이 없다', async () => {
+    const post = makePostDetail({ map: null });
+    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    expect(screen.getByTestId('photo-pager')).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('토큰이 없으면 사진만 보이고 버튼이 없다', async () => {
+    jest.mocked(getMapboxConfig).mockReturnValue(null);
+    const post = makePostDetail();
+    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    expect(screen.getByTestId('photo-pager')).toBeOnTheScreen();
+    expect(screen.queryByTestId('map-view')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('동영상은 재생 표시를 단다', async () => {
+    const post = makePostDetail({
+      map: null,
+      images: [
+        {
+          type: 'VIDEO',
+          url: 'https://example.com/v.mp4',
+          thumbnail_url: 'https://example.com/t.jpg',
+          order: 0,
+        },
+      ],
+    });
+    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    expect(screen.getByLabelText('동영상')).toBeOnTheScreen();
+  });
+
+  test('둘 다 없으면 hasHero가 false이고 아무것도 그리지 않는다', async () => {
+    const post = makePostDetail({ map: null, images: [] });
+    expect(hasHero(post, CONFIG)).toBe(false);
+    expect(hasHero(makePostDetail({ images: [] }), null)).toBe(false);
+    expect(hasHero(makePostDetail(), null)).toBe(true);
+    expect(hasHero(makePostDetail({ images: [] }), CONFIG)).toBe(true);
+    await render(<PostHero map={post.map} images={post.images} size={360} />);
+    expect(screen.toJSON()).toBeNull();
+  });
+});
