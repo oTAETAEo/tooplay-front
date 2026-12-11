@@ -16,5 +16,6 @@
   "sheetIntro": "서비스의 개인정보 보호를 위한\n정책과 이용자의 권리에 대해 안내드립니다.",
   "policyName": "정책명",
   "effectiveDate": "시행일",
-  "notFound": "약관을 찾지 못했어요."
+  "notFound": "약관을 찾지 못했어요.",
+  "noSignupSession": "가입 정보가 없어요. 다시 로그인해 주세요."
 }

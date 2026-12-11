@@ -1,3 +1,21 @@
 {
-  "title": "홈"
+  "more": "더보기",
+  "moreOptions": "더 보기 메뉴",
+  "like": "좋아요",
+  "unlike": "좋아요 취소",
+  "comment": "댓글",
+  "share": "공유하기",
+  "likeCount": "좋아요 {{n}}개",
+  "commentCount": "댓글 {{n}}개",
+  "mapStart": "START",
+  "mapFinish": "FINISH",
+  "routeMap": "경로 지도",
+  "video": "동영상",
+  "mediaPosition": "{{total}}장 중 {{n}}번째",
+  "distance": "거리",
+  "elevation": "획득고도",
+  "calories": "칼로리",
+  "emptyTitle": "아직 볼 글이 없어요",
+  "notifications": "알림",
+  "myProfile": "내 프로필"
 }

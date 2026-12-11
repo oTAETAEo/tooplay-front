@@ -1,0 +1,180 @@
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { Share } from 'react-native';
+
+import { formatDateTimeDot } from '@/shared/lib/date';
+import { setupI18n } from '@/shared/i18n';
+
+import { getMapboxConfig } from '../map-image';
+import { makePost } from '../test-utils/home-fixture';
+import { PostItem } from './post-item';
+
+jest.mock('../map-image', () => ({
+  ...jest.requireActual('../map-image'),
+  getMapboxConfig: jest.fn(),
+}));
+const mockGetMapboxConfig = jest.mocked(getMapboxConfig);
+
+const WIDTH = 360;
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGetMapboxConfig.mockReturnValue({ token: 'pk.test', style: 'mapbox/streets-v12' });
+});
+
+async function renderPost(
+  overrides: Parameters<typeof makePost>[0] = {},
+  onToggleLike = jest.fn(),
+) {
+  const post = makePost(overrides);
+  await render(<PostItem post={post} width={WIDTH} onToggleLike={onToggleLike} />);
+  return { post, onToggleLike };
+}
+
+describe('PostItem', () => {
+  test('작성자, 작성 시각, 주소, 제목, 운동 기록을 보여 준다', async () => {
+    const { post } = await renderPost();
+
+    expect(screen.getByText('제동은옵션')).toBeOnTheScreen();
+    expect(screen.getByText(formatDateTimeDot(post.createdAt), { exact: false })).toBeOnTheScreen();
+    expect(screen.getByText('경기도 성남시 분당구 삼평동')).toBeOnTheScreen();
+    expect(screen.getByText('Great Ride! 나의 주행은 오늘도 진화를 거듭한다')).toBeOnTheScreen();
+    expect(screen.getByText('227.9')).toBeOnTheScreen();
+    expect(screen.getByText('2,227')).toBeOnTheScreen();
+    expect(screen.getByText('2,345')).toBeOnTheScreen();
+    expect(screen.getByText('Garmin Edge 840')).toBeOnTheScreen();
+    expect(screen.getByText('170')).toBeOnTheScreen();
+    expect(screen.getByText('15')).toBeOnTheScreen();
+  });
+
+  test('좋아요를 누르면 누른 상태로 바꿔 달라고 알린다', async () => {
+    const { onToggleLike } = await renderPost();
+
+    await userEvent.press(screen.getByRole('button', { name: '좋아요' }));
+
+    expect(onToggleLike).toHaveBeenCalledWith(1, true);
+  });
+
+  test('이미 누른 글은 "좋아요 취소" 버튼이고, 누르면 취소를 알린다', async () => {
+    const { onToggleLike } = await renderPost({
+      social: { likeCount: 171, commentCount: 15, isLiked: true, url: 'https://tooplay.app/p/1' },
+    });
+
+    await userEvent.press(screen.getByRole('button', { name: '좋아요 취소' }));
+
+    expect(onToggleLike).toHaveBeenCalledWith(1, false);
+  });
+
+  test('공유를 누르면 글 링크로 기기 공유 창을 연다', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await renderPost();
+
+    await userEvent.press(screen.getByRole('button', { name: '공유하기' }));
+
+    expect(share).toHaveBeenCalledWith({ message: 'https://tooplay.app/p/1' });
+  });
+
+  test('공유 링크가 없으면 공유 버튼을 숨긴다', async () => {
+    await renderPost({
+      social: { likeCount: 1, commentCount: 0, isLiked: false, url: null },
+    });
+
+    expect(screen.queryByRole('button', { name: '공유하기' })).toBeNull();
+  });
+
+  test('본문이 두 줄을 넘으면 "더보기"로 펼친다', async () => {
+    await renderPost();
+    const body = screen.getByTestId('post-body');
+    expect(body).toHaveProp('numberOfLines', 2);
+
+    await fireEvent(
+      screen.getByTestId('post-body-measure', { includeHiddenElements: true }),
+      'textLayout',
+      {
+        nativeEvent: { lines: [{}, {}, {}] },
+      },
+    );
+    await userEvent.press(screen.getByRole('button', { name: '더보기' }));
+
+    expect(screen.getByTestId('post-body').props.numberOfLines).toBeUndefined();
+    expect(screen.queryByRole('button', { name: '더보기' })).toBeNull();
+  });
+
+  test('본문이 두 줄 안이면 "더보기"가 없다', async () => {
+    await renderPost();
+
+    await fireEvent(
+      screen.getByTestId('post-body-measure', { includeHiddenElements: true }),
+      'textLayout',
+      {
+        nativeEvent: { lines: [{}, {}] },
+      },
+    );
+
+    expect(screen.queryByRole('button', { name: '더보기' })).toBeNull();
+  });
+
+  describe('값이 없으면 그 부분을 숨긴다', () => {
+    test('주소가 없으면 주소를 숨긴다', async () => {
+      await renderPost({ location: null });
+
+      expect(screen.queryByText('경기도 성남시 분당구 삼평동')).toBeNull();
+    });
+
+    test('운동 기록과 기기가 모두 없으면 운동 기록 줄을 숨긴다', async () => {
+      await renderPost({ stats: null, dataSource: null });
+
+      expect(screen.queryByTestId('workout-stats')).toBeNull();
+    });
+
+    test('사진도 지도도 없으면 미디어 영역을 숨긴다', async () => {
+      await renderPost({ media: [], map: null });
+
+      expect(screen.queryByTestId('media-carousel')).toBeNull();
+    });
+
+    test('작성자, 글, 소셜 정보가 없어도 깨지지 않고 좋아요 수는 0이다', async () => {
+      await renderPost({ author: null, activity: null, social: null });
+
+      expect(screen.getByTestId('post-item')).toBeOnTheScreen();
+      expect(screen.getAllByText('0').length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe('사진과 지도', () => {
+    test('사진 다음에 지도가 마지막 장으로 온다', async () => {
+      await renderPost({
+        media: [
+          { id: 1, url: 'https://cdn.test/a.jpg', thumbnailUrl: null, type: 'PHOTO' },
+          { id: 2, url: 'https://cdn.test/b.jpg', thumbnailUrl: null, type: 'PHOTO' },
+        ],
+      });
+
+      const slides = screen.getAllByTestId(/^media-slide-/);
+      expect(slides.map((s) => s.props.testID)).toEqual([
+        'media-slide-photo-1',
+        'media-slide-photo-2',
+        'media-slide-map',
+      ]);
+      expect(screen.getByLabelText('3장 중 1번째')).toBeOnTheScreen();
+    });
+
+    test('사진 없이 지도만 있으면 지도 한 장이고 장 표시 점이 없다', async () => {
+      await renderPost({ media: [] });
+
+      expect(screen.getAllByTestId(/^media-slide-/)).toHaveLength(1);
+      expect(screen.getByTestId('media-slide-map')).toBeOnTheScreen();
+      expect(screen.queryByTestId('media-dots')).toBeNull();
+    });
+
+    test('Mapbox 토큰이 없으면 지도 장만 빠진다', async () => {
+      mockGetMapboxConfig.mockReturnValue(null);
+      await renderPost();
+
+      expect(screen.queryByTestId('media-slide-map')).toBeNull();
+      expect(screen.getByTestId('media-slide-photo-11')).toBeOnTheScreen();
+    });
+  });
+});

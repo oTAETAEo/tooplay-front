@@ -61,6 +61,25 @@ export function formatDateTime(value: string, options: FormatOptions = {}): stri
 }
 
 /**
+ * 2025.01.01 • 23:55 (ko, ja 같은 모양). 홈 피드의 글 작성 시각.
+ * 날짜와 24시간 시각을 기기 시간대로 바꾸고 두 자리로 채운다.
+ */
+export function formatDateTimeDot(value: string, options: FormatOptions = {}): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: options.timeZone,
+  }).formatToParts(parseServerDate(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}.${part('month')}.${part('day')} • ${part('hour')}:${part('minute')}`;
+}
+
+/**
  * 피드용 상대 시간: 방금 전, 3분 전, 5시간 전, 어제, 3일 전. 일주일이 넘으면 날짜(formatDate).
  * 기기 시계가 서버보다 늦어 미래 시각이 오면 "방금 전"으로 보여 준다.
  * 앱 엔진(Hermes)에 Intl.RelativeTimeFormat이 없어서 문구 파일(common.time)로 만든다.

@@ -69,7 +69,7 @@ features/post/
 
 | 환경                | API 주소                                    | 빌드                    |
 | ------------------- | ------------------------------------------- | ----------------------- |
-| 개발                | `https://api-dev.tooplay.app` (테스트 서버) | Expo Go 또는 개발 빌드  |
+| 개발                | `https://api-dev.tooplay.app` (테스트 서버) | 개발 빌드(ADR-0006)     |
 | 미리보기(내부 배포) | `https://api-dev.tooplay.app`               | EAS `preview` 프로필    |
 | 운영                | `https://api.tooplay.app`                   | EAS `production` 프로필 |
 

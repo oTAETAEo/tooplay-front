@@ -2,11 +2,13 @@ import jaAuth from './locales/ja/auth.json';
 import jaCommon from './locales/ja/common.json';
 import jaErrors from './locales/ja/errors.json';
 import jaHome from './locales/ja/home.json';
+import jaProfileSetup from './locales/ja/profileSetup.json';
 import jaTerms from './locales/ja/terms.json';
 import koAuth from './locales/ko/auth.json';
 import koCommon from './locales/ko/common.json';
 import koErrors from './locales/ko/errors.json';
 import koHome from './locales/ko/home.json';
+import koProfileSetup from './locales/ko/profileSetup.json';
 import koTerms from './locales/ko/terms.json';
 
 /**
@@ -15,9 +17,23 @@ import koTerms from './locales/ko/terms.json';
  */
 export const resources = {
   ko: {
-    translation: { common: koCommon, auth: koAuth, home: koHome, terms: koTerms, errors: koErrors },
+    translation: {
+      common: koCommon,
+      auth: koAuth,
+      home: koHome,
+      terms: koTerms,
+      profileSetup: koProfileSetup,
+      errors: koErrors,
+    },
   },
   ja: {
-    translation: { common: jaCommon, auth: jaAuth, home: jaHome, terms: jaTerms, errors: jaErrors },
+    translation: {
+      common: jaCommon,
+      auth: jaAuth,
+      home: jaHome,
+      terms: jaTerms,
+      profileSetup: jaProfileSetup,
+      errors: jaErrors,
+    },
   },
 } as const;

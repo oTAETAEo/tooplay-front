@@ -1,0 +1,153 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  fireEvent,
+  render as rntlRender,
+  screen,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+
+import { ApiError } from '@/shared/api/client';
+import { setupI18n } from '@/shared/i18n';
+import { ToastProvider } from '@/shared/ui';
+
+import { getHomeFeed, getMyProfile, likePost } from './api';
+import { HomeScreen } from './home-screen';
+import { makePage, makePost } from './test-utils/home-fixture';
+
+jest.mock('./api', () => ({
+  HOME_FEED_PAGE_SIZE: 20,
+  getHomeFeed: jest.fn(),
+  getMyProfile: jest.fn(),
+  likePost: jest.fn(),
+  unlikePost: jest.fn(),
+}));
+const mockGetHomeFeed = jest.mocked(getHomeFeed);
+const mockGetMyProfile = jest.mocked(getMyProfile);
+const mockLikePost = jest.mocked(likePost);
+
+const clients: QueryClient[] = [];
+
+function Providers({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+}
+
+const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGetMyProfile.mockResolvedValue({ nickName: '나', profileImage: null });
+});
+afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+
+describe('HomeScreen', () => {
+  test('불러오는 동안 로딩을 보여 주고, 받으면 글을 보여 준다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    await render(<HomeScreen />);
+
+    expect(screen.getByLabelText('불러오는 중')).toBeOnTheScreen();
+    expect(await screen.findByText('제동은옵션')).toBeOnTheScreen();
+  });
+
+  test('글이 없으면 빈 화면 문구를 보여 준다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([]));
+    await render(<HomeScreen />);
+
+    expect(await screen.findByText('아직 볼 글이 없어요')).toBeOnTheScreen();
+  });
+
+  test('실패하면 에러를 보여 주고, 다시 시도하면 다시 부른다', async () => {
+    mockGetHomeFeed
+      .mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'GET /api/v2/post/home'))
+      .mockResolvedValueOnce(makePage([makePost()]));
+    await render(<HomeScreen />);
+
+    await userEvent.press(await screen.findByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('제동은옵션')).toBeOnTheScreen();
+    expect(mockGetHomeFeed).toHaveBeenCalledTimes(2);
+  });
+
+  test('목록 끝에 닿으면 다음 페이지를 부른다', async () => {
+    mockGetHomeFeed
+      .mockResolvedValueOnce(makePage([makePost({ id: 1 })], 0, true))
+      .mockResolvedValueOnce(makePage([makePost({ id: 2 })], 1, false));
+    await render(<HomeScreen />);
+    await screen.findAllByText('제동은옵션');
+
+    await fireEvent(screen.getByTestId('home-feed'), 'onEndReached');
+
+    await waitFor(() => expect(mockGetHomeFeed).toHaveBeenLastCalledWith(1));
+    await waitFor(() => expect(screen.getAllByTestId('post-item')).toHaveLength(2));
+  });
+
+  test('다음 페이지가 없으면 목록 끝에서 다시 부르지 않는다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()], 0, false));
+    await render(<HomeScreen />);
+    await screen.findByText('제동은옵션');
+
+    await fireEvent(screen.getByTestId('home-feed'), 'onEndReached');
+
+    expect(mockGetHomeFeed).toHaveBeenCalledTimes(1);
+  });
+
+  test('다음 페이지를 못 불러와도 이미 본 글은 그대로 두고 토스트로 알린다', async () => {
+    mockGetHomeFeed
+      .mockResolvedValueOnce(makePage([makePost({ id: 1 })], 0, true))
+      .mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'GET /api/v2/post/home'));
+    await render(<HomeScreen />);
+    await screen.findByText('제동은옵션');
+
+    await fireEvent(screen.getByTestId('home-feed'), 'onEndReached');
+
+    expect(
+      await screen.findByText('인터넷 연결을 확인해 주세요', { exact: false }),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByTestId('post-item')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+  });
+
+  test('같은 글이 두 페이지에 걸쳐 오면 한 번만 보인다', async () => {
+    mockGetHomeFeed
+      .mockResolvedValueOnce(makePage([makePost({ id: 1 })], 0, true))
+      .mockResolvedValueOnce(makePage([makePost({ id: 1 }), makePost({ id: 2 })], 1, false));
+    await render(<HomeScreen />);
+    await screen.findByText('제동은옵션');
+
+    await fireEvent(screen.getByTestId('home-feed'), 'onEndReached');
+
+    await waitFor(() => expect(mockGetHomeFeed).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getAllByTestId('post-item')).toHaveLength(2));
+  });
+
+  test('좋아요가 실패하면 토스트로 알린다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    mockLikePost.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'POST like'));
+    await render(<HomeScreen />);
+
+    await userEvent.press(await screen.findByRole('button', { name: '좋아요' }));
+
+    expect(
+      await screen.findByText('인터넷 연결을 확인해 주세요', { exact: false }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '좋아요' })).toBeOnTheScreen();
+  });
+
+  test('위쪽에 로고와 알림 버튼이 있다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    await render(<HomeScreen />);
+
+    expect(await screen.findByLabelText('TOOPLAY')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '알림' })).toBeOnTheScreen();
+  });
+});

@@ -1,0 +1,100 @@
+{
+  "title": "プロフィール登録",
+  "photo": {
+    "label": "プロフィール写真を登録",
+    "permissionDenied": "プロフィール写真を登録するには、写真へのアクセスを許可してください。",
+    "blockedTitle": "写真へのアクセス許可が必要です",
+    "blockedMessage": "プロフィール写真を登録するには、設定で写真へのアクセスを許可してください。",
+    "openSettings": "設定を開く",
+    "unsupportedType": "JPG、PNG、WEBP、HEICの写真のみ登録できます。",
+    "tooLarge": "20MB以下の写真のみ登録できます。",
+    "unknownSize": "写真を読み込めませんでした。別の写真を選んでください。"
+  },
+  "nickName": "ニックネーム",
+  "nickNamePlaceholder": "ニックネームを入力してください",
+  "statusMsg": "ステータスメッセージ",
+  "statusMsgPlaceholder": "ステータスメッセージを入力してください",
+  "email": "メールアドレス",
+  "emailVerified": "連携済み",
+  "emailHint": "* 連携して登録したメールアドレスです。",
+  "gender": "性別",
+  "genderOption": {
+    "MAN": "男性",
+    "WOMAN": "女性",
+    "none": "選択しない"
+  },
+  "country": "国の設定",
+  "countryOption": {
+    "KR": "韓国",
+    "JP": "日本"
+  },
+  "privacy": "公開設定",
+  "profileScope": "プロフィールの公開範囲",
+  "activityScope": "運動アクティビティの公開範囲",
+  "gpsHide": "GPS非表示設定",
+  "gpsHideRangeStart": "記録開始のGPS位置から",
+  "gpsHideRangeEnd": "記録終了のGPS位置から",
+  "gpsHideHint": "* 運動の開始・終了位置を非表示に設定できます。",
+  "scope": {
+    "PUBLIC": "全体公開",
+    "FOLLOWER": "フォロワーのみ",
+    "FRIEND": "友達のみ",
+    "PRIVATE": "非公開"
+  },
+  "gpsHideScope": {
+    "NONE": "非表示にしない",
+    "WITHIN_500M": "半径500m",
+    "WITHIN_1KM": "半径1km",
+    "WITHIN_3KM": "半径3km",
+    "WITHIN_5KM": "半径5km"
+  },
+  "submit": "登録完了",
+  "noSignupSession": "登録情報がありません。もう一度ログインしてください。",
+  "errors": {
+    "nickNameRequired": "ニックネームを入力してください。",
+    "nickNameTooLong": "ニックネームは12文字まで入力できます。",
+    "nickNameTaken": "このニックネームはすでに使われています。",
+    "statusMsgTooLong": "ステータスメッセージは30文字まで入力できます。",
+    "photoRejected": "この写真はアップロードできません。別の写真を選んでください。",
+    "photoUploadFailed": "写真をアップロードできませんでした。もう一度お試しください。",
+    "signupExpired": "登録の有効期限が切れました。最初からログインし直してください。"
+  },
+  "sheet": {
+    "done": "選択完了",
+    "profileScope": {
+      "title": "プロフィールの公開範囲",
+      "subtitle": "公開範囲を選択してください。",
+      "description": {
+        "PUBLIC": "誰でもこのプロフィールを見ることができます。",
+        "FOLLOWER": "あなたのフォロワーだけがプロフィールを見ることができます。",
+        "FRIEND": "あなたの友達だけがプロフィールを見ることができます。",
+        "PRIVATE": "このプロフィールは非公開です。あなただけが見ることができます。"
+      }
+    },
+    "activityScope": {
+      "title": "運動アクティビティの公開範囲",
+      "subtitle": "公開範囲を選択してください。",
+      "description": {
+        "PUBLIC": "誰でもこのアクティビティを見ることができます。\nこのアクティビティはTOOPLAYのさまざまな機能に表示されます。",
+        "FOLLOWER": "あなたのフォロワーだけがアクティビティの詳細を見ることができます。",
+        "FRIEND": "あなたの友達だけがアクティビティの詳細を見ることができます。",
+        "PRIVATE": "このアクティビティは非公開です。あなただけが見ることができます。\n他の人はアクティビティを見ることができず、TOOPLAYの他の場所にも表示されません。"
+      }
+    },
+    "gpsHide": {
+      "title": "GPS非表示範囲",
+      "subtitle": "GPS位置から非表示にする範囲を選択してください。",
+      "option": {
+        "NONE": "非表示にしない",
+        "WITHIN_500M": "半径500 mを非表示",
+        "WITHIN_1KM": "半径1 kmを非表示",
+        "WITHIN_3KM": "半径3 kmを非表示",
+        "WITHIN_5KM": "半径5 kmを非表示"
+      }
+    },
+    "country": {
+      "title": "国の設定",
+      "subtitle": "国を選択してください。"
+    }
+  }
+}

@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 
-import type { SessionStatus } from './types';
+import type { SessionStatus, SignupSession } from './types';
 
 type SessionState = {
   /** restoring: 앱 시작 때 키체인으로 세션을 복구하는 중(스플래시를 유지한다) */
   status: SessionStatus;
   /** 액세스 토큰은 메모리에만 둔다(ADR-0002). 디스크에 쓰지 않는다 */
   accessToken: string | null;
+  /** 신규 회원이 소셜 로그인을 마치고 가입(약관, 프로필 등록)을 끝내기 전까지의 정보 */
+  signup: SignupSession | null;
 };
 
 /**
@@ -16,4 +18,5 @@ type SessionState = {
 export const useSessionStore = create<SessionState>(() => ({
   status: 'restoring',
   accessToken: null,
+  signup: null,
 }));

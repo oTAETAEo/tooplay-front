@@ -10,7 +10,7 @@ import { queryClient } from '@/shared/api/query-client';
 
 import { logout, reissueTokens } from './api';
 import { useSessionStore } from './session-store';
-import type { AuthTokens } from './types';
+import type { AuthLoginResponse, AuthTokens } from './types';
 
 export const REFRESH_TOKEN_KEY = 'tooplay.refreshToken';
 
@@ -29,13 +29,34 @@ export async function saveSession({ accessToken, refreshToken }: AuthTokens) {
   if (refreshToken) {
     await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken, KEYCHAIN_OPTIONS);
   }
-  useSessionStore.setState({ status: 'signedIn', accessToken });
+  useSessionStore.setState({ status: 'signedIn', accessToken, signup: null });
+}
+
+/**
+ * 소셜 로그인 응답을 반영한다.
+ * - 신규 회원: 가입 정보(userId, signupTempToken, email)를 메모리에 두고 'signup'을 돌려준다. 약관, 프로필 등록으로 간다
+ * - 기존 회원: 토큰을 저장하고 로그인 상태가 된다('signedIn')
+ */
+export async function applyLoginResponse(response: AuthLoginResponse) {
+  if (response.isNewUser || !response.accessToken) {
+    if (!response.signupTempToken) throw new Error('signupTempToken missing for new member');
+    useSessionStore.setState({
+      signup: {
+        userId: response.userId,
+        signupTempToken: response.signupTempToken,
+        email: response.email,
+      },
+    });
+    return 'signup' as const;
+  }
+  await saveSession({ accessToken: response.accessToken, refreshToken: response.refreshToken });
+  return 'signedIn' as const;
 }
 
 /** 기기의 세션을 모두 지운다: 키체인, 메모리 토큰, 서버 데이터 캐시 */
 export async function clearSession() {
   await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
-  useSessionStore.setState({ status: 'signedOut', accessToken: null });
+  useSessionStore.setState({ status: 'signedOut', accessToken: null, signup: null });
   queryClient.clear();
 }
 

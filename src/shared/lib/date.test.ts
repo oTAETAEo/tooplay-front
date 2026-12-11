@@ -1,6 +1,12 @@
 import { setupI18n } from '@/shared/i18n';
 
-import { formatDate, formatDateTime, formatRelativeTime, parseServerDate } from './date';
+import {
+  formatDate,
+  formatDateTime,
+  formatDateTimeDot,
+  formatRelativeTime,
+  parseServerDate,
+} from './date';
 
 beforeAll(() => setupI18n('ko'));
 
@@ -39,6 +45,26 @@ describe('formatDateTime', () => {
     );
     expect(formatDateTime('2026-12-11T05:30:00Z', { language: 'ja', ...seoul })).toBe(
       '2026/12/11 14:30',
+    );
+  });
+});
+
+describe('formatDateTimeDot (피드의 "2025.01.01 • 23:55")', () => {
+  test('날짜와 24시간 시각을 기기 시간대로, 두 자리로 채워 보여 준다', () => {
+    expect(formatDateTimeDot('2025-01-01T14:55:00Z', { timeZone: 'Asia/Seoul' })).toBe(
+      '2025.01.01 • 23:55',
+    );
+  });
+
+  test('일본어도 같은 모양이다', () => {
+    expect(
+      formatDateTimeDot('2025-01-01T14:55:00Z', { language: 'ja', timeZone: 'Asia/Tokyo' }),
+    ).toBe('2025.01.01 • 23:55');
+  });
+
+  test('자정은 24:00이 아니라 다음 날 00:00이다', () => {
+    expect(formatDateTimeDot('2025-01-01T15:00:00Z', { timeZone: 'Asia/Seoul' })).toBe(
+      '2025.01.02 • 00:00',
     );
   });
 });

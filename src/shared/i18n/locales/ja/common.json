@@ -10,5 +10,15 @@
     "yesterday": "昨日",
     "daysAgo": "{{n}}日前"
   },
-  "confirm": "確認"
+  "confirm": "確認",
+  "back": "戻る",
+  "cancel": "キャンセル",
+  "tabs": {
+    "home": "ホーム",
+    "search": "検索",
+    "shok": "SHOK",
+    "profile": "プロフィール",
+    "records": "マイ記録"
+  },
+  "comingSoon": "準備中です"
 }

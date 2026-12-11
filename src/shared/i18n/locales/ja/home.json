@@ -1,3 +1,21 @@
 {
-  "title": "ホーム"
+  "more": "もっと見る",
+  "moreOptions": "その他のメニュー",
+  "like": "いいね",
+  "unlike": "いいねを取り消す",
+  "comment": "コメント",
+  "share": "共有",
+  "likeCount": "いいね {{n}}件",
+  "commentCount": "コメント {{n}}件",
+  "mapStart": "START",
+  "mapFinish": "FINISH",
+  "routeMap": "ルートマップ",
+  "video": "動画",
+  "mediaPosition": "{{total}}枚中 {{n}}枚目",
+  "distance": "距離",
+  "elevation": "獲得標高",
+  "calories": "カロリー",
+  "emptyTitle": "まだ投稿がありません",
+  "notifications": "お知らせ",
+  "myProfile": "マイプロフィール"
 }

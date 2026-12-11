@@ -15,6 +15,8 @@ export const CLIENT_ERROR_CODES = {
   network: 'NETWORK_ERROR',
   /** 서버 응답이 약속한 껍데기가 아님(게이트웨이 HTML 등) */
   unknown: 'UNKNOWN',
+  /** 파일을 받은 업로드 주소(S3 등)에 올리지 못함 */
+  uploadFailed: 'UPLOAD_FAILED',
 } as const;
 
 const ACCESS_TOKEN_EXPIRED = 'A004';
@@ -143,6 +145,9 @@ export function createApiClient(deps: ApiClientDeps) {
     }
 
     const json = parseJson(await response.text());
+
+    // 좋아요처럼 껍데기 없이 빈 본문으로 성공하는 API가 있다.
+    if (response.ok && json === undefined) return undefined;
 
     if (response.ok && isEnvelope(json) && json.result === 'SUCCESS') {
       return json.data;

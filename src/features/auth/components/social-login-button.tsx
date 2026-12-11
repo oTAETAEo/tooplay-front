@@ -31,9 +31,11 @@ const BUTTON_HEIGHT = 56;
 type SocialLoginButtonProps = {
   provider: SocialProvider;
   onPress: () => void;
+  /** 로그인 중에는 다시 누를 수 없다 */
+  disabled?: boolean;
 };
 
-export function SocialLoginButton({ provider, onPress }: SocialLoginButtonProps) {
+export function SocialLoginButton({ provider, onPress, disabled = false }: SocialLoginButtonProps) {
   const { t } = useTranslation();
   const { labelKey, icon, iconSize, colors } = PROVIDERS[provider];
   const label = t(labelKey);
@@ -42,11 +44,13 @@ export function SocialLoginButton({ provider, onPress }: SocialLoginButtonProps)
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: colors.background },
-        pressed && styles.pressed,
+        (pressed || disabled) && styles.pressed,
       ]}
     >
       <Image

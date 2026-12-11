@@ -50,3 +50,10 @@ example
 
 # test
 coverage/
+
+# Native (Continuous Native Generation: app.json에서 만들어지므로 커밋하지 않는다)
+/ios
+/android
+
+# superpowers 계획 실행 기록(작업 공간)
+/.superpowers

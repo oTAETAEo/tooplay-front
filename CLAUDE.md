@@ -18,6 +18,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 화면에서 `fetch`를 직접 쓰지 않는다. 화면 → 상태 훅 → 기능 API 파일 → `shared/api/client` 순서로 부른다.
 - 토큰과 언어는 `shared/api/client`의 `configureApiClient`로 넣어 준다. shared가 features를 import하지 않기 위해서다.
 - 로그인이 필요한 화면은 `app/_layout.tsx`의 `Stack.Protected guard={signedIn}` 안에 둔다. 세션 상태(`useSessionStore`)는 화면에서 읽기만 하고, 바꾸는 것은 `token-store.ts`만 한다.
+- 로그인 뒤 탭 화면은 `src/app/(tabs)/`에 둔다(홈 `index`, `search`, `shok`, `profile`, `records`). 탭 바는 화면 위에 떠 있으니, 탭 화면의 스크롤 목록은 `useFloatingTabBarInset()`만큼 아래를 비운다([ADR-0007](docs/adr/0007-home-feed-tabs-and-static-map.md)).
 - 위 규칙은 `eslint.config.js`가 린트 에러로 막는다. 규칙을 끄거나 예외를 추가하지 말고, 코드를 올바른 계층으로 옮긴다.
 - 새 기능 폴더를 만들면 규칙이 자동으로 적용된다(`src/features` 아래 폴더를 읽어서 만든다).
 
@@ -25,6 +26,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 
 - 백엔드 응답은 `{ result, code, message, data, timestamp }` 껍데기다. `shared/api/client`가 벗겨서 `data`만 돌려주고, 에러는 `ApiError`(code, message, fieldErrors)로 던진다. 화면에서 껍데기를 직접 다루지 않는다.
 - 모든 요청에 `X-Client-Type: app` 헤더를 보낸다. 이 헤더가 있어야 백엔드가 리프레시 토큰을 본문으로 준다.
+- 소셜 로그인 신규 회원의 가입 정보(`userId`, `signupTempToken`, `email`)는 세션 스토어의 `signup`(메모리)에만 둔다. 라우트 파일이 읽어 약관, 프로필 등록 화면에 props로 넘긴다.
 - 리프레시 토큰은 `expo-secure-store`에만, 액세스 토큰은 메모리에만 둔다. AsyncStorage나 파일에 토큰을 쓰지 않는다.
 - 토큰 저장, 재발급, 삭제는 `features/auth/token-store.ts` 한 곳에서만 한다. 401(`A004`)은 클라이언트가 한 번만 재발급하고 재시도한다.
 - 날짜는 UTC 문자열로 받아 그대로 두고, 화면에 보여줄 때만 기기 시간대로 바꾼다. 목록 커서는 해석하지 않고 받은 `nextCursor`를 그대로 넘긴다. v2가 있는 API는 v2를 쓴다([ADR-0003](docs/adr/0003-app-identity-and-backend-contract.md)).
@@ -40,6 +42,8 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트(`LoadingView`, `ErrorView`, `EmptyView`, `useToast`)로 보여준다.
 - 주황색 큰 버튼(시작하기, 확인 등)은 `shared/ui`의 `PrimaryButton`을 쓴다.
 - 바텀시트는 `app/_layout.tsx`에서 `presentation: 'formSheet'`로 띄운다. iOS에서는 react-native-screens가 화면의 첫 자식을 따라 내려가다 만난 ScrollView의 크기를 시트 전체로 덮어쓴다. 시트에 스크롤 본문과 버튼을 함께 두려면 `features/terms/term-sheet-screen.tsx`처럼 한다. 첫 자식으로 `<View collapsable={false} />`를 두고(없으면 다시 열 때 본문이 하얗게 빈다), 본문 ScrollView는 시트 전체를 채우고, 버튼은 `position: 'absolute'`로 아래에 겹치고, 본문 아래를 버튼 영역 높이만큼 비운다(ScrollView 아래에 버튼을 따로 두면 다시 열 때 본문 끝이 버튼 뒤로 숨는다).
+- 고르기만 하는 짧은 시트(선택지 카드 + 버튼)는 `sheetAllowedDetents: 'fitToContents'`로 띄우고 ScrollView를 쓰지 않는다(`features/profile-setup/option-sheet-screen.tsx`). iOS는 이런 시트 아래에 안전 영역을 스스로 더하므로 버튼 아래 여백에 `insets.bottom`을 더하지 않는다(Android만 더한다). 고른 값은 `router.dismissTo({ pathname, params })`로 원래 화면에 돌려주고, 원래 화면은 그 params를 확인한 뒤 폼에 넣는다.
+- 피드의 경로 지도는 Mapbox 정적 이미지다(`features/home/map-image.ts`, ADR-0007). 토큰은 `.env`의 `EXPO_PUBLIC_MAPBOX_TOKEN`(공개 토큰 `pk.`만), 없으면 지도 장만 빠진다. Mapbox 로고와 저작권 표시는 끄지 않는다.
 - 날짜는 `shared/lib/date.ts`의 `formatDate`, `formatDateTime`, `formatRelativeTime`으로 보여준다. Hermes에는 `Intl.RelativeTimeFormat`이 없으니 직접 쓰지 않는다.
 - 컴포넌트 테스트는 React Native Testing Library v14로 쓴다. `render`와 `userEvent`는 `await`한다.
 - 모든 테스트에 필요한 목(safe area 등)은 `jest.setup.ts`에 둔다. TanStack Query 훅 테스트는 `retry: false`, `gcTime: Infinity`로 클라이언트를 만들고 `afterEach`에서 `clear()`한다(안 하면 jest가 끝나지 않는다).
@@ -69,6 +73,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 ## 작업 환경과 확인
 
 - Node 24를 쓴다. Expo SDK 58은 Node 22.13 이상이 필요하다.
+- Expo Go는 쓰지 않는다. 개발 빌드(`npx expo run:ios`)에서 개발하고, 개발 서버는 `npx expo start`로 띄운다. CocoaPods가 UTF-8 로케일을 요구하니 `LANG=en_US.UTF-8`로 빌드한다. 네이티브 라이브러리를 넣거나 app.json을 바꾸면 다시 빌드한다([ADR-0006](docs/adr/0006-social-login-and-development-build.md)). `ios/`, `android/`는 만들어지는 폴더라 커밋하지 않는다.
 - 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`를 통과시킨다.
 - 테스트는 대상 파일 옆에 `<이름>.test.ts(x)`로 둔다. 로직(API 클라이언트, 상태 훅, 폼 검증)은 테스트를 먼저 쓴다.
 - 화면을 바꿨다면 iOS 시뮬레이터에서 스크린샷을 찍어 `docs/design/`의 시안과 비교한다.

@@ -10,5 +10,15 @@
     "yesterday": "어제",
     "daysAgo": "{{n}}일 전"
   },
-  "confirm": "확인"
+  "confirm": "확인",
+  "back": "뒤로 가기",
+  "cancel": "취소",
+  "tabs": {
+    "home": "홈",
+    "search": "검색",
+    "shok": "쇽",
+    "profile": "프로필",
+    "records": "나의 기록"
+  },
+  "comingSoon": "준비 중이에요"
 }

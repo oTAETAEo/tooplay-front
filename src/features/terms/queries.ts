@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { getTerms } from './api';
-import type { TermType } from './types';
+import { agreeTerms, getTerms } from './api';
+import type { AgreeTermsRequest, TermType } from './types';
 
 /**
  * 약관 쿼리 키. 언어마다 따로 둔다(Accept-Language).
@@ -29,4 +29,9 @@ export function useTerm(type: TermType) {
     staleTime: TERMS_STALE_TIME,
     select: (data) => data.terms.find((term) => term.type === type) ?? null,
   });
+}
+
+/** 약관 동의 저장 */
+export function useAgreeTerms() {
+  return useMutation({ mutationFn: (request: AgreeTermsRequest) => agreeTerms(request) });
 }

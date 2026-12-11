@@ -7,6 +7,7 @@ import { logout, reissueTokens } from './api';
 import { useSessionStore } from './session-store';
 import {
   REFRESH_TOKEN_KEY,
+  applyLoginResponse,
   clearSession,
   refreshAccessToken,
   restoreSession,
@@ -39,7 +40,7 @@ const mockedLogout = jest.mocked(logout);
 beforeEach(() => {
   keychain.clear();
   jest.clearAllMocks();
-  useSessionStore.setState({ status: 'restoring', accessToken: null });
+  useSessionStore.setState({ status: 'restoring', accessToken: null, signup: null });
   queryClient.clear();
 });
 
@@ -176,5 +177,64 @@ describe('로그아웃', () => {
     expect(mockedLogout).toHaveBeenCalledWith('r');
     expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
     expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+});
+
+describe('applyLoginResponse (소셜 로그인 응답)', () => {
+  const newMember = {
+    isNewUser: true,
+    accessToken: null,
+    signupTempToken: 'temp-1',
+    userId: 7,
+    email: 'a@b.c',
+    profileImage: null,
+  };
+
+  test('신규 회원이면 가입 정보만 기억하고 로그인 상태가 되지 않는다(약관, 프로필 등록으로 간다)', async () => {
+    useSessionStore.setState({ status: 'signedOut' });
+
+    await expect(applyLoginResponse(newMember)).resolves.toBe('signup');
+
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedOut',
+      accessToken: null,
+      signup: { userId: 7, signupTempToken: 'temp-1', email: 'a@b.c' },
+    });
+    expect(keychain.size).toBe(0);
+  });
+
+  test('기존 회원이면 토큰을 저장하고 로그인 상태가 된다', async () => {
+    const result = await applyLoginResponse({
+      isNewUser: false,
+      accessToken: 'access-1',
+      refreshToken: 'refresh-1',
+      signupTempToken: null,
+      userId: 7,
+      email: null,
+      profileImage: null,
+    });
+
+    expect(result).toBe('signedIn');
+    expect(keychain.get(REFRESH_TOKEN_KEY)).toBe('refresh-1');
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'access-1',
+    });
+  });
+
+  test('가입을 마쳐 로그인 상태가 되면 기억해 둔 가입 정보를 지운다', async () => {
+    await applyLoginResponse(newMember);
+
+    await saveSession({ accessToken: 'access-1' });
+
+    expect(useSessionStore.getState().signup).toBeNull();
+  });
+
+  test('로그아웃하면 가입 정보도 지운다', async () => {
+    await applyLoginResponse(newMember);
+
+    await clearSession();
+
+    expect(useSessionStore.getState().signup).toBeNull();
   });
 });

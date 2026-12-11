@@ -1,11 +1,16 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { ApiError } from '@/shared/api/client';
+import { getErrorMessage } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
-import { BrandLogo, getBrandLogoTop } from '@/shared/ui';
+import { BrandLogo, getBrandLogoTop, useToast } from '@/shared/ui';
 
 import { SocialLoginButton } from './components/social-login-button';
+import { useSocialLogin } from './queries';
+import type { SocialProvider } from './types';
 
 /**
  * 로그인 화면. 값은 Figma 시안(360×800 프레임, docs/design/login-mockup.png) 기준.
@@ -36,12 +41,22 @@ export function LoginScreen() {
   const logoTop = getBrandLogoTop(height);
 
   const router = useRouter();
+  const toast = useToast();
+  const { t } = useTranslation();
+  const login = useSocialLogin();
 
-  // TODO: 실제 소셜 로그인 연동 (Google, Apple). 응답의 isNewUser가 true면 약관 화면으로 간다.
-  // 지금은 로그인이 끝난 신규 회원이라고 가정하고 바로 약관 화면으로 보낸다.
-  const goToTerms = () => router.push('/terms');
-  const handleGoogleLogin = goToTerms;
-  const handleAppleLogin = goToTerms;
+  // 신규 회원은 약관 화면으로 간다. 기존 회원은 로그인 상태가 되어 _layout이 홈으로 바꾼다
+  const handleLogin = (provider: SocialProvider) => {
+    if (login.isPending) return;
+    login.mutate(provider, {
+      onSuccess: (result) => {
+        if (result === 'signup') router.push('/terms');
+      },
+      // 서버 에러는 코드 문구로, 기기 로그인 창의 실패는 소셜 로그인 실패로 알린다
+      onError: (error) =>
+        toast.show(error instanceof ApiError ? getErrorMessage(error) : t('errors.A010')),
+    });
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.brandBackground }]}>
@@ -70,8 +85,19 @@ export function LoginScreen() {
       />
       <BrandLogo />
       <View style={styles.buttons}>
-        <SocialLoginButton provider="google" onPress={handleGoogleLogin} />
-        <SocialLoginButton provider="apple" onPress={handleAppleLogin} />
+        <SocialLoginButton
+          provider="google"
+          onPress={() => handleLogin('GOOGLE')}
+          disabled={login.isPending}
+        />
+        {/* Apple 로그인은 iOS에서만 기기 창으로 할 수 있다(Android는 웹 방식이 필요하다) */}
+        {Platform.OS === 'ios' && (
+          <SocialLoginButton
+            provider="apple"
+            onPress={() => handleLogin('APPLE')}
+            disabled={login.isPending}
+          />
+        )}
       </View>
     </View>
   );

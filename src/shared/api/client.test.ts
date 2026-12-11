@@ -81,6 +81,22 @@ describe('응답 껍데기', () => {
     await expect(api.get('/posts')).rejects.toMatchObject({ status: 502, code: 'UNKNOWN' });
   });
 
+  test('성공 응답의 본문이 비어 있으면 undefined를 돌려준다', async () => {
+    // 좋아요 API처럼 껍데기 없이 빈 본문으로 성공하는 API가 있다.
+    const { api } = setup([{ status: 200 }]);
+
+    await expect(api.post('/api/v1/post/1/like')).resolves.toBeUndefined();
+  });
+
+  test('실패 응답의 본문이 비어 있으면 UNKNOWN 코드로 던진다', async () => {
+    const { api } = setup([{ status: 500 }]);
+
+    await expect(api.post('/api/v1/post/1/like')).rejects.toMatchObject({
+      status: 500,
+      code: 'UNKNOWN',
+    });
+  });
+
   test('네트워크 연결이 안 되면 NETWORK_ERROR 코드로 던진다', async () => {
     const api = createApiClient({
       baseUrl: 'https://api.example.test',

@@ -45,6 +45,8 @@ export const palette = {
   brandCream: '#FFF8F4',
   /** 약관 동의 화면 아이콘 원 배경(main4보다 옅다) */
   mainFaint: '#FEECE9',
+  /** 공개 범위 시트에서 고른 카드 배경(mainFaint보다 더 옅다) */
+  mainTint: '#FFFAFA',
 } as const;
 
 /**
@@ -77,6 +79,8 @@ const lightColors = {
   primarySubtle: palette.main4,
   /** 대표 색의 아주 옅은 배경(아이콘 원) */
   primaryFaint: palette.mainFaint,
+  /** 고른 선택지 카드 배경 */
+  primaryTint: palette.mainTint,
   /** 대표 색 위 글자 */
   onPrimary: palette.pureWhite,
   /** 보조 강조(주황) */
@@ -136,6 +140,8 @@ export const radius = {
   md: 12,
   /** 로그인 버튼 시안 값 */
   button: 15,
+  /** 프로필 등록 화면의 설정 카드, 공개 범위 시트의 선택지 카드(시안 값) */
+  card: 16,
   lg: 20,
   full: 999,
 } as const;

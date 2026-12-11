@@ -6,10 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { fontFamily, useTheme } from '@/shared/theme';
-import { AppText, PrimaryButton } from '@/shared/ui';
+import { getErrorMessage } from '@/shared/i18n';
+import { AppText, PrimaryButton, useToast } from '@/shared/ui';
 
 import { TermRow } from './components/term-row';
+import { useAgreeTerms } from './queries';
 import { TERM_ITEMS } from './term-items';
+import type { TermsSignup } from './types';
 
 /**
  * 약관 동의 화면(신규 회원이 소셜 로그인을 마친 뒤). 값은 Figma 시안(360×800, docs/design/terms-mockup.png) 기준.
@@ -41,14 +44,38 @@ const CARD_TO_BUTTON = 19;
 /** "서비스 동의 항목" 제목과 카드 사이 */
 const SECTION_TO_CARD = 12;
 
-export function TermsScreen() {
+type TermsScreenProps = {
+  /** 소셜 로그인한 신규 회원의 가입 정보. 없으면 동의를 보낼 수 없다 */
+  signup: TermsSignup | null;
+};
+
+export function TermsScreen({ signup }: TermsScreenProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { height } = useWindowDimensions();
   const { colors, layout, radius } = useTheme();
 
-  // TODO: 약관 동의 API(POST /api/v1/terms/agreements) 연결. 로그인 응답의 userId, signupTempToken이 필요하다.
-  const handleAgreeAndStart = () => {};
+  const toast = useToast();
+  const agree = useAgreeTerms();
+
+  // 화면의 약관(모두 필수)에 한 번에 동의한다. 저장된 뒤에 프로필 등록으로 간다
+  const handleAgreeAndStart = () => {
+    if (!signup) {
+      toast.show(t('terms.noSignupSession'));
+      return;
+    }
+    agree.mutate(
+      {
+        userId: signup.userId,
+        signupTempToken: signup.signupTempToken,
+        agreements: TERM_ITEMS.map(({ type }) => ({ type, agreed: true })),
+      },
+      {
+        onSuccess: () => router.push('/profile-setup'),
+        onError: (error) => toast.show(getErrorMessage(error)),
+      },
+    );
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
@@ -102,7 +129,11 @@ export function TermsScreen() {
           ))}
         </View>
         <View style={styles.button}>
-          <PrimaryButton label={t('terms.agreeAndStart')} onPress={handleAgreeAndStart} />
+          <PrimaryButton
+            label={t('terms.agreeAndStart')}
+            onPress={handleAgreeAndStart}
+            disabled={agree.isPending}
+          />
         </View>
       </View>
     </View>

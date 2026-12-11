@@ -10,19 +10,23 @@ export const PRIMARY_BUTTON_HEIGHT = 52;
 type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
+  /** 요청을 보내는 중처럼 누를 수 없을 때. 흐리게 보이고 눌리지 않는다 */
+  disabled?: boolean;
 };
 
-export function PrimaryButton({ label, onPress }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButtonProps) {
   const { colors, radius } = useTheme();
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: colors.accent, borderRadius: radius.full },
-        pressed && styles.pressed,
+        (pressed || disabled) && styles.pressed,
       ]}
     >
       <AppText variant="m" style={[styles.label, { color: colors.onPrimary }]}>
