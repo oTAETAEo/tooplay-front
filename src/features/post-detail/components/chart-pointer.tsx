@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 /** 움직이지 않고 이만큼 누르고 있으면 그 자리 값을 보여 준다(ms) */
@@ -7,8 +7,6 @@ const HOLD_MS = 150;
 const DRAG_START = 6;
 /** 표시 점 지름(pt) */
 const DOT_SIZE = 8;
-/** 점과 말풍선 사이(pt) */
-const LABEL_GAP = 8;
 
 /** 손가락 가로 위치(x)에서 가장 가까운 점 번호. 점은 폭 안에 같은 간격으로 양 끝까지 놓인다 */
 export function pointerIndexAt(x: number, count: number, width: number): number {
@@ -29,14 +27,15 @@ type ChartPointerProps = {
   color: string;
   /** index번째 점의 세로 위치(이 층 위에서부터 pt) */
   yAt: (index: number) => number;
-  labelWidth: number;
-  labelHeight: number;
-  renderLabel: (index: number) => ReactNode;
+  /** 지금 가리키는 점. null이면 아무것도 그리지 않는다 */
+  index: number | null;
+  /** 손가락이 가리키는 점이 바뀔 때(손을 떼면 null) 부른다 */
+  onIndexChange: (index: number | null) => void;
 };
 
 /**
- * 그래프 위에 겹쳐 손가락 자리의 값을 보여 주는 층. 옆으로 끌거나 잠깐 누르고 있으면 세로선, 점, 말풍선이 나온다.
- * 손가락이 움직일 때 이 층만 다시 그리고 그래프는 그대로 두어서 끌어도 늦지 않는다.
+ * 그래프 위에 겹쳐 손가락 자리를 가리키는 층. 옆으로 끌거나 잠깐 누르고 있으면 세로선과 점이 나온다.
+ * 손가락이 움직일 때 이 층과 값 글자만 다시 그리고 그래프는 그대로 두어서 끌어도 늦지 않는다.
  * 위아래로 끌면 값을 보여 주지 않고 화면 스크롤에 넘긴다.
  */
 export function ChartPointer({
@@ -46,12 +45,11 @@ export function ChartPointer({
   plotTop = 0,
   color,
   yAt,
-  labelWidth,
-  labelHeight,
-  renderLabel,
+  index,
+  onIndexChange,
 }: ChartPointerProps) {
-  const [index, setIndex] = useState<number | null>(null);
   const active = useRef(false);
+  const lastIndex = useRef<number | null>(null);
   const start = useRef({ pageX: 0, pageY: 0, locationX: 0 });
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -61,34 +59,39 @@ export function ChartPointer({
   };
   useEffect(() => clearHold, []);
 
-  const show = (x: number) => {
+  const point = (x: number) => {
     active.current = true;
-    setIndex(pointerIndexAt(x, count, width));
+    const next = pointerIndexAt(x, count, width);
+    if (next === lastIndex.current) return;
+    lastIndex.current = next;
+    onIndexChange(next);
   };
   const hide = () => {
     clearHold();
     active.current = false;
-    setIndex(null);
+    if (lastIndex.current === null) return;
+    lastIndex.current = null;
+    onIndexChange(null);
   };
 
   const handleGrant = (event: GestureResponderEvent) => {
     const { pageX, pageY, locationX } = event.nativeEvent;
     start.current = { pageX, pageY, locationX };
     clearHold();
-    holdTimer.current = setTimeout(() => show(start.current.locationX), HOLD_MS);
+    holdTimer.current = setTimeout(() => point(start.current.locationX), HOLD_MS);
   };
 
   const handleMove = (event: GestureResponderEvent) => {
     const { pageX, pageY, locationX } = event.nativeEvent;
     if (active.current) {
-      setIndex(pointerIndexAt(locationX, count, width));
+      point(locationX);
       return;
     }
     const dx = Math.abs(pageX - start.current.pageX);
     const dy = Math.abs(pageY - start.current.pageY);
     if (dx >= DRAG_START && dx > dy) {
       clearHold();
-      show(locationX);
+      point(locationX);
     } else if (dy >= DRAG_START) {
       // 위아래로 끄는 중이다. 화면이 스크롤되니 기다리던 값 보기를 그만둔다
       clearHold();
@@ -96,11 +99,6 @@ export function ChartPointer({
   };
 
   const x = index === null ? 0 : (width / Math.max(count - 1, 1)) * index;
-  const y = index === null ? 0 : yAt(index);
-  const labelLeft = Math.min(Math.max(x - labelWidth / 2, 0), width - labelWidth);
-  // 말풍선은 점 위에 두고, 위에 자리가 없으면 점 아래에 둔다
-  const above = y - DOT_SIZE / 2 - LABEL_GAP - labelHeight;
-  const labelTop = above >= 0 ? above : y + DOT_SIZE / 2 + LABEL_GAP;
 
   return (
     <View
@@ -125,14 +123,12 @@ export function ChartPointer({
             ]}
           />
           <View
+            testID="chart-pointer-dot"
             style={[
               styles.dot,
-              { left: x - DOT_SIZE / 2, top: y - DOT_SIZE / 2, backgroundColor: color },
+              { left: x - DOT_SIZE / 2, top: yAt(index) - DOT_SIZE / 2, backgroundColor: color },
             ]}
           />
-          <View style={[styles.label, { left: labelLeft, top: labelTop, width: labelWidth }]}>
-            {renderLabel(index)}
-          </View>
         </View>
       )}
     </View>
@@ -143,5 +139,4 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute' },
   strip: { position: 'absolute', width: 1 },
   dot: { position: 'absolute', width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2 },
-  label: { position: 'absolute' },
 });

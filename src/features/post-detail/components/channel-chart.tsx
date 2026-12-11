@@ -1,11 +1,12 @@
-import { memo, useMemo } from 'react';
+import * as Haptics from 'expo-haptics';
+import { memo, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
 import { AppText, Icon } from '@/shared/ui';
-import { radius, useTheme } from '@/shared/theme';
+import { useTheme } from '@/shared/theme';
 
 import { toChartSeries, xAxisTicks } from '../chart-data';
 import { formatAxisPosition, formatPace } from '../format';
@@ -17,6 +18,8 @@ type ChannelChartProps = {
   channel: GraphChannel | ElevationChannel;
   /** 그래프 상자 전체 너비 */
   width: number;
+  /** 그래프를 끌어 값을 보기 시작하고(true) 끝낼 때(false) 부른다. 화면은 그동안 스크롤을 멈춘다 */
+  onScrubbingChange?: (scrubbing: boolean) => void;
 };
 
 /** 그래프 위아래 여백(pt). 상자 테두리 없이 화면 여백 안에 바로 그린다 */
@@ -31,8 +34,6 @@ const X_AXIS_LABEL_WIDTH = 40;
 const Y_SECTION_COUNT = 4;
 /** 평균 점선의 한 칸과 빈칸 길이(pt). 시안(post-detail-mockup.png)의 촘촘한 점선 */
 const REFERENCE_DASH = 2;
-const POINTER_LABEL_WIDTH = 120;
-const POINTER_LABEL_HEIGHT = 28;
 
 const ICON_NAMES = {
   power: 'bolt',
@@ -91,6 +92,7 @@ export const ChannelChart = memo(function ChannelChart({
   channelKey,
   channel,
   width,
+  onScrubbingChange,
 }: ChannelChartProps) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
@@ -145,6 +147,56 @@ export const ChannelChart = memo(function ChannelChart({
     };
   }, [series, channel.xAxisUnit, isPace, plotWidth, typography, colors]);
 
+  // 손가락이 움직이면 값 글자와 가리키는 층만 바뀐다. 그래프는 무거우니 같은 요소를 그대로 둬 다시 그리지 않는다
+  const lineChart = useMemo(
+    () =>
+      chart ? (
+        <LineChart
+          areaChart
+          adjustToWidth
+          disableScroll
+          data={chart.data}
+          width={plotWidth}
+          height={CHART_HEIGHT}
+          initialSpacing={0}
+          endSpacing={0}
+          color={color}
+          thickness={2}
+          startFillColor={color}
+          endFillColor={color}
+          startOpacity={0.4}
+          endOpacity={0.02}
+          hideDataPoints
+          yAxisOffset={chart.lo}
+          maxValue={chart.maxValue}
+          noOfSections={chart.sections}
+          yAxisLabelTexts={chart.yLabels}
+          yAxisLabelWidth={Y_AXIS_LABEL_WIDTH}
+          yAxisThickness={0}
+          xAxisThickness={1}
+          xAxisColor={colors.border}
+          yAxisTextStyle={[typography.xs, { color: colors.textSecondary }]}
+          xAxisLabelTextStyle={[
+            typography.xs,
+            { color: colors.textSecondary, width: X_AXIS_LABEL_WIDTH },
+          ]}
+          rulesColor={colors.border}
+          rulesType="solid"
+          showReferenceLine1={referenceAt !== null}
+          referenceLine1Position={referenceAt ?? 0}
+          // 시안의 촘촘한 점선. 가는 검정 점선이라 화면에서는 진회색으로 보인다
+          referenceLine1Config={{
+            type: 'dashed',
+            color: colors.text,
+            dashWidth: REFERENCE_DASH,
+            dashGap: REFERENCE_DASH,
+            thickness: 1,
+          }}
+        />
+      ) : null,
+    [chart, plotWidth, color, colors, typography, referenceAt],
+  );
+
   const summary = isElevation
     ? [
         { label: t('postDetail.totalGain'), value: (channel as ElevationChannel).total_gain },
@@ -160,23 +212,34 @@ export const ChannelChart = memo(function ChannelChart({
           { label: t('postDetail.avg', { name }), value: avg },
         ];
 
-  const renderPointerLabel = (index: number) => {
+  // 손가락이 가리키는 점. 그래프 머리의 범례 자리에 그 값을 보여 준다
+  const [pointerIndex, setPointerIndex] = useState<number | null>(null);
+  const shownIndex = useRef<number | null>(null);
+  const tickIndices = useMemo(
+    () => (chart?.data ?? []).flatMap((item, i) => (item.label === '' ? [] : [i])),
+    [chart],
+  );
+  const handlePointer = (next: number | null) => {
+    const prev = shownIndex.current;
+    shownIndex.current = next;
+    if (prev === null && next !== null) {
+      // 값 보기를 시작했다는 가벼운 진동
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } else if (prev !== null && next !== null) {
+      // 가로축 눈금(그래프 아래 숫자)을 지날 때마다 자 눈금처럼 짧게 진동한다
+      const [from, to] = prev < next ? [prev, next] : [next, prev];
+      const crossed = tickIndices.some((i) => i > from && i <= to && i !== prev);
+      if (crossed) void Haptics.selectionAsync();
+    }
+    if ((prev === null) !== (next === null)) onScrubbingChange?.(next !== null);
+    setPointerIndex(next);
+  };
+  const pointerText = (index: number) => {
     const point = series.points[index];
-    if (!point) return <View />;
+    if (!point) return '';
     const value = formatValue(series.toDisplay(point.value));
     const position = formatAxis(point.t);
-    return (
-      <View
-        style={[
-          styles.pointerLabel,
-          { backgroundColor: colors.surfaceInverse, width: POINTER_LABEL_WIDTH },
-        ]}
-      >
-        <AppText variant="xs" style={{ color: colors.textInverse }} numberOfLines={1}>
-          {position ? `${value} ${channel.unit} · ${position}` : `${value} ${channel.unit}`}
-        </AppText>
-      </View>
-    );
+    return position ? `${value} ${channel.unit} · ${position}` : `${value} ${channel.unit}`;
   };
 
   return (
@@ -186,67 +249,30 @@ export const ChannelChart = memo(function ChannelChart({
           <Icon name={ICON_NAMES[channelKey]} size={18} color={color} />
           <AppText variant="m">{name}</AppText>
         </View>
-        <View style={styles.legend}>
-          <View style={[styles.legendSquare, { backgroundColor: color }]} />
-          <AppText variant="xs" tone="secondary">
-            {`${name} (${channel.unit})`}
+        {pointerIndex !== null ? (
+          <AppText testID="chart-value" variant="s" numberOfLines={1} style={styles.value}>
+            {pointerText(pointerIndex)}
           </AppText>
-          {isElevation ? null : (
-            <>
-              <View style={[styles.legendDash, { borderColor: colors.textSecondary }]} />
-              <AppText variant="xs" tone="secondary">
-                {t('postDetail.legendAvg')}
-              </AppText>
-            </>
-          )}
-        </View>
+        ) : (
+          <View style={styles.legend}>
+            <View style={[styles.legendSquare, { backgroundColor: color }]} />
+            <AppText variant="xs" tone="secondary">
+              {`${name} (${channel.unit})`}
+            </AppText>
+            {isElevation ? null : (
+              <>
+                <View style={[styles.legendDash, { borderColor: colors.textSecondary }]} />
+                <AppText variant="xs" tone="secondary">
+                  {t('postDetail.legendAvg')}
+                </AppText>
+              </>
+            )}
+          </View>
+        )}
       </View>
 
       <View style={[styles.plot, { width }]}>
-        {chart ? (
-          <LineChart
-            areaChart
-            adjustToWidth
-            disableScroll
-            data={chart.data}
-            width={plotWidth}
-            height={CHART_HEIGHT}
-            initialSpacing={0}
-            endSpacing={0}
-            color={color}
-            thickness={2}
-            startFillColor={color}
-            endFillColor={color}
-            startOpacity={0.4}
-            endOpacity={0.02}
-            hideDataPoints
-            yAxisOffset={chart.lo}
-            maxValue={chart.maxValue}
-            noOfSections={chart.sections}
-            yAxisLabelTexts={chart.yLabels}
-            yAxisLabelWidth={Y_AXIS_LABEL_WIDTH}
-            yAxisThickness={0}
-            xAxisThickness={1}
-            xAxisColor={colors.border}
-            yAxisTextStyle={[typography.xs, { color: colors.textSecondary }]}
-            xAxisLabelTextStyle={[
-              typography.xs,
-              { color: colors.textSecondary, width: X_AXIS_LABEL_WIDTH },
-            ]}
-            rulesColor={colors.border}
-            rulesType="solid"
-            showReferenceLine1={referenceAt !== null}
-            referenceLine1Position={referenceAt ?? 0}
-            // 시안의 촘촘한 점선. 가는 검정 점선이라 화면에서는 진회색으로 보인다
-            referenceLine1Config={{
-              type: 'dashed',
-              color: colors.text,
-              dashWidth: REFERENCE_DASH,
-              dashGap: REFERENCE_DASH,
-              thickness: 1,
-            }}
-          />
-        ) : null}
+        {lineChart}
         {chart && (
           <View style={[styles.pointerArea, { left: Y_AXIS_LABEL_WIDTH }]}>
             <ChartPointer
@@ -260,9 +286,8 @@ export const ChannelChart = memo(function ChannelChart({
                 CHART_HEIGHT -
                 ((chart.data[i].value - chart.lo) / chart.maxValue) * CHART_HEIGHT
               }
-              labelWidth={POINTER_LABEL_WIDTH}
-              labelHeight={POINTER_LABEL_HEIGHT}
-              renderLabel={renderPointerLabel}
+              index={pointerIndex}
+              onIndexChange={handlePointer}
             />
           </View>
         )}
@@ -304,10 +329,5 @@ const styles = StyleSheet.create({
   pointerArea: { position: 'absolute', top: PLOT_PADDING_V },
   summary: { flexDirection: 'row', gap: 8, marginTop: 12 },
   cell: { flex: 1, gap: 4 },
-  pointerLabel: {
-    height: POINTER_LABEL_HEIGHT,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  value: { flexShrink: 1, marginLeft: 8 },
 });

@@ -36,6 +36,11 @@ jest.mock('expo-router', () => ({
   }),
 }));
 // 지도 토큰은 기본으로 없다. 지도가 필요한 테스트만 값을 준다
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  selectionAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
 jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn(() => null) }));
 
 const mockGetPostDetail = jest.mocked(getPostDetail);
@@ -315,6 +320,25 @@ describe('PostDetailScreen', () => {
     await fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}, {}] } });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
     await fireEvent(area, 'touchEnd', { nativeEvent: { touches: [] } });
+    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
+  });
+
+  test('그래프를 끌어 값을 보는 동안은 화면이 위아래로 스크롤되지 않는다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+    await waitFor(() => expect(screen.getAllByTestId('chart-pointer')).toHaveLength(5));
+    const area = screen.getAllByTestId('chart-pointer')[0];
+
+    await fireEvent(area, 'responderGrant', {
+      nativeEvent: { locationX: 0, locationY: 50, pageX: 0, pageY: 50 },
+    });
+    await fireEvent(area, 'responderMove', {
+      nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
+    });
+    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
+    await fireEvent(area, 'responderRelease', {
+      nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
+    });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
   });
 
