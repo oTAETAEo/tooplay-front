@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { setupI18n } from '@/shared/i18n';
 
@@ -48,6 +49,58 @@ describe('ChannelChart', () => {
     expect(props.areaChart).toBe(true);
     expect(props.disableScroll).toBe(true);
     expect(props.data.map((p: { value: number }) => p.value)).toEqual([90, 120, 300, 596, 110]);
+  });
+
+  test('평균 기준선은 점선이다(시안)', async () => {
+    const { power } = makePostDetail();
+    await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
+
+    expect(chartProps().referenceLine1Config.type).toBe('dashed');
+  });
+
+  test('가로축 글자는 둥근 정수 눈금이다', async () => {
+    const graph = Array.from({ length: 158 }, (_, i) => ({
+      t: Math.round((i * 130500) / 157),
+      v: 100 + (i % 7),
+    }));
+    await render(
+      <ChannelChart
+        channelKey="speed"
+        channel={{ unit: 'km/h', xAxisUnit: 'm', avg: 22, max: 40, graph }}
+        width={328}
+      />,
+    );
+
+    const labels = chartProps()
+      .data.map((p: { label: string }) => p.label)
+      .filter(Boolean);
+    expect(labels).toEqual(['0', '20', '40', '60', '80', '100', '120']);
+  });
+
+  test('가로축 글자는 가운데가 점 위에 오고, 그래프 양 끝에서는 잘리지 않게 끝에 맞춘다', async () => {
+    // 그래프 폭 = 328 - 2 × (12 + 1) - 36 = 266, 점 5개 → 점 간격 66.5
+    const graph = [0, 1000, 2000, 3000, 4000].map((t) => ({ t, v: 10 }));
+    await render(
+      <ChannelChart
+        channelKey="speed"
+        channel={{ unit: 'km/h', xAxisUnit: 'm', avg: 10, max: 10, graph }}
+        width={328}
+      />,
+    );
+    const spacing = 266 / 4;
+    // 라이브러리는 글자 상자 왼쪽을 (점 - 간격/2)에 둔다
+    const boxLeft = (i: number) => i * spacing - spacing / 2;
+    const style = (i: number) => StyleSheet.flatten(chartProps().data[i].labelTextStyle);
+
+    expect(style(0)).toMatchObject({ textAlign: 'left', marginLeft: 0 - boxLeft(0) });
+    expect(style(2)).toMatchObject({
+      textAlign: 'center',
+      marginLeft: 2 * spacing - 20 - boxLeft(2),
+    });
+    expect(style(4)).toMatchObject({
+      textAlign: 'right',
+      marginLeft: 4 * spacing - 40 - boxLeft(4),
+    });
   });
 
   test('말풍선은 값 단위와 가로축 위치를 보여 준다', async () => {

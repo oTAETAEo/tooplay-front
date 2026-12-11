@@ -1,12 +1,14 @@
 import Mapbox, { Camera, LineLayer, MapView, MarkerView, ShapeSource } from '@rnmapbox/maps';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MapboxConfig } from '@/shared/lib/mapbox';
 import { decodePolyline, type LatLng } from '@/shared/lib/polyline';
 import { radius, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
+import { routeMarkers } from '../route-markers';
 import type { PostDetail } from '../types';
 
 /** 경로와 지도 가장자리 사이 여백(pt). 피드의 정적 지도와 같다 */
@@ -15,6 +17,11 @@ const MAP_PADDING = 48;
 const DOT_SIZE = 12;
 /** 경로선 굵기(pt) */
 const LINE_WIDTH = 4;
+/** 원 가장자리와 꼬리표 사이(pt). 피드처럼 원 중심에서 꼬리표까지 DOT_SIZE */
+const LABEL_GAP = DOT_SIZE / 2;
+/** 출발·도착이 겹칠 때 꼬리표를 위아래로 옮기는 거리(pt). 꼬리표 높이(글자 12 + 위아래 여백 4)의 반쯤 */
+const LABEL_SHIFT = 11;
+const SHIFT_Y = { none: 0, up: -LABEL_SHIFT, down: LABEL_SHIFT } as const;
 
 // 토큰은 앱이 도는 동안 한 번만 넣으면 된다
 let tokenSet = false;
@@ -38,6 +45,7 @@ type RouteMapProps = {
 export function RouteMap({ map, size, config }: RouteMapProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   ensureAccessToken(config.token);
 
   const points = decodePolyline(map.encoded_polyline ?? '');
@@ -46,12 +54,7 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
   const lats = fitPoints.map((p) => p.lat);
   const lngs = fitPoints.map((p) => p.lng);
 
-  const markers = (
-    [
-      ['start', map.start],
-      ['finish', map.end],
-    ] as const
-  ).flatMap(([kind, point]) => (point ? [{ kind, point }] : []));
+  const markers = routeMarkers(map.start, map.end, points);
 
   return (
     <View
@@ -63,6 +66,8 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
         styleURL={`mapbox://styles/${config.style}`}
         rotateEnabled={false}
         pitchEnabled={false}
+        // 축척 막대는 왼쪽 위에 그려져 뒤로 가기 버튼과 겹친다. 로고와 저작권 표시는 끄지 않는다
+        scaleBarEnabled={false}
       >
         {fitPoints.length > 0 && (
           <Camera
@@ -70,7 +75,9 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
               bounds: {
                 ne: [Math.max(...lngs), Math.max(...lats)],
                 sw: [Math.min(...lngs), Math.min(...lats)],
-                paddingTop: MAP_PADDING,
+                // 지도가 상태 표시줄 밑까지 올라가니 위 여백은 그 아래에서부터 둔다.
+                // 여백 48이 뒤로 가기 버튼(위 8 + 지름 40)을 덮어서 경로 끝이 버튼에 가리지 않는다
+                paddingTop: insets.top + MAP_PADDING,
                 paddingRight: MAP_PADDING,
                 paddingBottom: MAP_PADDING,
                 paddingLeft: MAP_PADDING,
@@ -98,41 +105,57 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
             />
           </ShapeSource>
         )}
-        {markers.map(({ kind, point }) => (
-          <MarkerView key={kind} id={kind} coordinate={toPosition(point)} allowOverlap>
-            <View style={styles.marker} pointerEvents="none">
-              <View
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: kind === 'start' ? colors.success : colors.accent,
-                    borderColor: colors.surface,
-                  },
-                ]}
-              />
-              <View
-                style={[
-                  styles.label,
-                  { backgroundColor: colors.surface, shadowColor: colors.shadow },
-                ]}
+        {markers.map(({ kind, point, side, shift }) => {
+          // 원 양옆에 같은 꼬리표를 두고 한쪽만 보이게 한다. 그래야 원이 표시의 가운데, 곧 좌표 위에 온다
+          const label = (visible: boolean) => (
+            <View
+              testID={visible ? `map-${kind}-label` : undefined}
+              accessibilityElementsHidden={!visible}
+              importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+              style={[
+                styles.label,
+                {
+                  opacity: visible ? 1 : 0,
+                  transform: [{ translateY: SHIFT_Y[shift] }],
+                  backgroundColor: colors.surface,
+                  shadowColor: colors.shadow,
+                },
+              ]}
+            >
+              <AppText
+                variant="xs"
+                style={{ color: kind === 'start' ? colors.text : colors.accent }}
               >
-                <AppText
-                  variant="xs"
-                  style={{ color: kind === 'start' ? colors.text : colors.accent }}
-                >
-                  {t(kind === 'start' ? 'postDetail.mapStart' : 'postDetail.mapFinish')}
-                </AppText>
-              </View>
+                {t(kind === 'start' ? 'postDetail.mapStart' : 'postDetail.mapFinish')}
+              </AppText>
             </View>
-          </MarkerView>
-        ))}
+          );
+          return (
+            <MarkerView key={kind} id={kind} coordinate={toPosition(point)} allowOverlap>
+              <View testID={`map-${kind}-marker`} style={styles.marker} pointerEvents="none">
+                {label(side === 'left')}
+                <View
+                  testID={`map-${kind}-dot`}
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor: kind === 'start' ? colors.success : colors.accent,
+                      borderColor: colors.surface,
+                    },
+                  ]}
+                />
+                {label(side === 'right')}
+              </View>
+            </MarkerView>
+          );
+        })}
       </MapView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  marker: { alignItems: 'center', gap: 2 },
+  marker: { flexDirection: 'row', alignItems: 'center', gap: LABEL_GAP },
   dot: {
     width: DOT_SIZE,
     height: DOT_SIZE,

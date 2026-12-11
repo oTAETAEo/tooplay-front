@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
+import { colors } from '@/shared/theme';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
@@ -137,6 +138,19 @@ describe('PostDetailScreen', () => {
 
     expect(await screen.findByText('Great Ride!')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeOnTheScreen();
+  });
+
+  test('뒤로 가기 원은 흰 화면 위에서도 보이게 테두리와 그림자가 있다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+
+    await screen.findByText('Great Ride!');
+    expect(screen.getByTestId('back-button-bg')).toHaveStyle({
+      backgroundColor: colors.light.surface,
+      borderWidth: 1,
+      borderColor: colors.light.border,
+      shadowColor: colors.light.shadow,
+    });
   });
 
   test('볼 수 없는 글(POST_001)이면 안내와 뒤로 가기만 있고 다시 시도는 없다', async () => {
