@@ -168,13 +168,14 @@ const tracking = (fontSize: number) => Math.round(fontSize * -0.02 * 100) / 100;
  * 줄 높이는 Figma 스타일의 "Auto"(폰트 기본 줄 높이)를 따르므로 지정하지 않는다.
  * Type guide 표에는 줄 높이가 모두 20px로 적혀 있지만, 그 값이면 XL·L이 잘리고 겹친다(시뮬레이터 확인). 디자이너 확인 필요.
  * Pretendard는 굵기마다 파일이 따로라서 fontWeight 대신 굵기별 fontFamily를 쓴다.
+ * S, XS는 글자가 작다는 의견에 따라 시안(14, 12)보다 1pt씩 키웠다.
  */
 export const typography = {
   xl: { fontFamily: fontFamily.bold, fontSize: 24, letterSpacing: tracking(24) },
   l: { fontFamily: fontFamily.semiBold, fontSize: 20, letterSpacing: tracking(20) },
   m: { fontFamily: fontFamily.medium, fontSize: 16, letterSpacing: tracking(16) },
-  s: { fontFamily: fontFamily.medium, fontSize: 14, letterSpacing: tracking(14) },
-  xs: { fontFamily: fontFamily.medium, fontSize: 12, letterSpacing: tracking(12) },
+  s: { fontFamily: fontFamily.medium, fontSize: 15, letterSpacing: tracking(15) },
+  xs: { fontFamily: fontFamily.medium, fontSize: 13, letterSpacing: tracking(13) },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;
