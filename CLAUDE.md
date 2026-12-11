@@ -79,6 +79,14 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 화면을 바꿨다면 iOS 시뮬레이터에서 스크린샷을 찍어 `docs/design/`의 시안과 비교한다.
 - 스플래시는 1.5초 정도만 보인다. 캡처하려면 `HOLD_MS`를 잠시 늘렸다가 반드시 원래대로 되돌린다.
 
+## 브랜치와 머지
+
+- `main`에 직접 커밋하지 않는다. 작업은 `main`에서 브랜치를 따서 시작한다. 이름은 `feat/<무엇>`, `fix/<무엇>`, `docs/<무엇>`, `chore/<무엇>`(kebab-case)이다.
+- 브랜치 하나에는 기능이나 수정 하나만 담고, 며칠 안에 머지한다.
+- 머지 전에 `git rebase main`으로 최신 `main` 위에 올리고, 위의 확인 절차(typecheck, lint, format:check, test)를 다시 통과시킨다.
+- 머지는 `git switch main && git merge --ff-only <브랜치>`로 해서 기록을 한 줄로 둔다. 머지한 브랜치는 `git branch -d`로 지운다.
+- 여러 작업을 동시에 하면 브랜치마다 `git worktree`로 폴더를 따로 둔다. 같은 파일(`app/_layout.tsx`, `shared/ui/index.ts` 등)을 크게 고치는 작업은 하나를 먼저 머지한 뒤 시작한다.
+
 ## 구조를 바꿀 때
 
 폴더 구조, 의존 규칙, 상태 관리 도구처럼 되돌리기 어려운 결정을 바꾸거나 새로 정하면, `docs/adr/`에 다음 번호로 ADR을 추가한다.
