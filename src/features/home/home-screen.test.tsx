@@ -6,6 +6,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
@@ -24,6 +25,7 @@ jest.mock('./api', () => ({
   unlikePost: jest.fn(),
 }));
 const mockGetHomeFeed = jest.mocked(getHomeFeed);
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/shared/api/me', () => ({
   ...jest.requireActual('@/shared/api/me'),
   getMyProfile: jest.fn(),
@@ -146,6 +148,22 @@ describe('HomeScreen', () => {
 
     await waitFor(() => expect(mockGetHomeFeed).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getAllByTestId('post-item')).toHaveLength(2));
+  });
+
+  test('글을 빠르게 여러 번 눌러도 상세 화면은 한 번만 연다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost({ id: 7 })]));
+    await render(<HomeScreen />);
+    const title = await screen.findByText('Great Ride! 나의 주행은 오늘도 진화를 거듭한다');
+
+    await fireEvent.press(title);
+    await fireEvent.press(title);
+    await fireEvent.press(title);
+
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]',
+      params: { postId: '7' },
+    });
   });
 
   test('좋아요가 실패하면 토스트로 알린다', async () => {

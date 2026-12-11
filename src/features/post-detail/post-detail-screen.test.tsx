@@ -22,7 +22,19 @@ jest.mock('./api', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
 }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+// 화면 들어오기 끝(transitionEnd)은 기본으로 바로 알린다. 미루기를 보는 테스트만 붙잡아 둔다
+let mockHoldTransition = false;
+let mockEndTransition: (() => void) | null = null;
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  useNavigation: () => ({
+    addListener: (_type: string, callback: () => void) => {
+      if (mockHoldTransition) mockEndTransition = callback;
+      else callback();
+      return () => {};
+    },
+  }),
+}));
 // 지도 토큰은 기본으로 없다. 지도가 필요한 테스트만 값을 준다
 jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn(() => null) }));
 
@@ -46,6 +58,8 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
+  mockHoldTransition = false;
+  mockEndTransition = null;
   mockGetPostDetail.mockReset();
   mockRecordPostView.mockResolvedValue(undefined as never);
 });
@@ -92,13 +106,25 @@ describe('PostDetailScreen', () => {
     expect(screen.getByText('Wahoo ELEMNT BOLT')).toBeOnTheScreen();
     expect(screen.getByText('거리')).toBeOnTheScreen();
     expect(screen.getByText('칼로리')).toBeOnTheScreen();
-    expect(screen.getAllByTestId('line-chart')).toHaveLength(5);
+    await waitFor(() => expect(screen.getAllByTestId('line-chart')).toHaveLength(5));
     // 그래프 머리 순서. 같은 이름이 기록 카드에도 있어 그래프 이름만 순서를 본다
     const names = ['파워', '심박수', '속도', '케이던스', '고도'];
     const texts = screen
       .getAllByText(new RegExp(`^(${names.join('|')})$`))
       .map((n) => n.props.children);
     expect(texts).toEqual(names);
+  });
+
+  test('그래프는 화면이 다 들어온 뒤에 그린다(누르자마자 화면이 넘어가게)', async () => {
+    mockHoldTransition = true;
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+
+    expect(screen.queryAllByTestId('line-chart')).toHaveLength(0);
+
+    await act(async () => mockEndTransition?.());
+    await waitFor(() => expect(screen.getAllByTestId('line-chart')).toHaveLength(5));
   });
 
   test('러닝 글: 파워 그래프가 없고 페이스 그래프가 있다', async () => {
