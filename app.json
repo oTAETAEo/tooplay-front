@@ -48,6 +48,12 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.670175915904-ntut3cn77r1pt884ldd7immau86dur6i"
         }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsVersion": "11.33.0"
+        }
       ]
     ],
     "experiments": {
