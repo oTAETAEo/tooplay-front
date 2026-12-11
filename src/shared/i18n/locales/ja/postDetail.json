@@ -1,0 +1,51 @@
+{
+  "back": "戻る",
+  "showPhotos": "写真を見る",
+  "showMap": "地図を見る",
+  "routeMap": "ルートマップ",
+  "mapStart": "START",
+  "mapFinish": "FINISH",
+  "video": "動画",
+  "moreOptions": "その他のメニュー",
+  "like": "いいね",
+  "unlike": "いいねを取り消す",
+  "comment": "コメント",
+  "share": "シェアする",
+  "stat": {
+    "distance": "距離",
+    "elev_gain": "獲得標高",
+    "moving_time": "運動時間",
+    "avg_speed": "平均速度",
+    "max_speed": "最高速度",
+    "avg_power": "平均パワー",
+    "max_power": "最大パワー",
+    "ftp": "FTP",
+    "calories": "カロリー",
+    "avg_cadence": "平均ケイデンス",
+    "avg_heart_rate": "平均心拍数",
+    "max_heart_rate": "最大心拍数",
+    "avg_pace": "平均ペース",
+    "max_pace": "最高ペース",
+    "steps": "歩数"
+  },
+  "type": {
+    "Cycling": "Cycle",
+    "Running": "Run"
+  },
+  "channel": {
+    "power": "パワー",
+    "heartRate": "心拍数",
+    "speed": "速度",
+    "pace": "ペース",
+    "cadence": "ケイデンス",
+    "elevation": "標高"
+  },
+  "max": "最大{{name}}",
+  "avg": "平均{{name}}",
+  "fastestPace": "最高ペース",
+  "totalGain": "総上昇標高",
+  "maxElevation": "最高標高",
+  "legendAvg": "Avg",
+  "axisMinutes": "{{n}}分",
+  "axisKm": "{{n}}km"
+}

@@ -35,6 +35,15 @@ describe('ErrorView', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  test('actionLabel을 주면 버튼 이름으로 쓴다', async () => {
+    const onRetry = jest.fn();
+    await render(<ErrorView error={new Error('boom')} onRetry={onRetry} actionLabel="돌아가기" />);
+
+    await userEvent.setup().press(screen.getByRole('button', { name: '돌아가기' }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   test('onRetry가 없으면 버튼을 그리지 않는다', async () => {
     await render(<ErrorView error={new Error('boom')} />);
 
