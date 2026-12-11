@@ -47,6 +47,13 @@ export const palette = {
   mainFaint: '#FEECE9',
   /** 공개 범위 시트에서 고른 카드 배경(mainFaint보다 더 옅다) */
   mainTint: '#FFFAFA',
+
+  /** 시안(post-detail-mockup.png) 그래프 색, 저해상도라 어림값 */
+  chartBlue: '#1E63EE',
+  chartRed: '#F63E61',
+  chartOrange: '#FB7512',
+  chartTeal: '#12B7A4',
+  chartPurple: '#9234EE',
 } as const;
 
 /**
@@ -89,6 +96,13 @@ const lightColors = {
   /** 성공, 완료(초록) */
   success: palette.subG,
   successSubtle: palette.subG4,
+  /** 글 상세 그래프. 페이스는 시안에 없어 subG를 쓴다 */
+  chartPower: palette.chartBlue,
+  chartHeartRate: palette.chartRed,
+  chartSpeed: palette.chartOrange,
+  chartPace: palette.subG,
+  chartCadence: palette.chartTeal,
+  chartElevation: palette.chartPurple,
   /** 에러. 지금은 대표 색과 같다 */
   danger: palette.main,
   /** 어두운 바탕(토스트) */

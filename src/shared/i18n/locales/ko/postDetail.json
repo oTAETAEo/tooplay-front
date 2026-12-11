@@ -1,0 +1,51 @@
+{
+  "back": "뒤로 가기",
+  "showPhotos": "사진 보기",
+  "showMap": "지도 보기",
+  "routeMap": "경로 지도",
+  "mapStart": "START",
+  "mapFinish": "FINISH",
+  "video": "동영상",
+  "moreOptions": "더 보기 메뉴",
+  "like": "좋아요",
+  "unlike": "좋아요 취소",
+  "comment": "댓글",
+  "share": "공유하기",
+  "stat": {
+    "distance": "거리",
+    "elev_gain": "총 고도",
+    "moving_time": "운동시간",
+    "avg_speed": "평균 속도",
+    "max_speed": "최대 속도",
+    "avg_power": "평균 파워",
+    "max_power": "최대 파워",
+    "ftp": "FTP",
+    "calories": "칼로리",
+    "avg_cadence": "평균 케이던스",
+    "avg_heart_rate": "평균 심박수",
+    "max_heart_rate": "최대 심박수",
+    "avg_pace": "평균 페이스",
+    "max_pace": "최고 페이스",
+    "steps": "걸음 수"
+  },
+  "type": {
+    "Cycling": "Cycle",
+    "Running": "Run"
+  },
+  "channel": {
+    "power": "파워",
+    "heartRate": "심박수",
+    "speed": "속도",
+    "pace": "페이스",
+    "cadence": "케이던스",
+    "elevation": "고도"
+  },
+  "max": "최대 {{name}}",
+  "avg": "평균 {{name}}",
+  "fastestPace": "최고 페이스",
+  "totalGain": "총 상승 고도",
+  "maxElevation": "최대 고도",
+  "legendAvg": "Avg",
+  "axisMinutes": "{{n}}분",
+  "axisKm": "{{n}}km"
+}
