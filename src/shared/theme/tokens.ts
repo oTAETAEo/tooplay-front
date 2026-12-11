@@ -43,6 +43,8 @@ export const palette = {
   pureWhite: '#FFFFFF',
   /** 스플래시, 로그인 배경 */
   brandCream: '#FFF8F4',
+  /** 약관 동의 화면 아이콘 원 배경(main4보다 옅다) */
+  mainFaint: '#FEECE9',
 } as const;
 
 /**
@@ -73,6 +75,8 @@ const lightColors = {
   primary: palette.main,
   /** 대표 색의 옅은 배경 */
   primarySubtle: palette.main4,
+  /** 대표 색의 아주 옅은 배경(아이콘 원) */
+  primaryFaint: palette.mainFaint,
   /** 대표 색 위 글자 */
   onPrimary: palette.pureWhite,
   /** 보조 강조(주황) */
@@ -87,6 +91,8 @@ const lightColors = {
   surfaceInverse: palette.black,
   /** 어두운 바탕 위 글자 */
   textInverse: palette.pureWhite,
+  /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
+  shadow: palette.black,
 } as const;
 
 export const colors = {

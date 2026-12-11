@@ -10,7 +10,7 @@ import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-st
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
 import { setupI18n } from '@/shared/i18n';
-import { fontAssets } from '@/shared/theme';
+import { fontAssets, radius } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
@@ -45,6 +45,17 @@ export default function RootLayout() {
             <Stack.Screen name="index" />
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="login" />
+              {/* 신규 회원은 로그인 뒤 약관에 동의해야 가입이 끝난다(아직 로그인 전 상태) */}
+              <Stack.Screen name="terms/index" />
+              <Stack.Screen
+                name="terms/[type]"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: [0.6, 1],
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: radius.lg,
+                }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="home" />

@@ -1,0 +1,9 @@
+/** 약관 종류. 백엔드 `TermType` enum과 같은 값이다(GET /api/v1/terms의 type). */
+export const TERM_TYPES = ['TERMS_OF_SERVICE', 'PRIVACY_POLICY'] as const;
+
+export type TermType = (typeof TERM_TYPES)[number];
+
+/** 링크 파라미터처럼 밖에서 온 문자열이 약관 종류인지 확인한다. */
+export function isTermType(value: unknown): value is TermType {
+  return TERM_TYPES.includes(value as TermType);
+}

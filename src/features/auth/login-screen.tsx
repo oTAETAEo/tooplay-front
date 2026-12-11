@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -34,9 +35,13 @@ export function LoginScreen() {
   const { colors } = useTheme();
   const logoTop = getBrandLogoTop(height);
 
-  // TODO: 실제 소셜 로그인 연동 (Google, Apple)
-  const handleGoogleLogin = () => {};
-  const handleAppleLogin = () => {};
+  const router = useRouter();
+
+  // TODO: 실제 소셜 로그인 연동 (Google, Apple). 응답의 isNewUser가 true면 약관 화면으로 간다.
+  // 지금은 로그인이 끝난 신규 회원이라고 가정하고 바로 약관 화면으로 보낸다.
+  const goToTerms = () => router.push('/terms');
+  const handleGoogleLogin = goToTerms;
+  const handleAppleLogin = goToTerms;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.brandBackground }]}>

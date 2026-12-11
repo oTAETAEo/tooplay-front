@@ -35,6 +35,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 기능 폴더는 `<이름>-screen.tsx`, `components/`, `api.ts`(백엔드 호출), `queries.ts`(TanStack Query 훅과 쿼리 키), `types.ts`, `schemas.ts`(zod, 폼이 있을 때)로 나눈다. 파일 이름은 kebab-case, export는 named export(라우트 파일만 default).
 - 서버 데이터는 TanStack Query로 가져온다. `useEffect`에서 직접 불러오지 않는다. 커서 목록은 `useInfiniteQuery`, 쿼리 키는 `queries.ts` 안에서만 만든다.
 - 전역 상태는 로그인 세션만 Zustand에 둔다. 서버에서 온 데이터를 Zustand에 복사하지 않는다.
+- 아이콘은 `shared/ui`의 `Icon`으로 그린다. Material Symbols(Outlined)에서 SVG 경로를 가져와 `icon.tsx`에 추가한다. 아이콘을 PNG로 넣지 않는다.
 - 이미지는 `expo-image`, 폼은 `react-hook-form` + `zod`, 날짜 표시는 `Intl`(`shared/lib/date.ts`)을 쓴다.
 - 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트(`LoadingView`, `ErrorView`, `EmptyView`, `useToast`)로 보여준다.
 - 날짜는 `shared/lib/date.ts`의 `formatDate`, `formatDateTime`, `formatRelativeTime`으로 보여준다. Hermes에는 `Intl.RelativeTimeFormat`이 없으니 직접 쓰지 않는다.

@@ -1,0 +1,17 @@
+{
+  "title": "약관 동의 후\n서비스 이용이 가능해요",
+  "subtitle": "안전하고 즐거운 운동 경험을 위해\n약관 동의가 필요해요.",
+  "sectionTitle": "서비스 동의 항목",
+  "termsOfService": {
+    "title": "이용약관 (필수)",
+    "description": "서비스 이용을 위한 필수 약관이에요."
+  },
+  "privacyPolicy": {
+    "title": "개인정보 처리방침 (필수)",
+    "description": "개인정보 보호와 관련된 필수 약관이에요."
+  },
+  "view": "보기",
+  "viewLabel": "{{title}} 보기",
+  "agreeAndStart": "모두 동의하고 시작하기",
+  "contentPreparing": "약관 내용을 준비하고 있어요."
+}

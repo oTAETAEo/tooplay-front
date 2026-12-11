@@ -1,0 +1,17 @@
+{
+  "title": "規約に同意すると\nサービスを利用できます",
+  "subtitle": "安全で楽しい運動体験のために\n規約への同意が必要です。",
+  "sectionTitle": "サービス同意項目",
+  "termsOfService": {
+    "title": "利用規約(必須)",
+    "description": "サービス利用に必要な規約です。"
+  },
+  "privacyPolicy": {
+    "title": "プライバシーポリシー(必須)",
+    "description": "個人情報の保護に関する必須の規約です。"
+  },
+  "view": "見る",
+  "viewLabel": "{{title}}を見る",
+  "agreeAndStart": "すべて同意して始める",
+  "contentPreparing": "規約の内容を準備しています。"
+}
