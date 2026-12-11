@@ -91,13 +91,11 @@ describe('toChartSeries', () => {
         { t: 60, v: null },
         { t: 120, v: 300 },
       ]),
-      { invert: false },
     );
     expect(series.points.map((p) => p.value)).toEqual([100, 100, 300]);
     expect(series.points.map((p) => p.t)).toEqual([0, 60, 120]);
     expect(series.min).toBe(100);
     expect(series.max).toBe(300);
-    expect(series.toDisplay(123)).toBe(123);
   });
 
   test('앞 값이 없으면 다음 값으로 채운다', () => {
@@ -106,13 +104,12 @@ describe('toChartSeries', () => {
         { t: 0, v: null },
         { t: 60, v: 7 },
       ]),
-      { invert: false },
     );
     expect(series.points.map((p) => p.value)).toEqual([7, 7]);
   });
 
   test('점이 하나여도 죽지 않는다', () => {
-    const series = toChartSeries(make([{ t: 0, v: 5 }]), { invert: false });
+    const series = toChartSeries(make([{ t: 0, v: 5 }]));
     expect(series.points).toHaveLength(1);
   });
 
@@ -122,21 +119,8 @@ describe('toChartSeries', () => {
         { t: 0, v: null },
         { t: 60, v: null },
       ]),
-      { invert: false },
     );
     expect(series.points).toEqual([]);
-  });
-
-  test('invert는 값을 뒤집고 toDisplay로 되돌린다', () => {
-    const series = toChartSeries(
-      make([
-        { t: 0, v: 4 },
-        { t: 60, v: 6 },
-      ]),
-      { invert: true },
-    );
-    expect(series.points.map((p) => p.value)).toEqual([6, 4]);
-    expect(series.toDisplay(6)).toBe(4);
   });
 });
 
