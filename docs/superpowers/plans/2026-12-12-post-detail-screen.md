@@ -89,7 +89,7 @@
 expect(formatDuration(4350)).toBe('1:12:30');
 expect(formatDuration(1830)).toBe('30:30');
 expect(formatPace(5.5)).toBe(`5'30"`);
-expect(formatPace(4.99)).toBe(`5'00"`); // 초가 60으로 반올림되면 분을 올린다
+expect(formatPace(4.999)).toBe(`5'00"`); // 초가 60으로 반올림되면 분을 올린다
 expect(formatStatValue({ key: 'distance', label: '거리', value: 42.5, unit: 'km' })).toEqual({
   value: '42.5',
   unit: 'km',
@@ -145,7 +145,7 @@ expect(formatAxisPosition(60, null)).toBe('');
   - `useRecordView(postId: number): void` — 화면이 처음 그려질 때 한 번 `recordPostView`, 실패는 무시
   - `useToggleDetailLike({ onError?: (error: unknown) => void; onLikedChange?: (postId: number, liked: boolean) => void })` → `mutate({ postId, liked })`. 상세 캐시를 낙관적으로 바꾸고 `onLikedChange(postId, liked)`를 부른다. 실패하면 되돌리고 `onLikedChange(postId, !liked)`와 `onError`
   - `adjustDetailCommentCount(queryClient: QueryClient, postId: number, delta: 1 | -1): void`
-  - `makePostDetail(overrides?: Partial<PostDetail>): PostDetail` — 시안 값(제동은옵션, 2025-01-01T14:55:00Z, 경기도 성남시 분당구 삼평동, "Great Ride! …", 좋아요 170, 댓글 15, 기록 거리 42.5km·총 고도 334m·운동시간 4350s·평균 속도 21.3km/h·평균 파워 104W·칼로리 1345Cal, Cycling, Wahoo ELEMNT BOLT, power avg 104 max 596, heart_rate avg 156 max 199, speed avg 21.3 max 30.2, cadence avg 65 max 125, elevation total_gain 2334 max 75, 사진 1장, 지도 있음)
+  - `makePostDetail(overrides?: Partial<PostDetail>): PostDetail` — 시안 값(제동은옵션, 2025-01-01T14:55:00Z, 경기도 성남시 분당구 삼평동, "Great Ride! …", 좋아요 170, 댓글 15, 기록 거리 42.5km·총 고도 334m·운동시간 4350s·평균 속도 21km/h(서버는 정수로 줌)·평균 파워 104W·칼로리 1345Cal, Cycling, Wahoo ELEMNT BOLT, power avg 104 max 596, heart_rate avg 156 max 199, speed avg 21 max 30(서버가 요약값을 반올림함), cadence avg 65 max 125, elevation total_gain 2334 max 75, 사진 1장, 지도 있음)
   - home: `setFeedLiked(queryClient: QueryClient, postId: number, liked: boolean): void`
 
 - [ ] **Step 1: 테스트를 먼저 쓴다**
