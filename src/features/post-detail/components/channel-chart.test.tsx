@@ -19,7 +19,7 @@ jest.mock('expo-haptics', () => ({
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
-  // 진동 사이 최소 간격(30ms)을 넘기도록 부를 때마다 100ms씩 흐르게 한다
+  // 진동 사이 최소 간격(32ms)을 넘기도록 부를 때마다 100ms씩 흐르게 한다
   let mockNow = 0;
   jest.spyOn(Date, 'now').mockImplementation(() => (mockNow += 100));
 });
@@ -176,7 +176,7 @@ describe('ChannelChart', () => {
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 
-  test('점이 촘촘하면 점마다가 아니라 손가락이 10pt 옮길 때마다 진동한다', async () => {
+  test('점이 촘촘하면 점마다가 아니라 손가락이 4pt 옮길 때마다 진동한다', async () => {
     const { speed } = makePostDetail();
     // 점 101개가 폭 292에 2.92pt 간격으로 놓인다
     const dense = {
@@ -192,12 +192,12 @@ describe('ChannelChart', () => {
     await fireEvent(area, 'responderGrant', touch(0));
     for (let x = 1; x <= 292; x += 1) await fireEvent(area, 'responderMove', touch(x));
 
-    // 점은 98번 바뀌지만 진동은 10pt 칸마다. 6pt 끌어야 시작하니 첫 칸(1)에서 시작해 29칸까지 28번
+    // 점은 98번 바뀌지만 진동은 4pt 칸마다. 6pt 끌어야 시작하니 첫 칸(1)에서 시작해 73칸까지 72번
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
-    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(28);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(72);
   });
 
-  test('너무 빨리 이어지면(30ms 안) 다음 진동을 건너뛴다', async () => {
+  test('너무 빨리 이어지면(32ms 안) 다음 진동을 건너뛴다', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(1000);
     const { power } = makePostDetail();
     await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
