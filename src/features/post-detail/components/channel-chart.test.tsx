@@ -1,13 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import * as Haptics from 'expo-haptics';
+
 import { setupI18n } from '@/shared/i18n';
 
 import { makePostDetail } from '../test-utils/post-detail-fixture';
 import type { ElevationChannel, GraphChannel } from '../types';
 import { ChannelChart } from './channel-chart';
 
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  selectionAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
+
 beforeAll(() => setupI18n('ko'));
+beforeEach(() => jest.clearAllMocks());
 
 function chartProps() {
   return screen.getByTestId('line-chart').props;
@@ -123,6 +132,58 @@ describe('ChannelChart', () => {
 
     await dragToPoint(3);
     expect(screen.getByText('596 W · 3분')).toBeOnTheScreen();
+  });
+
+  test('끄는 동안 값은 그래프 머리의 범례 자리에 나오고, 손을 떼면 범례로 돌아온다', async () => {
+    const { power } = makePostDetail();
+    await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
+
+    await dragToPoint(3);
+    expect(screen.getByTestId('chart-value')).toHaveTextContent('596 W · 3분');
+    expect(screen.queryByText('파워 (W)')).toBeNull();
+
+    await fireEvent(screen.getByTestId('chart-pointer'), 'responderRelease', {
+      nativeEvent: { locationX: 0, locationY: 50, pageX: 0, pageY: 50 },
+    });
+    expect(screen.queryByTestId('chart-value')).toBeNull();
+    expect(screen.getByText('파워 (W)')).toBeOnTheScreen();
+  });
+
+  test('값 보기를 시작하면 가볍게 진동하고, 가로축 눈금을 지날 때마다 짧게 진동한다', async () => {
+    const { power } = makePostDetail();
+    await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
+    const count = chartProps().data.length;
+
+    await dragToPoint(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
+    // 오른쪽 끝까지 끌면 사이의 눈금들을 지난다
+    await fireEvent(screen.getByTestId('chart-pointer'), 'responderMove', {
+      nativeEvent: { locationX: 292, locationY: 50, pageX: 292, pageY: 50 },
+    });
+    expect(count).toBeGreaterThan(2);
+    expect(Haptics.selectionAsync).toHaveBeenCalled();
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  test('값을 보는 동안을 알려 준다(화면 스크롤을 멈추게)', async () => {
+    const { power } = makePostDetail();
+    const onScrubbingChange = jest.fn();
+    await render(
+      <ChannelChart
+        channelKey="power"
+        channel={power as GraphChannel}
+        width={328}
+        onScrubbingChange={onScrubbingChange}
+      />,
+    );
+
+    await dragToPoint(2);
+    expect(onScrubbingChange).toHaveBeenLastCalledWith(true);
+    await fireEvent(screen.getByTestId('chart-pointer'), 'responderRelease', {
+      nativeEvent: { locationX: 0, locationY: 50, pageX: 0, pageY: 50 },
+    });
+    expect(onScrubbingChange).toHaveBeenLastCalledWith(false);
   });
 
   test('페이스: 최고와 평균을 분 초로 보여 주고 데이터를 뒤집어 넣는다', async () => {

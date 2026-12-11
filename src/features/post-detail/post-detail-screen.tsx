@@ -66,6 +66,12 @@ export function PostDetailScreen({
   // 지도를 두 손가락으로 확대하거나 끄는 동안 화면이 같이 위아래로 움직이지 않게 스크롤을 멈춘다
   const [mapTouching, setMapTouching] = useState(false);
   const handleMapTouching = useCallback((touching: boolean) => setMapTouching(touching), []);
+  // 그래프를 끌어 값을 보는 동안에도 화면이 위아래로 움직이지 않게 한다
+  const [chartScrubbing, setChartScrubbing] = useState(false);
+  const handleChartScrubbing = useCallback(
+    (scrubbing: boolean) => setChartScrubbing(scrubbing),
+    [],
+  );
 
   const detail = usePostDetail(postId);
   useRecordView(postId);
@@ -158,7 +164,7 @@ export function PostDetailScreen({
         testID="detail-scroll"
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        scrollEnabled={!mapTouching}
+        scrollEnabled={!mapTouching && !chartScrubbing}
         contentContainerStyle={styles.content}
         // 맨 위 영역이 상태 표시줄 밑까지 올라가야 하니 자동 여백을 끈다
         contentInsetAdjustmentBehavior="never"
@@ -204,7 +210,12 @@ export function PostDetailScreen({
         {channels.slice(0, chartCount).map(({ key, channel }) => (
           <View key={key} style={styles.chart}>
             <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
-            <ChannelChart channelKey={key} channel={channel} width={chartWidth} />
+            <ChannelChart
+              channelKey={key}
+              channel={channel}
+              width={chartWidth}
+              onScrubbingChange={handleChartScrubbing}
+            />
           </View>
         ))}
       </ScrollView>
