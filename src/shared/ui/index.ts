@@ -1,12 +1,7 @@
 export { AppText } from './app-text';
 export { BRAND_LOGO_SIZE, BrandLogo, getBrandLogoTop } from './brand-logo';
 export { EmptyView } from './empty-view';
-export {
-  FLOATING_TAB_BAR_HEIGHT,
-  FloatingTabBar,
-  type FloatingTabItem,
-  useFloatingTabBarInset,
-} from './floating-tab-bar';
+export { BottomTabBar, type BottomTabItem } from './bottom-tab-bar';
 export { ErrorView } from './error-view';
 export { Icon, type IconName } from './icon';
 export { LoadingView } from './loading-view';

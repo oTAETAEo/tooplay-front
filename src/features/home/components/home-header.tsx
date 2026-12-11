@@ -13,6 +13,8 @@ const WORDMARK_WIDTH = 117;
 const WORDMARK_HEIGHT = (WORDMARK_WIDTH * 31) / 227;
 /** 시안 프로필 사진 약 82px ≈ 30pt */
 const AVATAR_SIZE = 30;
+/** 헤더 높이. 목록이 이만큼 위를 비우고, 스크롤하면 이만큼 위로 밀려 숨는다 */
+export const HOME_HEADER_HEIGHT = 56;
 
 /** 홈 위쪽: TOOPLAY 로고, 내 프로필 사진, 알림. 알림 화면은 아직 없다. */
 export function HomeHeader() {
@@ -21,7 +23,7 @@ export function HomeHeader() {
   const { data: me } = useMyProfile();
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { backgroundColor: colors.surface }]}>
       <Image
         source={WORDMARK}
         style={{ width: WORDMARK_WIDTH, height: WORDMARK_HEIGHT }}
@@ -66,7 +68,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: layout.screenMargin,
-    paddingVertical: 12,
+    height: HOME_HEADER_HEIGHT,
   },
   right: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   avatar: {

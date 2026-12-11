@@ -59,6 +59,15 @@ describe('HomeScreen', () => {
     expect(await screen.findByText('제동은옵션')).toBeOnTheScreen();
   });
 
+  test('불러오는 동안에도 위쪽 로고와 알림 버튼이 보인다', async () => {
+    mockGetHomeFeed.mockReturnValueOnce(new Promise(() => {}));
+    await render(<HomeScreen />);
+
+    expect(screen.getByLabelText('불러오는 중')).toBeOnTheScreen();
+    expect(screen.getByLabelText('TOOPLAY')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '알림' })).toBeOnTheScreen();
+  });
+
   test('글이 없으면 빈 화면 문구를 보여 준다', async () => {
     mockGetHomeFeed.mockResolvedValueOnce(makePage([]));
     await render(<HomeScreen />);

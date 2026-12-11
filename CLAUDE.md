@@ -18,7 +18,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 화면에서 `fetch`를 직접 쓰지 않는다. 화면 → 상태 훅 → 기능 API 파일 → `shared/api/client` 순서로 부른다.
 - 토큰과 언어는 `shared/api/client`의 `configureApiClient`로 넣어 준다. shared가 features를 import하지 않기 위해서다.
 - 로그인이 필요한 화면은 `app/_layout.tsx`의 `Stack.Protected guard={signedIn}` 안에 둔다. 세션 상태(`useSessionStore`)는 화면에서 읽기만 하고, 바꾸는 것은 `token-store.ts`만 한다.
-- 로그인 뒤 탭 화면은 `src/app/(tabs)/`에 둔다(홈 `index`, `search`, `shok`, `profile`, `records`). 탭 바는 화면 위에 떠 있으니, 탭 화면의 스크롤 목록은 `useFloatingTabBarInset()`만큼 아래를 비운다([ADR-0007](docs/adr/0007-home-feed-tabs-and-static-map.md)).
+- 로그인 뒤 탭 화면은 `src/app/(tabs)/`에 둔다(홈 `index`, `search`, `shok`, `profile`, `records`). 탭 바(`shared/ui`의 `BottomTabBar`)는 화면 아래에 붙어 있고 화면 위에 겹치지 않으니, 탭 화면 목록에 탭 바만큼 아래 여백을 따로 두지 않는다([ADR-0007](docs/adr/0007-home-feed-tabs-and-static-map.md)).
 - 위 규칙은 `eslint.config.js`가 린트 에러로 막는다. 규칙을 끄거나 예외를 추가하지 말고, 코드를 올바른 계층으로 옮긴다.
 - 새 기능 폴더를 만들면 규칙이 자동으로 적용된다(`src/features` 아래 폴더를 읽어서 만든다).
 

@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { FloatingTabBar, type FloatingTabItem } from '@/shared/ui';
+import { BottomTabBar, type BottomTabItem } from '@/shared/ui';
 
-/** 로그인 뒤 화면들. 아래에 떠 있는 탭 바로 오간다(ADR-0007). 순서는 시안(tab-bar-mockup) 그대로 */
+/** 로그인 뒤 화면들. 화면 아래에 붙은 탭 바로 오간다(ADR-0007). 순서는 시안(tab-bar-mockup) 그대로 */
 const TABS = [
   { key: 'index', icon: 'home', labelKey: 'common.tabs.home' },
   { key: 'search', icon: 'search', labelKey: 'common.tabs.search' },
@@ -14,7 +14,7 @@ const TABS = [
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const items: FloatingTabItem[] = TABS.map((tab) => ({
+  const items: BottomTabItem[] = TABS.map((tab) => ({
     key: tab.key,
     icon: tab.icon,
     label: t(tab.labelKey),
@@ -24,7 +24,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{ headerShown: false }}
       tabBar={({ state, navigateToTab }) => (
-        <FloatingTabBar
+        <BottomTabBar
           items={items}
           activeKey={state.routes[state.index]?.name ?? 'index'}
           onPress={(name) => {
