@@ -52,7 +52,9 @@ export default function RootLayout() {
                 name="post/[postId]/comments"
                 options={{
                   presentation: 'formSheet',
-                  sheetAllowedDetents: [0.7, 1],
+                  // iOS 26은 끝까지 올라오지 않은 시트를 화면 가장자리에서 띄워 그려 양옆과 아래가 빈다(Pro Max에서 확인).
+                  // 처음부터 화면을 꽉 채우도록 끝까지 올린 높이 하나만 둔다. 끌어 내리면 닫힌다.
+                  sheetAllowedDetents: [1],
                   sheetGrabberVisible: true,
                   sheetCornerRadius: radius.lg,
                 }}
