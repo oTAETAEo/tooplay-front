@@ -35,3 +35,28 @@ export function footerOffset({
   const bottom = Math.max(safeBottom, keyboardHeight > 0 ? keyboardHeight + keyboardGap : 0);
   return containerHeight - sheetTop - headerHeight - footerHeight - bottom;
 }
+
+type OpenListHeightInput = {
+  /** 시트가 놓이는 영역의 높이(창 높이 - 상태 표시줄) */
+  containerHeight: number;
+  /** 처음 열 때의 높이 비율(0.7 = 70%) */
+  openRatio: number;
+  headerHeight: number;
+  footerHeight: number;
+  /** 홈 인디케이터 높이. 아래 영역이 이만큼 떠 있다 */
+  safeBottom: number;
+};
+
+/**
+ * 처음 열린 높이에서 머리와 아래 영역 사이에 보이는 목록 높이.
+ * gorhom은 목록을 끝까지 올린 높이로 그리므로, 빈 화면 문구를 보이는 영역 가운데에 두려고 쓴다.
+ */
+export function openListHeight({
+  containerHeight,
+  openRatio,
+  headerHeight,
+  footerHeight,
+  safeBottom,
+}: OpenListHeightInput) {
+  return Math.max(0, containerHeight * openRatio - headerHeight - footerHeight - safeBottom);
+}
