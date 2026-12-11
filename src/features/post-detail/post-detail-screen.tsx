@@ -209,12 +209,17 @@ export function PostDetailScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingBottom: 32, gap: 16 },
+  // 덩어리 사이 기본 간격. 선과 그래프 앞뒤는 아래 여백으로 더 띄운다
+  content: { paddingBottom: 40, gap: 20 },
   texts: { paddingHorizontal: layout.screenMargin, gap: 8 },
-  chart: { paddingHorizontal: layout.screenMargin },
+  chart: { paddingHorizontal: layout.screenMargin, marginTop: 8 },
   // 상자 테두리 대신 가는 선 하나로 덩어리를 나눈다
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: layout.screenMargin },
-  chartDivider: { height: StyleSheet.hairlineWidth, marginBottom: 16 },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: layout.screenMargin,
+    marginVertical: 4,
+  },
+  chartDivider: { height: StyleSheet.hairlineWidth, marginBottom: 24 },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0 },
   backWrap: { position: 'absolute' },
   back: {

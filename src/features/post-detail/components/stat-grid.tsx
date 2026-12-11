@@ -65,13 +65,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     paddingHorizontal: layout.screenMargin,
     columnGap: layout.gutter,
-    rowGap: 16,
+    rowGap: 20,
   },
   cell: {
     // 두 칸이 한 줄에 열 간격을 두고 들어간다. 홀수 개면 마지막 칸도 반 폭을 지킨다
     width: '48%',
     flexGrow: 0,
-    gap: 2,
+    gap: 4,
   },
   valueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
 });
