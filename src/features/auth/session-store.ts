@@ -9,6 +9,8 @@ type SessionState = {
   accessToken: string | null;
   /** 신규 회원이 소셜 로그인을 마치고 가입(약관, 프로필 등록)을 끝내기 전까지의 정보 */
   signup: SignupSession | null;
+  /** 로그인한 회원 id. 댓글 삭제 메뉴처럼 "내 것인지"를 가릴 때 쓴다. 예전에 로그인한 기기는 모를 수 있다(null) */
+  userId: number | null;
 };
 
 /**
@@ -19,4 +21,5 @@ export const useSessionStore = create<SessionState>(() => ({
   status: 'restoring',
   accessToken: null,
   signup: null,
+  userId: null,
 }));

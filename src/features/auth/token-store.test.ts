@@ -7,6 +7,7 @@ import { logout, reissueTokens } from './api';
 import { useSessionStore } from './session-store';
 import {
   REFRESH_TOKEN_KEY,
+  USER_ID_KEY,
   applyLoginResponse,
   clearSession,
   refreshAccessToken,
@@ -40,7 +41,7 @@ const mockedLogout = jest.mocked(logout);
 beforeEach(() => {
   keychain.clear();
   jest.clearAllMocks();
-  useSessionStore.setState({ status: 'restoring', accessToken: null, signup: null });
+  useSessionStore.setState({ status: 'restoring', accessToken: null, signup: null, userId: null });
   queryClient.clear();
 });
 
@@ -236,5 +237,54 @@ describe('applyLoginResponse (소셜 로그인 응답)', () => {
     await clearSession();
 
     expect(useSessionStore.getState().signup).toBeNull();
+  });
+});
+
+describe('내 회원 id', () => {
+  const existingMember = {
+    isNewUser: false,
+    accessToken: 'access-1',
+    refreshToken: 'refresh-1',
+    signupTempToken: null,
+    userId: 42,
+    email: null,
+    profileImage: null,
+  };
+
+  test('기존 회원이 로그인하면 회원 id를 키체인과 세션에 둔다', async () => {
+    await applyLoginResponse(existingMember);
+
+    expect(keychain.get(USER_ID_KEY)).toBe('42');
+    expect(useSessionStore.getState().userId).toBe(42);
+  });
+
+  test('앱을 다시 열면(재발급) 키체인의 회원 id를 세션에 넣는다', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    keychain.set(USER_ID_KEY, '42');
+    mockedReissue.mockResolvedValueOnce({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await restoreSession();
+
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedIn', userId: 42 });
+  });
+
+  test('예전에 로그인해 회원 id가 저장되지 않았으면 null이다', async () => {
+    useSessionStore.setState({ userId: 7 });
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockResolvedValueOnce({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await restoreSession();
+
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedIn', userId: null });
+  });
+
+  test('세션을 지우면 회원 id도 지운다', async () => {
+    keychain.set(USER_ID_KEY, '42');
+    useSessionStore.setState({ userId: 42 });
+
+    await clearSession();
+
+    expect(keychain.has(USER_ID_KEY)).toBe(false);
+    expect(useSessionStore.getState().userId).toBeNull();
   });
 });
