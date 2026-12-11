@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { getHomeFeed, likePost, unlikePost } from './api';
-import { adjustCommentCount, homeKeys, useHomeFeed, useToggleLike } from './queries';
+import { adjustCommentCount, homeKeys, setFeedLiked, useHomeFeed, useToggleLike } from './queries';
 import { makePage, makePost } from './test-utils/home-fixture';
 import type { HomeFeedPage } from './types';
 
@@ -182,5 +182,23 @@ describe('adjustCommentCount', () => {
 
     expect(() => adjustCommentCount(client, 1, 1)).not.toThrow();
     expect(client.getQueryData(homeKeys.feed())).toBeUndefined();
+  });
+});
+
+describe('setFeedLiked', () => {
+  test('피드 캐시 글의 하트와 수를 바꾼다', () => {
+    const client = seededClient();
+
+    setFeedLiked(client, 1, true);
+
+    expect(cachedPost(client)?.social).toMatchObject({ isLiked: true, likeCount: 171 });
+  });
+
+  test('이미 같은 상태면 그대로 둔다', () => {
+    const client = seededClient();
+
+    setFeedLiked(client, 1, false);
+
+    expect(cachedPost(client)?.social).toMatchObject({ isLiked: false, likeCount: 170 });
   });
 });
