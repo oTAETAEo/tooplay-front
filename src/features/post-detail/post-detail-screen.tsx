@@ -59,8 +59,9 @@ export function PostDetailScreen({ postId, onLikedChange, onBack }: PostDetailSc
 
   if (detail.isPending) return <LoadingView />;
   const post = detail.data;
-  // 없는 글(POST_001)이거나 글이 비어 오면 다시 시도해도 같다. 뒤로 가게 한다
-  if (detail.isError || !post) {
+  // 이미 받은 글이 있으면 백그라운드 새로고침이 실패해도 화면을 그대로 둔다. 글이 없을 때만 에러 화면이다
+  if (!post) {
+    // 없는 글(POST_001)이거나 글이 비어 오면 다시 시도해도 같다. 뒤로 가게 한다
     const missing =
       !detail.isError || (detail.error instanceof ApiError && detail.error.code === 'POST_001');
     return missing ? (

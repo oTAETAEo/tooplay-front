@@ -56,8 +56,9 @@ export function WorkoutStats({ post, onOpen }: { post: HomePost; onOpen: () => v
   return (
     <Pressable
       testID="workout-stats"
-      accessibilityRole="button"
-      accessibilityLabel={t('home.openPost')}
+      // accessible={false}: 안의 항목별 라벨("거리 ...")을 화면 낭독기가 그대로 읽게 둔다
+      accessible={false}
+      accessibilityHint={t('home.openPost')}
       onPress={onOpen}
       style={styles.row}
     >

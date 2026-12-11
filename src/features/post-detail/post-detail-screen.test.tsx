@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 
@@ -8,6 +8,7 @@ import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
 import { getPostDetail, likePost, recordPostView, unlikePost } from './api';
+import { postDetailKeys } from './queries';
 import { PostDetailScreen } from './post-detail-screen';
 import { makePostDetail } from './test-utils/post-detail-fixture';
 
@@ -39,6 +40,7 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGetPostDetail.mockReset();
   mockRecordPostView.mockResolvedValue(undefined as never);
 });
 afterEach(() => queryClient.clear());
@@ -146,6 +148,24 @@ describe('PostDetailScreen', () => {
 
     await userEvent.press(screen.getByText('뒤로 가기'));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('받은 글이 있으면 새로고침이 실패해도 화면을 그대로 둔다', async () => {
+    mockGetPostDetail.mockResolvedValueOnce({ activity: makePostDetail() });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+
+    mockGetPostDetail.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'GET detail'));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: postDetailKeys.all });
+      // 구독자에게 알리는 것이 한 틱 늦게 일어난다
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // 새로고침이 실제로 실패했는지 확인한다(안 그러면 이 테스트는 아무것도 증명하지 못한다)
+    expect(queryClient.getQueryState(postDetailKeys.detail(1))?.status).toBe('error');
+    expect(screen.getByText('Great Ride!')).toBeOnTheScreen();
+    expect(screen.queryByText('다시 시도')).toBeNull();
   });
 
   test('열면 조회수를 한 번 올린다', async () => {
