@@ -1,5 +1,5 @@
 import Mapbox, { Camera, LineLayer, MapView, MarkerView, ShapeSource } from '@rnmapbox/maps';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,13 +8,14 @@ import { decodePolyline, type LatLng } from '@/shared/lib/polyline';
 import { radius, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
+import { fitZoom } from '../route-camera';
 import { routeMarkers } from '../route-markers';
 import type { PostDetail } from '../types';
 
 /** 경로와 지도 가장자리 사이 여백(pt). 피드의 정적 지도와 같다 */
 const MAP_PADDING = 48;
-/** 점이 하나이거나 아주 짧은 경로에서 카메라가 끝까지 확대하지 않게 하는 한도. 피드 정적 지도의 MAX_ZOOM과 같다 */
-const MAX_ZOOM = 16;
+/** 점이 하나이거나 아주 짧은 경로를 처음 보여 줄 때의 확대 한도. 피드 정적 지도의 MAX_ZOOM과 같다. 손으로는 더 확대할 수 있다 */
+const MAX_FIT_ZOOM = 16;
 /** 시안의 출발·도착 원 지름(약 34px ÷ 2.78) */
 const DOT_SIZE = 12;
 /** 경로선 굵기(pt) */
@@ -41,10 +42,12 @@ type RouteMapProps = {
   /** 정사각형 한 변(pt) */
   size: number;
   config: MapboxConfig;
+  /** 지도에 손가락이 닿고(true) 모두 떨어질 때(false) 부른다. 화면은 그동안 스크롤을 멈춘다 */
+  onTouchingChange?: (touching: boolean) => void;
 };
 
 /** 움직이는 경로 지도. 확대와 이동은 되고 회전과 기울이기는 막는다. */
-export function RouteMap({ map, size, config }: RouteMapProps) {
+export function RouteMap({ map, size, config, onTouchingChange }: RouteMapProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -58,10 +61,42 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
 
   const markers = routeMarkers(map.start, map.end, points);
 
+  // 지도가 상태 표시줄 밑까지 올라가니 위 여백은 그 아래에서부터 둔다.
+  // 여백 48이 뒤로 가기 버튼(위 8 + 지름 40)을 덮어서 경로 끝이 버튼에 가리지 않는다
+  const padding = {
+    paddingTop: insets.top + MAP_PADDING,
+    paddingRight: MAP_PADDING,
+    paddingBottom: MAP_PADDING,
+    paddingLeft: MAP_PADDING,
+  };
+  const ne: [number, number] = [Math.max(...lngs), Math.max(...lats)];
+  const sw: [number, number] = [Math.min(...lngs), Math.min(...lats)];
+  const tooClose =
+    fitZoom(fitPoints, size, size, {
+      top: padding.paddingTop,
+      right: MAP_PADDING,
+      bottom: MAP_PADDING,
+      left: MAP_PADDING,
+    }) > MAX_FIT_ZOOM;
+  const camera = tooClose
+    ? {
+        centerCoordinate: [(ne[0] + sw[0]) / 2, (ne[1] + sw[1]) / 2] as [number, number],
+        zoomLevel: MAX_FIT_ZOOM,
+        padding,
+      }
+    : { bounds: { ne, sw, ...padding } };
+
+  // 손가락이 남아 있는 동안은 닿아 있다. 두 손가락 중 하나만 떼도 아직 확대 중이다
+  const reportTouches = (event: GestureResponderEvent) =>
+    onTouchingChange?.(event.nativeEvent.touches.length > 0);
+
   return (
     <View
       accessibilityLabel={t('postDetail.routeMap')}
       style={{ width: size, height: size, backgroundColor: colors.surfaceSubtle }}
+      onTouchStart={() => onTouchingChange?.(true)}
+      onTouchEnd={reportTouches}
+      onTouchCancel={reportTouches}
     >
       <MapView
         style={StyleSheet.absoluteFill}
@@ -70,24 +105,10 @@ export function RouteMap({ map, size, config }: RouteMapProps) {
         pitchEnabled={false}
         // 축척 막대는 왼쪽 위에 그려져 뒤로 가기 버튼과 겹친다. 로고와 저작권 표시는 끄지 않는다
         scaleBarEnabled={false}
+        // 손을 뗀 신호를 놓쳐도 지도가 멈추면 화면 스크롤을 되살린다(손가락이 남아 있어도 이미 시작한 손짓에는 끼지 않는다)
+        onMapIdle={() => onTouchingChange?.(false)}
       >
-        {fitPoints.length > 0 && (
-          <Camera
-            maxZoomLevel={MAX_ZOOM}
-            defaultSettings={{
-              bounds: {
-                ne: [Math.max(...lngs), Math.max(...lats)],
-                sw: [Math.min(...lngs), Math.min(...lats)],
-                // 지도가 상태 표시줄 밑까지 올라가니 위 여백은 그 아래에서부터 둔다.
-                // 여백 48이 뒤로 가기 버튼(위 8 + 지름 40)을 덮어서 경로 끝이 버튼에 가리지 않는다
-                paddingTop: insets.top + MAP_PADDING,
-                paddingRight: MAP_PADDING,
-                paddingBottom: MAP_PADDING,
-                paddingLeft: MAP_PADDING,
-              },
-            }}
-          />
-        )}
+        {fitPoints.length > 0 && <Camera defaultSettings={camera} />}
         {points.length > 1 && (
           <ShapeSource
             id="route"

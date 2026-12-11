@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setupI18n } from '@/shared/i18n';
@@ -67,10 +67,44 @@ describe('RouteMap', () => {
     expect((finish.children[0] as typeof start).props.testID).toBe('map-finish-label');
   });
 
-  test('점이 하나뿐인 경로에서도 카메라가 너무 확대되지 않게 한도를 둔다', async () => {
-    const one = { encoded_polyline: encodePolyline([route[0]]), start: route[0], end: route[0] };
-    await render(<RouteMap map={one} size={360} config={CONFIG} />);
+  test('손으로는 얼마든지 확대할 수 있게 확대 한도를 두지 않는다', async () => {
+    await render(<RouteMap map={map} size={360} config={CONFIG} />);
 
-    expect(screen.getByTestId('map-camera').props.maxZoomLevel).toBe(16);
+    expect(screen.getByTestId('map-camera').props.maxZoomLevel).toBeUndefined();
+  });
+
+  test('점이 하나뿐이거나 아주 짧은 경로는 처음 화면만 16까지 확대해 가운데에 둔다', async () => {
+    const near = { lat: 37.5001, lng: 126.9001 };
+    const short = {
+      encoded_polyline: encodePolyline([route[0], near]),
+      start: route[0],
+      end: near,
+    };
+    await render(<RouteMap map={short} size={360} config={CONFIG} />);
+
+    const settings = screen.getByTestId('map-camera').props.defaultSettings;
+    expect(settings.bounds).toBeUndefined();
+    expect(settings.zoomLevel).toBe(16);
+    expect(settings.centerCoordinate[0]).toBeCloseTo(126.90005, 5);
+    expect(settings.centerCoordinate[1]).toBeCloseTo(37.50005, 5);
+  });
+
+  test('지도에 손가락이 닿아 있는 동안을 알려 준다(화면 스크롤을 멈추게)', async () => {
+    const onTouchingChange = jest.fn();
+    await render(
+      <RouteMap map={map} size={360} config={CONFIG} onTouchingChange={onTouchingChange} />,
+    );
+    const area = screen.getByLabelText('경로 지도');
+
+    fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}] } });
+    expect(onTouchingChange).toHaveBeenLastCalledWith(true);
+    // 두 손가락 중 하나만 떼면 아직 닿아 있다
+    fireEvent(area, 'touchEnd', { nativeEvent: { touches: [{}] } });
+    expect(onTouchingChange).toHaveBeenLastCalledWith(true);
+    fireEvent(area, 'touchEnd', { nativeEvent: { touches: [] } });
+    expect(onTouchingChange).toHaveBeenLastCalledWith(false);
+    fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}] } });
+    fireEvent(area, 'touchCancel', { nativeEvent: { touches: [] } });
+    expect(onTouchingChange).toHaveBeenLastCalledWith(false);
   });
 });

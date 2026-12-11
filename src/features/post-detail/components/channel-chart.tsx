@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View, type TextStyle } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +86,11 @@ function xLabelPosition(index: number, count: number, plotWidth: number): TextSt
   return { textAlign: 'center', marginLeft: x - X_AXIS_LABEL_WIDTH / 2 - boxLeft };
 }
 
-export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) {
+export const ChannelChart = memo(function ChannelChart({
+  channelKey,
+  channel,
+  width,
+}: ChannelChartProps) {
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const color = colors[CHANNEL_COLORS[channelKey]];
@@ -275,7 +279,7 @@ export function ChannelChart({ channelKey, channel, width }: ChannelChartProps) 
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   header: {
