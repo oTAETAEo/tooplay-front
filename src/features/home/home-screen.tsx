@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -20,6 +21,9 @@ import { useHomeFeed, useToggleLike } from './queries';
 import type { HomePost } from './types';
 import { useCollapsingHeader } from './use-collapsing-header';
 
+/** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
+const OPEN_LOCK_MS = 1000;
+
 /**
  * 홈 피드(docs/superpowers/specs/2026-12-11-home-feed-and-tab-bar-design.md).
  * 인스타그램처럼 글을 위에서 아래로 쌓고, 끝에 닿으면 다음 페이지를, 당기면 새로 불러온다.
@@ -33,6 +37,13 @@ export function HomeScreen() {
   const header = useCollapsingHeader(HOME_HEADER_HEIGHT);
   const feed = useHomeFeed();
   const toggleLike = useToggleLike({ onError: (error) => toast.show(getErrorMessage(error)) });
+  const lastOpenAt = useRef(-Infinity);
+  const openPost = (postId: number) => {
+    const now = Date.now();
+    if (now - lastOpenAt.current < OPEN_LOCK_MS) return;
+    lastOpenAt.current = now;
+    router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } });
+  };
 
   const posts = uniqueById(feed.data?.pages.flatMap((page) => page.activitySimples) ?? []);
 
@@ -65,9 +76,7 @@ export function HomeScreen() {
             post={item}
             width={width}
             onToggleLike={(postId, liked) => toggleLike.mutate({ postId, liked })}
-            onOpen={(postId) =>
-              router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } })
-            }
+            onOpen={openPost}
           />
         )}
         ListEmptyComponent={<EmptyView title={t('home.emptyTitle')} />}

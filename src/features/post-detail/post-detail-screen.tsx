@@ -27,6 +27,7 @@ import { SocialBox } from './components/social-box';
 import { StatGrid } from './components/stat-grid';
 import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
 import type { PostDetail } from './types';
+import { useAfterTransition, useStaggeredCount } from './use-deferred-render';
 
 /** 뒤로 가기 원형 버튼 지름(pt) */
 const BACK_SIZE = 40;
@@ -104,12 +105,18 @@ export function PostDetailScreen({
     </View>
   );
 
-  if (detail.isPending) return withBack(<LoadingView />);
   const received = detail.data;
   const post =
     received && !received.map?.encoded_polyline && fallbackMap
       ? { ...received, map: fallbackMap }
       : received;
+  // 그래프는 무거워(개발 빌드에서 다섯 개에 1초 넘게) 첫 그리기에 넣으면 화면이 늦게 넘어간다.
+  // 화면이 다 들어온 뒤 한 프레임에 하나씩 그린다
+  const channels = post ? pickChannels(post) : [];
+  const transitionDone = useAfterTransition();
+  const chartCount = useStaggeredCount(channels.length, transitionDone);
+
+  if (detail.isPending) return withBack(<LoadingView />);
   // 이미 받은 글이 있으면 백그라운드 새로고침이 실패해도 화면을 그대로 둔다. 글이 없을 때만 에러 화면이다
   if (!post) {
     // 없는 글(POST_001)이거나 글이 비어 오면 다시 시도해도 같다. 뒤로 가게 한다
@@ -181,7 +188,7 @@ export function PostDetailScreen({
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <StatGrid stats={post.stats} />
         <ActivityChips type={post.type} deviceName={deviceName} />
-        {pickChannels(post).map(({ key, channel }) => (
+        {channels.slice(0, chartCount).map(({ key, channel }) => (
           <View key={key} style={styles.chart}>
             <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
             <ChannelChart channelKey={key} channel={channel} width={chartWidth} />
