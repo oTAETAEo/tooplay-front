@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import * as Haptics from 'expo-haptics';
+
 import { ApiError } from '@/shared/api/client';
 import { colors } from '@/shared/theme';
 import { setupI18n } from '@/shared/i18n';
@@ -343,6 +345,35 @@ describe('PostDetailScreen', () => {
     });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
   });
+
+  // 그래프 순서: 파워, 심박수, 속도, 케이던스, 고도(각 점 5개)
+  test.each([0, 1, 2, 3, 4])(
+    '%i번째 그래프를 끝까지 끌어도 진동은 그 그래프에서만, 같은 횟수로 울린다',
+    async (chartIndex) => {
+      mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+      await renderScreen();
+      await waitFor(() => expect(screen.getAllByTestId('chart-pointer')).toHaveLength(5));
+      const area = screen.getAllByTestId('chart-pointer')[chartIndex];
+      // 그래프 그림 폭 = 화면 폭 - 좌우 여백 32 - 세로축 글자 36. 점 5개라 4칸
+      const step = (Dimensions.get('window').width - 32 - 36) / 4;
+      const touch = (x: number) => ({
+        nativeEvent: { locationX: x, locationY: 50, pageX: x, pageY: 50 },
+      });
+
+      await fireEvent(area, 'responderGrant', touch(0));
+      for (const i of [1, 2, 3, 4]) await fireEvent(area, 'responderMove', touch(step * i));
+
+      // 시작할 때 한 번(impact) + 점이 바뀐 3번(selection). 따라 움직인 다른 4개 그래프는 울리지 않는다
+      expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+      expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
+      expect(screen.getAllByTestId('chart-value')).toHaveLength(5);
+      expect(screen.getAllByTestId('chart-pointer-dot')).toHaveLength(5);
+
+      await fireEvent(area, 'responderRelease', touch(step * 4));
+      expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+      expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
+    },
+  );
 
   test('불러오는 중에도 뒤로 가기 버튼이 있다', async () => {
     mockGetPostDetail.mockReturnValue(new Promise(() => {}));
