@@ -1,4 +1,4 @@
-import { formatCount, formatDistanceKm } from './format';
+import { formatCount, formatDistanceKm } from './number-format';
 
 describe('운동 기록 숫자', () => {
   test('거리는 소수 한 자리, 천 단위 쉼표', () => {

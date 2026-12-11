@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { layout, useTheme } from '@/shared/theme';
 import { AppText, Icon } from '@/shared/ui';
 
-import { formatCount } from '../format';
+import { formatCount } from '@/shared/lib/number-format';
 import type { HomePost } from '../types';
 
 const ICON_SIZE = 26;

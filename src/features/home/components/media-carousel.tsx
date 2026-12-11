@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/shared/theme';
 import { Icon } from '@/shared/ui';
 
-import { getMapboxConfig, type MapboxConfig } from '../map-image';
+import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import type { HomePost, HomePostMedia } from '../types';
 import { RouteMapImage } from './route-map-image';
 

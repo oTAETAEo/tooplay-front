@@ -3,7 +3,9 @@ import { StyleSheet } from 'react-native';
 
 import { setupI18n } from '@/shared/i18n';
 
-import { decodePolyline, fitViewport, projectToImage } from '../map-image';
+import { decodePolyline } from '@/shared/lib/polyline';
+
+import { fitViewport, projectToImage } from '../map-image';
 import { MAP_PADDING, RouteMapImage } from './route-map-image';
 
 const SIZE = 360;
