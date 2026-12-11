@@ -1,0 +1,16 @@
+{
+  "title": "コメント",
+  "unknownAuthor": "不明なユーザー",
+  "placeholder": "{{name}}さんにコメントを追加",
+  "placeholderNoName": "コメントを追加",
+  "post": "投稿",
+  "empty": "まだコメントはありません",
+  "emptyDescription": "最初のコメントを書いてみましょう",
+  "delete": "削除",
+  "report": "報告",
+  "cancel": "キャンセル",
+  "deleteConfirm": "コメントを削除しますか？",
+  "reportConfirm": "このコメントを報告しますか？",
+  "reported": "報告しました",
+  "loadError": "コメントを読み込めませんでした"
+}
