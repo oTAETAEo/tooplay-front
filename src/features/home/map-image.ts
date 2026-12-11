@@ -131,6 +131,73 @@ export function projectToImage(point: LatLng, viewport: MapViewport, size: MapSi
   };
 }
 
+/**
+ * 출발·도착 꼬리표의 왼쪽 위치(dp). 원하는 쪽(side)에 자리가 없으면 반대쪽에 붙이고,
+ * 양쪽 모두 없으면 이미지 안쪽 끝에 붙여서 꼬리표가 이미지 밖으로 잘리지 않게 한다.
+ */
+export function placeMarkerLabel({
+  x,
+  labelWidth,
+  mapWidth,
+  side,
+  gap,
+  margin,
+}: {
+  /** 점의 가로 위치 */
+  x: number;
+  labelWidth: number;
+  mapWidth: number;
+  side: 'left' | 'right';
+  /** 점 가운데와 꼬리표 사이 거리 */
+  gap: number;
+  /** 이미지 가장자리와 꼬리표 사이 최소 여백 */
+  margin: number;
+}): number {
+  const min = margin;
+  const max = mapWidth - margin - labelWidth;
+  const left = x - gap - labelWidth;
+  const right = x + gap;
+  const [preferred, other] = side === 'left' ? [left, right] : [right, left];
+  const fits = (value: number) => value >= min && value <= max;
+
+  if (fits(preferred)) return preferred;
+  if (fits(other)) return other;
+  return Math.max(min, Math.min(max, preferred));
+}
+
+type LabelBox = { left: number; centerY: number; width: number; height: number };
+
+/**
+ * 출발점과 도착점이 가까우면 두 꼬리표가 겹친다. 겹칠 때만 위에 있던 꼬리표는 위로,
+ * 아래 꼬리표는 아래로 벌려 spacing만큼 띄운다. 돌려주는 값은 두 꼬리표의 세로 가운데(dp)다.
+ */
+export function separateMarkerLabels(
+  a: LabelBox,
+  b: LabelBox,
+  { spacing, mapHeight, margin }: { spacing: number; mapHeight: number; margin: number },
+): [number, number] {
+  const overlapsX = a.left < b.left + b.width && b.left < a.left + a.width;
+  const distance = (a.height + b.height) / 2 + spacing;
+  if (!overlapsX || Math.abs(a.centerY - b.centerY) >= distance) return [a.centerY, b.centerY];
+
+  const aOnTop = a.centerY <= b.centerY;
+  const [upper, lower] = aOnTop ? [a, b] : [b, a];
+  const mid = (a.centerY + b.centerY) / 2;
+  let up = mid - distance / 2;
+  let down = mid + distance / 2;
+
+  const minUp = margin + upper.height / 2;
+  const maxDown = mapHeight - margin - lower.height / 2;
+  if (up < minUp) {
+    up = minUp;
+    down = up + distance;
+  } else if (down > maxDown) {
+    down = maxDown;
+    up = down - distance;
+  }
+  return aOnTop ? [up, down] : [down, up];
+}
+
 function thin(points: LatLng[], every: number): LatLng[] {
   const kept = points.filter((_, i) => i % every === 0);
   const last = points.at(-1);

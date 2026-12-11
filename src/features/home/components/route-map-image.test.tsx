@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { setupI18n } from '@/shared/i18n';
 
@@ -45,6 +46,41 @@ describe('RouteMapImage', () => {
     expect(screen.getByTestId('map-finish-dot')).toHaveStyle({ left: end.x, top: end.y });
     expect(screen.getByText('START')).toBeOnTheScreen();
     expect(screen.getByText('FINISH')).toBeOnTheScreen();
+  });
+
+  test('꼬리표 폭을 잰 뒤 이미지 밖으로 잘리지 않게 둔다', async () => {
+    await render(<RouteMapImage map={map} size={SIZE} config={config} />);
+    const LABEL_WIDTH = 100;
+
+    for (const kind of ['start', 'finish']) {
+      const label = screen.getByTestId(`map-${kind}-label`);
+      // 폭을 재기 전에는 엉뚱한 자리에 보이지 않게 숨긴다
+      expect(label).toHaveStyle({ opacity: 0 });
+
+      await fireEvent(label, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: LABEL_WIDTH, height: 20 } },
+      });
+
+      const { left } = StyleSheet.flatten(screen.getByTestId(`map-${kind}-label`).props.style);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + LABEL_WIDTH).toBeLessThanOrEqual(SIZE);
+      expect(screen.getByTestId(`map-${kind}-label`)).toHaveStyle({ opacity: 1 });
+    }
+  });
+
+  test('출발점과 도착점이 같은 곳이면 두 꼬리표를 겹치지 않게 위아래로 벌린다', async () => {
+    await render(<RouteMapImage map={{ ...map, end: map.start }} size={SIZE} config={config} />);
+    const layout = { x: 0, y: 0, width: 60, height: 20 };
+
+    for (const kind of ['start', 'finish']) {
+      await fireEvent(screen.getByTestId(`map-${kind}-label`), 'layout', {
+        nativeEvent: { layout },
+      });
+    }
+
+    const topOf = (kind: string) =>
+      StyleSheet.flatten(screen.getByTestId(`map-${kind}-label`).props.style).top as number;
+    expect(Math.abs(topOf('start') - topOf('finish'))).toBeGreaterThanOrEqual(layout.height);
   });
 
   test('출발점, 도착점이 없으면 표시 없이 경로만 그린다', async () => {

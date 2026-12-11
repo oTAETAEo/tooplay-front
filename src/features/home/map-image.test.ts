@@ -6,6 +6,8 @@ import {
   encodePolyline,
   fitViewport,
   getMapboxConfig,
+  placeMarkerLabel,
+  separateMarkerLabels,
   projectToImage,
   type LatLng,
 } from './map-image';
@@ -139,5 +141,57 @@ describe('getMapboxConfig', () => {
         EXPO_PUBLIC_MAPBOX_STYLE: 'mapbox://styles/user/abc',
       }),
     ).toEqual({ token: 'pk.x', style: 'user/abc' });
+  });
+});
+
+describe('placeMarkerLabel', () => {
+  const base = { labelWidth: 60, mapWidth: 360, gap: 12, margin: 4 };
+
+  test('자리가 있으면 원하는 쪽에 붙인다', () => {
+    expect(placeMarkerLabel({ ...base, x: 180, side: 'left' })).toBe(180 - 12 - 60);
+    expect(placeMarkerLabel({ ...base, x: 180, side: 'right' })).toBe(180 + 12);
+  });
+
+  test('왼쪽 가장자리에 가까우면 오른쪽으로 뒤집는다', () => {
+    expect(placeMarkerLabel({ ...base, x: 40, side: 'left' })).toBe(40 + 12);
+  });
+
+  test('오른쪽 가장자리에 가까우면 왼쪽으로 뒤집는다', () => {
+    expect(placeMarkerLabel({ ...base, x: 340, side: 'right' })).toBe(340 - 12 - 60);
+  });
+
+  test('양쪽 모두 자리가 없으면 이미지 안쪽 끝에 붙인다', () => {
+    const narrow = { ...base, mapWidth: 100 };
+
+    expect(placeMarkerLabel({ ...narrow, x: 50, side: 'left' })).toBe(4);
+    expect(placeMarkerLabel({ ...narrow, x: 50, side: 'right' })).toBe(100 - 4 - 60);
+  });
+});
+
+describe('separateMarkerLabels', () => {
+  const options = { spacing: 4, mapHeight: 360, margin: 4 };
+  const box = (left: number, centerY: number) => ({ left, centerY, width: 60, height: 20 });
+
+  test('겹치지 않으면 그대로 둔다', () => {
+    expect(separateMarkerLabels(box(10, 100), box(10, 200), options)).toEqual([100, 200]);
+    expect(separateMarkerLabels(box(10, 100), box(200, 100), options)).toEqual([100, 100]);
+  });
+
+  test('겹치면 위에 있던 꼬리표는 위로, 아래 꼬리표는 아래로 벌린다', () => {
+    const [a, b] = separateMarkerLabels(box(10, 100), box(20, 110), options);
+
+    expect(a).toBe(105 - 12);
+    expect(b).toBe(105 + 12);
+  });
+
+  test('세로 위치가 같으면 첫 번째 꼬리표를 위에 둔다', () => {
+    expect(separateMarkerLabels(box(10, 100), box(10, 100), options)).toEqual([88, 112]);
+  });
+
+  test('벌려도 이미지 위아래 밖으로 나가지 않는다', () => {
+    const [a, b] = separateMarkerLabels(box(10, 10), box(10, 12), options);
+
+    expect(a).toBe(4 + 10);
+    expect(b).toBe(4 + 10 + 24);
   });
 });
