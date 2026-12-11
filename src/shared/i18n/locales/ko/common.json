@@ -9,5 +9,6 @@
     "hoursAgo": "{{n}}시간 전",
     "yesterday": "어제",
     "daysAgo": "{{n}}일 전"
-  }
+  },
+  "confirm": "확인"
 }

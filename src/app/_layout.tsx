@@ -51,7 +51,7 @@ export default function RootLayout() {
                 name="terms/[type]"
                 options={{
                   presentation: 'formSheet',
-                  sheetAllowedDetents: [0.6, 1],
+                  sheetAllowedDetents: [1],
                   sheetGrabberVisible: true,
                   sheetCornerRadius: radius.lg,
                 }}

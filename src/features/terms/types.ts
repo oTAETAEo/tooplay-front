@@ -7,3 +7,16 @@ export type TermType = (typeof TERM_TYPES)[number];
 export function isTermType(value: unknown): value is TermType {
   return TERM_TYPES.includes(value as TermType);
 }
+
+/** GET /api/v1/terms 응답의 약관 하나(백엔드 GetTermsResponse.TermItem) */
+export type Term = {
+  id: number;
+  type: TermType;
+  title: string;
+  version: string;
+  /** 서식 없는 글. 화면에서는 term-content.ts로 나눠 그린다 */
+  content: string;
+  required: boolean;
+};
+
+export type GetTermsResponse = { terms: Term[] };

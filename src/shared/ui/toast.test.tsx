@@ -3,11 +3,6 @@ import { Pressable, Text } from 'react-native';
 
 import { TOAST_DURATION_MS, ToastProvider, useToast } from './toast';
 
-jest.mock(
-  'react-native-safe-area-context',
-  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
-);
-
 function Trigger({ messages }: { messages: string[] }) {
   const toast = useToast();
   return (

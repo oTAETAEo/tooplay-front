@@ -13,5 +13,8 @@
   "view": "보기",
   "viewLabel": "{{title}} 보기",
   "agreeAndStart": "모두 동의하고 시작하기",
-  "contentPreparing": "약관 내용을 준비하고 있어요."
+  "sheetIntro": "서비스의 개인정보 보호를 위한\n정책과 이용자의 권리에 대해 안내드립니다.",
+  "policyName": "정책명",
+  "effectiveDate": "시행일",
+  "notFound": "약관을 찾지 못했어요."
 }

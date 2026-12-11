@@ -3,10 +3,10 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { fontFamily, useTheme } from '@/shared/theme';
-import { AppText } from '@/shared/ui';
+import { AppText, PrimaryButton } from '@/shared/ui';
 
 import { TermRow } from './components/term-row';
 import { TERM_ITEMS } from './term-items';
@@ -36,7 +36,6 @@ const TITLE_TOP_RATIO = 222 / 800;
 
 /** 버튼 아래쪽은 화면 바닥에서 71 위 */
 const BOTTOM = 71;
-const BUTTON_HEIGHT = 52;
 /** 카드와 버튼 사이 */
 const CARD_TO_BUTTON = 19;
 /** "서비스 동의 항목" 제목과 카드 사이 */
@@ -102,19 +101,9 @@ export function TermsScreen() {
             </Fragment>
           ))}
         </View>
-        <Pressable
-          onPress={handleAgreeAndStart}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: colors.accent, borderRadius: radius.full },
-            pressed && styles.pressed,
-          ]}
-        >
-          <AppText variant="m" style={[styles.buttonText, { color: colors.onPrimary }]}>
-            {t('terms.agreeAndStart')}
-          </AppText>
-        </Pressable>
+        <View style={styles.button}>
+          <PrimaryButton label={t('terms.agreeAndStart')} onPress={handleAgreeAndStart} />
+        </View>
       </View>
     </View>
   );
@@ -167,15 +156,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 23,
   },
   button: {
-    height: BUTTON_HEIGHT,
     marginTop: CARD_TO_BUTTON,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonText: {
-    fontFamily: fontFamily.bold,
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

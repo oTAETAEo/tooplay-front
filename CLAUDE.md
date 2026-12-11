@@ -38,8 +38,11 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 아이콘은 `shared/ui`의 `Icon`으로 그린다. Material Symbols(Outlined)에서 SVG 경로를 가져와 `icon.tsx`에 추가한다. 아이콘을 PNG로 넣지 않는다.
 - 이미지는 `expo-image`, 폼은 `react-hook-form` + `zod`, 날짜 표시는 `Intl`(`shared/lib/date.ts`)을 쓴다.
 - 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트(`LoadingView`, `ErrorView`, `EmptyView`, `useToast`)로 보여준다.
+- 주황색 큰 버튼(시작하기, 확인 등)은 `shared/ui`의 `PrimaryButton`을 쓴다.
+- 바텀시트는 `app/_layout.tsx`에서 `presentation: 'formSheet'`로 띄운다. iOS에서는 react-native-screens가 화면의 첫 자식을 따라 내려가다 만난 ScrollView의 크기를 시트 전체로 덮어쓴다. 시트에 스크롤 본문과 버튼을 함께 두려면 `features/terms/term-sheet-screen.tsx`처럼 한다. 첫 자식으로 `<View collapsable={false} />`를 두고(없으면 다시 열 때 본문이 하얗게 빈다), 본문 ScrollView는 시트 전체를 채우고, 버튼은 `position: 'absolute'`로 아래에 겹치고, 본문 아래를 버튼 영역 높이만큼 비운다(ScrollView 아래에 버튼을 따로 두면 다시 열 때 본문 끝이 버튼 뒤로 숨는다).
 - 날짜는 `shared/lib/date.ts`의 `formatDate`, `formatDateTime`, `formatRelativeTime`으로 보여준다. Hermes에는 `Intl.RelativeTimeFormat`이 없으니 직접 쓰지 않는다.
 - 컴포넌트 테스트는 React Native Testing Library v14로 쓴다. `render`와 `userEvent`는 `await`한다.
+- 모든 테스트에 필요한 목(safe area 등)은 `jest.setup.ts`에 둔다. TanStack Query 훅 테스트는 `retry: false`, `gcTime: Infinity`로 클라이언트를 만들고 `afterEach`에서 `clear()`한다(안 하면 jest가 끝나지 않는다).
 - 패키지는 처음 쓰는 작업에서 `npx expo install`로 추가한다. 웹 버전은 만들지 않는다.
 
 ## 다크 모드와 다국어 ([ADR-0005](docs/adr/0005-dark-mode-and-i18n.md))

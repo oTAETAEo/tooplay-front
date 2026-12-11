@@ -13,5 +13,8 @@
   "view": "見る",
   "viewLabel": "{{title}}を見る",
   "agreeAndStart": "すべて同意して始める",
-  "contentPreparing": "規約の内容を準備しています。"
+  "sheetIntro": "サービスの個人情報保護のための\nポリシーと利用者の権利についてご案内します。",
+  "policyName": "ポリシー名",
+  "effectiveDate": "施行日",
+  "notFound": "規約が見つかりませんでした。"
 }
