@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMyProfile } from '@/shared/api/me';
@@ -14,6 +14,7 @@ import { EmojiBar } from './components/emoji-bar';
 import { canDeleteComment } from './permissions';
 import { useComments, useCreateComment, useDeleteComment, useReportComment } from './queries';
 import type { PostComment } from './types';
+import { useKeyboardInset } from './use-keyboard-inset';
 
 /** 머리("댓글") 높이 */
 const HEADER_HEIGHT = 48;
@@ -43,6 +44,7 @@ export function CommentsSheetScreen({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const toast = useToast();
   const [text, setText] = useState('');
   /** 아래에 겹쳐 둔 이모지 줄과 입력창의 높이. 목록은 이만큼 아래를 비워야 끝까지 보인다 */
@@ -123,7 +125,7 @@ export function CommentsSheetScreen({
         }
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
-          { paddingBottom: footerHeight + spacing.sm },
+          { paddingTop: HEADER_HEIGHT, paddingBottom: footerHeight + keyboardInset + spacing.sm },
           list.length === 0 && styles.emptyList,
         ]}
       />
@@ -131,19 +133,23 @@ export function CommentsSheetScreen({
   })();
 
   // 시트 구조는 features/terms/term-sheet-screen.tsx와 같다(iOS formSheet가 시트 안 ScrollView 크기를 덮어쓰는 문제).
-  // 빈 View를 첫 자식으로 두고, 목록은 시트 전체를 채우고, 아래 영역은 목록 위 아래쪽에 겹쳐 둔다.
+  // 빈 View를 첫 자식으로 두고, 목록은 시트 전체를 채우고, 머리와 아래 영역은 목록 위에 겹쳐 둔다.
+  // 머리를 목록 위에 따로 두면 iOS가 목록을 시트 맨 위(0, 0)에 붙여 첫 댓글이 머리 뒤에 겹친다(시뮬레이터에서 확인).
+  // 키보드가 올라오면 아래 영역을 키보드 위로 올린다(use-keyboard-inset.ts).
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.container, { backgroundColor: colors.surface }]}
-    >
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       <View collapsable={false} />
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={styles.body}>{body}</View>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+        ]}
+      >
         <AppText variant="m" accessibilityRole="header">
           {t('comments.title')}
         </AppText>
       </View>
-      <View style={styles.body}>{body}</View>
       <View
         onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
         style={[
@@ -151,7 +157,9 @@ export function CommentsSheetScreen({
           {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
-            paddingBottom: insets.bottom,
+            bottom: keyboardInset,
+            // 키보드가 홈 인디케이터를 가리므로 키보드가 있으면 안전 영역 대신 작은 여백만 둔다
+            paddingBottom: keyboardInset > 0 ? spacing.sm : insets.bottom,
           },
         ]}
       >
@@ -169,13 +177,17 @@ export function CommentsSheetScreen({
           avatarUrl={me?.profileImage ?? null}
         />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     height: HEADER_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',

@@ -25,14 +25,21 @@ export function useComments(postId: number) {
   });
 }
 
-/** 댓글 쓰기. 성공하면 목록을 첫 페이지부터 다시 받아 새 댓글이 맨 위에 보이게 한다. */
+/**
+ * 댓글 쓰기. 성공하면 목록을 첫 페이지부터 다시 받아 새 댓글이 맨 위에 보이게 한다.
+ * resetQueries는 받는 동안 목록을 비워 화면이 로딩으로 깜빡이므로, 첫 페이지만 남기고 그 페이지를 다시 받는다.
+ */
 export function useCreateComment(postId: number, { onSuccess }: { onSuccess?: () => void } = {}) {
   const queryClient = useQueryClient();
+  const queryKey = commentKeys.list(postId);
 
   return useMutation({
     mutationFn: (content: string) => createComment(postId, content),
     onSuccess: async () => {
-      await queryClient.resetQueries({ queryKey: commentKeys.list(postId) });
+      queryClient.setQueryData<CommentsData>(queryKey, (data) =>
+        data ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
+      );
+      await queryClient.refetchQueries({ queryKey });
       onSuccess?.();
     },
   });
