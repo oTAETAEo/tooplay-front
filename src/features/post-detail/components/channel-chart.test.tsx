@@ -17,7 +17,13 @@ jest.mock('expo-haptics', () => ({
 }));
 
 beforeAll(() => setupI18n('ko'));
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  // 진동 사이 최소 간격(30ms)을 넘기도록 부를 때마다 100ms씩 흐르게 한다
+  let mockNow = 0;
+  jest.spyOn(Date, 'now').mockImplementation(() => (mockNow += 100));
+});
+afterEach(() => jest.restoreAllMocks());
 
 function chartProps() {
   return screen.getByTestId('line-chart').props;
@@ -168,6 +174,48 @@ describe('ChannelChart', () => {
     await moveTo(219);
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(2);
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  test('점이 촘촘하면 점마다가 아니라 손가락이 10pt 옮길 때마다 진동한다', async () => {
+    const { speed } = makePostDetail();
+    // 점 101개가 폭 292에 2.92pt 간격으로 놓인다
+    const dense = {
+      ...(speed as GraphChannel),
+      graph: Array.from({ length: 101 }, (_, i) => ({ t: i * 10, v: 20 + (i % 7) })),
+    };
+    await render(<ChannelChart channelKey="speed" channel={dense} width={328} />);
+    const area = screen.getByTestId('chart-pointer');
+    const touch = (x: number) => ({
+      nativeEvent: { locationX: x, locationY: 50, pageX: x, pageY: 50 },
+    });
+
+    await fireEvent(area, 'responderGrant', touch(0));
+    for (let x = 1; x <= 292; x += 1) await fireEvent(area, 'responderMove', touch(x));
+
+    // 점은 98번 바뀌지만 진동은 10pt 칸마다. 6pt 끌어야 시작하니 첫 칸(1)에서 시작해 29칸까지 28번
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(28);
+  });
+
+  test('너무 빨리 이어지면(30ms 안) 다음 진동을 건너뛴다', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1000);
+    const { power } = makePostDetail();
+    await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
+    await dragToPoint(1);
+    await fireEvent(screen.getByTestId('chart-pointer'), 'responderMove', {
+      nativeEvent: { locationX: 219, locationY: 50, pageX: 219, pageY: 50 },
+    });
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+  });
+
+  test('점은 선 한가운데에 놓인다(맨 위 눈금선이 그래프 층 위에서 6pt)', async () => {
+    const { power } = makePostDetail();
+    await render(<ChannelChart channelKey="power" channel={power as GraphChannel} width={328} />);
+    // 파워 눈금은 0~600. 3번 점 596 W의 선 높이 = 6 + 120 - 596/600 × 120 = 6.8, 점(지름 8)의 위 = 2.8
+    await dragToPoint(3);
+    const dot = StyleSheet.flatten(screen.getByTestId('chart-pointer-dot').props.style);
+    expect(dot.top).toBeCloseTo(2.8);
   });
 
   test('한 그래프를 끌면 같은 화면의 다른 그래프도 같은 시점에 선과 값을 보여 준다', async () => {

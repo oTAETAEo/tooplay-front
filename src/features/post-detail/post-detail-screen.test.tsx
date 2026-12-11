@@ -350,6 +350,9 @@ describe('PostDetailScreen', () => {
   test.each([0, 1, 2, 3, 4])(
     '%i번째 그래프를 끝까지 끌어도 진동은 그 그래프에서만, 같은 횟수로 울린다',
     async (chartIndex) => {
+      // 진동 사이 최소 간격(30ms)을 넘기도록 부를 때마다 100ms씩 흐르게 한다
+      let mockNow = Date.now();
+      const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => (mockNow += 100));
       mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
       await renderScreen();
       await waitFor(() => expect(screen.getAllByTestId('chart-pointer')).toHaveLength(5));
@@ -372,6 +375,7 @@ describe('PostDetailScreen', () => {
       await fireEvent(area, 'responderRelease', touch(step * 4));
       expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
       expect(Haptics.selectionAsync).toHaveBeenCalledTimes(3);
+      nowSpy.mockRestore();
     },
   );
 

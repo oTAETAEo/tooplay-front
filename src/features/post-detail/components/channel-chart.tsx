@@ -29,9 +29,20 @@ const PLOT_PADDING_V = 8;
 const Y_AXIS_LABEL_WIDTH = 36;
 /** 시안에서 잰 그래프 높이(x축 글자 제외) */
 const CHART_HEIGHT = 120;
-/** 라이브러리가 그래프 그림 위에 두는 여백(pt). 선의 세로 위치 = 이 여백 + 높이 - 값 비율 × 높이(gifted-charts-core getY) */
-const CHART_TOP_GAP = 10;
+/**
+ * 라이브러리가 그래프 그림 위에 두는 여백(pt). 맨 위 눈금선(최댓값)이 이 높이에 그려진다.
+ * 기본 yAxisExtraHeight(높이의 1/20)이다. 시뮬레이터 화면에서 맨 위 눈금선과 0 눈금선이 층 위에서 6pt, 126pt에 있었다.
+ * 선의 세로 위치 = 이 여백 + 높이 - 값 비율 × 높이
+ */
+const CHART_TOP_GAP = CHART_HEIGHT / 20;
 const X_AXIS_LABEL_WIDTH = 40;
+/**
+ * 끄는 동안 이만큼(pt) 움직일 때마다 진동한다. 점은 2~3pt 간격으로 촘촘해서 점마다 부르면
+ * 1초에 수십 번 불러 iOS가 너무 잦은 진동을 건너뛴다. 그러면 울렸다 말았다 하므로 손가락 거리로 간격을 둔다
+ */
+const HAPTIC_STEP_PT = 10;
+/** 두 진동 사이 최소 간격(ms). 빠르게 끌어도 하나하나 또렷하게 느껴지도록 한다 */
+const HAPTIC_MIN_INTERVAL_MS = 30;
 const Y_SECTION_COUNT = 4;
 /** 평균 점선의 한 칸과 빈칸 길이(pt). 시안(post-detail-mockup.png)의 촘촘한 점선 */
 const REFERENCE_DASH = 2;
@@ -217,16 +228,28 @@ export const ChannelChart = memo(function ChannelChart({
   const [cursor, setCursor] = useChartCursor();
   const pointerIndex = cursorIndexFor(cursor, channelKey, series.points, channel.xAxisUnit);
   const shownIndex = useRef<number | null>(null);
+  const lastTick = useRef({ step: 0, at: 0 });
   // 이 그래프를 끌 때만 부른다. 따라 움직이는 그래프는 진동하지 않는다
   const handlePointer = (next: number | null) => {
     const prev = shownIndex.current;
     shownIndex.current = next;
-    if (prev === null && next !== null) {
-      // 값 보기를 시작했다는 가벼운 진동
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } else if (next !== null) {
-      // 끄는 동안 가리키는 점이 바뀔 때마다 짧게 진동한다
-      void Haptics.selectionAsync();
+    if (next !== null) {
+      // 손가락이 HAPTIC_STEP_PT만큼 옮겨 갈 때마다 한 칸. 점이 듬성하면(간격이 더 넓으면) 점마다 한 칸이다
+      const spacing = plotWidth / Math.max(series.points.length - 1, 1);
+      const step = Math.round((next * spacing) / HAPTIC_STEP_PT);
+      const now = Date.now();
+      if (prev === null) {
+        // 값 보기를 시작했다는 가벼운 진동
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        lastTick.current = { step, at: now };
+      } else if (
+        step !== lastTick.current.step &&
+        now - lastTick.current.at >= HAPTIC_MIN_INTERVAL_MS
+      ) {
+        // 끄는 동안 한 칸 옮길 때마다 짧게 진동한다
+        void Haptics.selectionAsync();
+        lastTick.current = { step, at: now };
+      }
     }
     if ((prev === null) !== (next === null)) onScrubbingChange?.(next !== null);
     const point = next === null ? undefined : series.points[next];
