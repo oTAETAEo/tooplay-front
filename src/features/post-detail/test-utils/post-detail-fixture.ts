@@ -34,7 +34,7 @@ export function makePostDetail(overrides: Partial<PostDetail> = {}): PostDetail 
     content: 'Great Ride! 오늘도 즐겁게 달렸습니다.',
     stats: [
       { key: 'distance', label: '거리', value: 42.5, unit: 'km' },
-      { key: 'total_elevation_gain', label: '총 고도', value: 334, unit: 'm' },
+      { key: 'elev_gain', label: '고도', value: 334, unit: 'm' },
       { key: 'moving_time', label: '운동시간', value: 4350, unit: null },
       { key: 'avg_speed', label: '평균 속도', value: 21, unit: 'km/h' },
       { key: 'avg_power', label: '평균 파워', value: 104, unit: 'W' },

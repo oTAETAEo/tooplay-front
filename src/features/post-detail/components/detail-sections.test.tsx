@@ -115,6 +115,20 @@ describe('StatGrid', () => {
     expect(screen.getByText('1:12:30')).toBeOnTheScreen();
   });
 
+  test('아는 key는 서버 label과 달라도 앱 문구를 쓴다', async () => {
+    await render(
+      <StatGrid stats={[{ key: 'moving_time', label: 'SERVER', value: 4350, unit: null }]} />,
+    );
+    expect(screen.getByText('운동시간')).toBeOnTheScreen();
+    expect(screen.queryByText('SERVER')).not.toBeOnTheScreen();
+  });
+
+  test('고도 카드는 서버 이름 "고도" 대신 "총 고도"를 보여 준다', async () => {
+    await render(<StatGrid stats={makePostDetail().stats} />);
+    expect(screen.getByText('총 고도')).toBeOnTheScreen();
+    expect(screen.queryByText('고도')).not.toBeOnTheScreen();
+  });
+
   test('모르는 key는 서버가 준 이름을 쓴다', async () => {
     await render(<StatGrid stats={[{ key: 'foo', label: '서버 이름', value: 3, unit: 'x' }]} />);
     expect(screen.getByText('서버 이름')).toBeOnTheScreen();
