@@ -56,10 +56,15 @@ afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 describe('HomeScreen', () => {
   test('불러오는 동안 로딩을 보여 주고, 받으면 글을 보여 준다', async () => {
-    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    // 바로 답하는 목은 기기 속도에 따라 render가 끝나기 전에 글이 그려져 로딩을 못 본다(CI에서 실패).
+    // 응답을 붙잡아 두고 로딩을 확인한 뒤 응답을 보낸다.
+    let respond: (page: ReturnType<typeof makePage>) => void = () => undefined;
+    mockGetHomeFeed.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
     await render(<HomeScreen />);
 
     expect(screen.getByLabelText('불러오는 중')).toBeOnTheScreen();
+
+    respond(makePage([makePost()]));
     expect(await screen.findByText('제동은옵션')).toBeOnTheScreen();
   });
 
