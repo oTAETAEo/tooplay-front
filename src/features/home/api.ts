@@ -1,6 +1,6 @@
 import { api } from '@/shared/api/client';
 
-import type { HomeFeedPage, MyProfile } from './types';
+import type { HomeFeedPage } from './types';
 
 export const HOME_FEED_PAGE_SIZE = 20;
 
@@ -16,9 +16,4 @@ export function likePost(postId: number) {
 
 export function unlikePost(postId: number) {
   return api.delete<void>(`/api/v1/post/${postId}/like`);
-}
-
-/** 홈 위쪽의 내 프로필 사진 */
-export function getMyProfile() {
-  return api.get<MyProfile>('/api/v1/users/me');
 }

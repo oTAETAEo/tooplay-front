@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +15,7 @@ type PostActionsProps = {
   onToggleLike: (postId: number, liked: boolean) => void;
 };
 
-/** 좋아요, 댓글, 공유. 댓글 화면은 아직 없다. */
+/** 좋아요, 댓글, 공유. 댓글은 바텀시트(app/post/[postId]/comments)로 연다. */
 export function PostActions({ post, onToggleLike }: PostActionsProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -40,6 +41,16 @@ export function PostActions({ post, onToggleLike }: PostActionsProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('home.comment')}
+        onPress={() =>
+          router.push({
+            pathname: '/post/[postId]/comments',
+            params: {
+              postId: String(post.id),
+              authorId: String(post.author?.userId ?? ''),
+              authorName: post.author?.nickname ?? '',
+            },
+          })
+        }
         hitSlop={6}
         style={styles.action}
       >

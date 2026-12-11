@@ -1,6 +1,6 @@
 import { api } from '@/shared/api/client';
 
-import { getHomeFeed, getMyProfile, HOME_FEED_PAGE_SIZE, likePost, unlikePost } from './api';
+import { getHomeFeed, HOME_FEED_PAGE_SIZE, likePost, unlikePost } from './api';
 
 jest.mock('@/shared/api/client', () => ({
   api: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -25,11 +25,5 @@ describe('홈 API', () => {
 
     expect(mockApi.post).toHaveBeenCalledWith('/api/v1/post/5/like');
     expect(mockApi.delete).toHaveBeenCalledWith('/api/v1/post/5/like');
-  });
-
-  test('내 정보는 /api/v1/users/me', async () => {
-    await getMyProfile();
-
-    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/users/me');
   });
 });

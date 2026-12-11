@@ -1,18 +1,17 @@
 import {
   useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from '@tanstack/react-query';
 
-import { getHomeFeed, getMyProfile, likePost, unlikePost } from './api';
+import { getHomeFeed, likePost, unlikePost } from './api';
 import type { HomeFeedPage } from './types';
 
 export const homeKeys = {
   all: ['home'] as const,
   feed: () => [...homeKeys.all, 'feed'] as const,
-  me: () => [...homeKeys.all, 'me'] as const,
 };
 
 type FeedData = InfiniteData<HomeFeedPage, number>;
@@ -25,10 +24,6 @@ export function useHomeFeed() {
     initialPageParam: 0,
     getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
   });
-}
-
-export function useMyProfile() {
-  return useQuery({ queryKey: homeKeys.me(), queryFn: getMyProfile });
 }
 
 type ToggleLike = { postId: number; liked: boolean };
@@ -73,5 +68,26 @@ export function useToggleLike({ onError }: { onError?: (error: unknown) => void 
       }
       onError?.(error);
     },
+  });
+}
+
+/**
+ * 댓글을 쓰거나 지운 뒤 피드에 보이는 그 글의 댓글 수를 맞춘다.
+ * 댓글 시트(다른 기능)는 이 파일을 import하지 않고, 라우트 파일이 이 함수를 이어 준다.
+ */
+export function adjustCommentCount(queryClient: QueryClient, postId: number, delta: 1 | -1) {
+  queryClient.setQueryData<FeedData>(homeKeys.feed(), (data) => {
+    if (!data) return data;
+    return {
+      ...data,
+      pages: data.pages.map((page) => ({
+        ...page,
+        activitySimples: page.activitySimples.map((post) => {
+          if (post.id !== postId || !post.social) return post;
+          const commentCount = Math.max(0, post.social.commentCount + delta);
+          return { ...post, social: { ...post.social, commentCount } };
+        }),
+      })),
+    };
   });
 }
