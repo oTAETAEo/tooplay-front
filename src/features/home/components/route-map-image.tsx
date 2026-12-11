@@ -3,18 +3,17 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import type { MapboxConfig } from '@/shared/lib/mapbox';
+import { decodePolyline, type LatLng } from '@/shared/lib/polyline';
 import { radius, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
 import {
   buildStaticMapUrl,
-  decodePolyline,
   fitViewport,
   placeMarkerLabel,
   projectToImage,
   separateMarkerLabels,
-  type LatLng,
-  type MapboxConfig,
 } from '../map-image';
 import type { HomePost } from '../types';
 

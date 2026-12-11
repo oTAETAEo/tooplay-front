@@ -1,4 +1,4 @@
-import type { LatLng } from './map-image';
+import type { LatLng } from '@/shared/lib/polyline';
 
 /** 백엔드 HomePostV2ItemResponse(GET /api/v2/post/home). 객체마다 null일 수 있다. */
 export type MediaType = 'PHOTO' | 'VIDEO';

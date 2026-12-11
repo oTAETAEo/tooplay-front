@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { layout, useTheme } from '@/shared/theme';
 import { AppText, Icon, type IconName } from '@/shared/ui';
 
-import { formatCount, formatDistanceKm } from '../format';
+import { formatCount, formatDistanceKm } from '@/shared/lib/number-format';
 import type { HomePost } from '../types';
 
 type Stat = { key: string; icon: IconName; label: string; value: string; unit: string };

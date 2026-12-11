@@ -5,12 +5,12 @@ import { router } from 'expo-router';
 import { formatDateTimeDot } from '@/shared/lib/date';
 import { setupI18n } from '@/shared/i18n';
 
-import { getMapboxConfig } from '../map-image';
+import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { makePost } from '../test-utils/home-fixture';
 import { PostItem } from './post-item';
 
-jest.mock('../map-image', () => ({
-  ...jest.requireActual('../map-image'),
+jest.mock('@/shared/lib/mapbox', () => ({
+  ...jest.requireActual('@/shared/lib/mapbox'),
   getMapboxConfig: jest.fn(),
 }));
 const mockGetMapboxConfig = jest.mocked(getMapboxConfig);

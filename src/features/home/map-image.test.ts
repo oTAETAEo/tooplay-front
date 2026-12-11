@@ -2,34 +2,17 @@ import {
   MAX_URL_LENGTH,
   MAX_ZOOM,
   buildStaticMapUrl,
-  decodePolyline,
-  encodePolyline,
   fitViewport,
-  getMapboxConfig,
   placeMarkerLabel,
   separateMarkerLabels,
   projectToImage,
-  type LatLng,
 } from './map-image';
+import { decodePolyline, encodePolyline, type LatLng } from '@/shared/lib/polyline';
 
 // Google polyline 문서의 예제
 const GOOGLE_SAMPLE = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
 const SIZE = { width: 360, height: 360 };
 const config = { token: 'pk.test', style: 'mapbox/streets-v12' };
-
-describe('polyline', () => {
-  test('인코딩된 경로를 위경도 목록으로 푼다(정밀도 5)', () => {
-    expect(decodePolyline(GOOGLE_SAMPLE)).toEqual([
-      { lat: 38.5, lng: -120.2 },
-      { lat: 40.7, lng: -120.95 },
-      { lat: 43.252, lng: -126.453 },
-    ]);
-  });
-
-  test('위경도 목록을 다시 같은 문자열로 인코딩한다', () => {
-    expect(encodePolyline(decodePolyline(GOOGLE_SAMPLE))).toBe(GOOGLE_SAMPLE);
-  });
-});
 
 describe('fitViewport', () => {
   const a = { lat: 37.5, lng: 127.0 };
@@ -118,29 +101,6 @@ describe('buildStaticMapUrl', () => {
     const kept = decodePolyline(path);
     expect(kept[0]).toEqual(decodePolyline(encoded)[0]);
     expect(kept.at(-1)).toEqual(decodePolyline(encoded).at(-1));
-  });
-});
-
-describe('getMapboxConfig', () => {
-  test('토큰이 없으면 null이다', () => {
-    expect(getMapboxConfig({})).toBeNull();
-    expect(getMapboxConfig({ EXPO_PUBLIC_MAPBOX_TOKEN: '' })).toBeNull();
-  });
-
-  test('스타일이 없으면 기본 스타일을 쓴다', () => {
-    expect(getMapboxConfig({ EXPO_PUBLIC_MAPBOX_TOKEN: 'pk.x' })).toEqual({
-      token: 'pk.x',
-      style: 'mapbox/streets-v12',
-    });
-  });
-
-  test('mapbox:// 스타일 주소는 사용자/스타일 모양으로 바꾼다', () => {
-    expect(
-      getMapboxConfig({
-        EXPO_PUBLIC_MAPBOX_TOKEN: 'pk.x',
-        EXPO_PUBLIC_MAPBOX_STYLE: 'mapbox://styles/user/abc',
-      }),
-    ).toEqual({ token: 'pk.x', style: 'user/abc' });
   });
 });
 
