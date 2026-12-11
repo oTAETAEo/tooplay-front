@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -61,6 +61,9 @@ export function PostDetailScreen({
   const { width } = useWindowDimensions();
   const toast = useToast();
   const [pastHero, setPastHero] = useState(false);
+  // 지도를 두 손가락으로 확대하거나 끄는 동안 화면이 같이 위아래로 움직이지 않게 스크롤을 멈춘다
+  const [mapTouching, setMapTouching] = useState(false);
+  const handleMapTouching = useCallback((touching: boolean) => setMapTouching(touching), []);
 
   const detail = usePostDetail(postId);
   useRecordView(postId);
@@ -152,12 +155,18 @@ export function PostDetailScreen({
         testID="detail-scroll"
         onScroll={handleScroll}
         scrollEventThrottle={16}
+        scrollEnabled={!mapTouching}
         contentContainerStyle={styles.content}
         // 맨 위 영역이 상태 표시줄 밑까지 올라가야 하니 자동 여백을 끈다
         contentInsetAdjustmentBehavior="never"
       >
         {showHero ? (
-          <PostHero map={post.map} images={post.images} size={width} />
+          <PostHero
+            map={post.map}
+            images={post.images}
+            size={width}
+            onMapTouchingChange={handleMapTouching}
+          />
         ) : (
           <View
             testID="hero-spacer"

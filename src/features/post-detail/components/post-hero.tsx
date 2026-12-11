@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -24,10 +24,20 @@ type PostHeroProps = {
   images: DetailMedia[];
   /** 정사각형 한 변(pt) */
   size: number;
+  /** 지도에 손가락이 닿아 있는지 알린다(RouteMap의 onTouchingChange) */
+  onMapTouchingChange?: (touching: boolean) => void;
 };
 
-/** 글 상세 맨 위. 움직이는 지도와 사진 넘겨보기를 오른쪽 아래 버튼으로 바꾼다. */
-export function PostHero({ map, images, size }: PostHeroProps) {
+/**
+ * 글 상세 맨 위. 움직이는 지도와 사진 넘겨보기를 오른쪽 아래 버튼으로 바꾼다.
+ * 지도를 만질 때마다 화면이 스크롤을 켜고 끄며 다시 그려지니, props가 같으면 다시 그리지 않는다.
+ */
+export const PostHero = memo(function PostHero({
+  map,
+  images,
+  size,
+  onMapTouchingChange,
+}: PostHeroProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [showPhotos, setShowPhotos] = useState(false);
@@ -46,7 +56,7 @@ export function PostHero({ map, images, size }: PostHeroProps) {
       {photosVisible || !config || !map ? (
         <PhotoPager images={images} size={size} />
       ) : (
-        <RouteMap map={map} size={size} config={config} />
+        <RouteMap map={map} size={size} config={config} onTouchingChange={onMapTouchingChange} />
       )}
       {canToggle && (
         <Pressable
@@ -64,7 +74,7 @@ export function PostHero({ map, images, size }: PostHeroProps) {
       )}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   toggle: {

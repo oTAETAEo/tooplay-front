@@ -303,6 +303,20 @@ describe('PostDetailScreen', () => {
     expect(screen.queryByTestId('hero-spacer')).toBeNull();
   });
 
+  test('지도에 손가락이 닿아 있는 동안은 화면이 위아래로 스크롤되지 않는다', async () => {
+    jest.mocked(getMapboxConfig).mockReturnValue({ token: 'pk.test', style: 'mapbox/streets-v12' });
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+    const area = screen.getByLabelText('경로 지도');
+
+    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
+    await fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}, {}] } });
+    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
+    await fireEvent(area, 'touchEnd', { nativeEvent: { touches: [] } });
+    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
+  });
+
   test('불러오는 중에도 뒤로 가기 버튼이 있다', async () => {
     mockGetPostDetail.mockReturnValue(new Promise(() => {}));
     const { onBack } = await renderScreen();
