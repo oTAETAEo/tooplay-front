@@ -44,6 +44,11 @@ function setLiked(data: FeedData | undefined, { postId, liked }: ToggleLike) {
   };
 }
 
+/** 피드 캐시의 글 하나 좋아요 상태를 바꾼다. 글 상세에서 누른 좋아요도 피드에 이어 준다. */
+export function setFeedLiked(queryClient: QueryClient, postId: number, liked: boolean) {
+  queryClient.setQueryData<FeedData>(homeKeys.feed(), (data) => setLiked(data, { postId, liked }));
+}
+
 /**
  * 좋아요 누르기/취소. 누르자마자 화면에 반영하고(낙관적 업데이트), 서버가 실패하면 되돌린다.
  * 성공해도 목록을 다시 받지 않는다(보던 위치와 다른 글이 흔들리지 않게).
@@ -56,15 +61,13 @@ export function useToggleLike({ onError }: { onError?: (error: unknown) => void 
     onMutate: async (variables) => {
       await queryClient.cancelQueries({ queryKey: homeKeys.feed() });
       const previous = queryClient.getQueryData<FeedData>(homeKeys.feed());
-      queryClient.setQueryData<FeedData>(homeKeys.feed(), (data) => setLiked(data, variables));
+      setFeedLiked(queryClient, variables.postId, variables.liked);
       return { previous };
     },
     onError: (error, variables, context) => {
       // 실패한 그 동작만 되돌린다. 뒤에 누른 동작이 있어도 지우지 않는다.
       if (context?.previous) {
-        queryClient.setQueryData<FeedData>(homeKeys.feed(), (data) =>
-          setLiked(data, { ...variables, liked: !variables.liked }),
-        );
+        setFeedLiked(queryClient, variables.postId, !variables.liked);
       }
       onError?.(error);
     },
