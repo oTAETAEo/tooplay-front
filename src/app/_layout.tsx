@@ -47,6 +47,16 @@ export default function RootLayout() {
             <Stack.Protected guard={signedIn}>
               {/* 탭 화면들. 첫 탭(홈)이 앱의 첫 경로("/")라 로그인 상태면 앱을 열 때 바로 나온다 */}
               <Stack.Screen name="(tabs)" />
+              {/* 피드의 댓글 버튼으로 여는 댓글 시트. 처음엔 70%, 끝까지 늘릴 수 있다 */}
+              <Stack.Screen
+                name="post/[postId]/comments"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: [0.7, 1],
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: radius.lg,
+                }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="login" />
