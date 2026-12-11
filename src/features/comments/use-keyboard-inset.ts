@@ -4,9 +4,9 @@ import { Dimensions, Keyboard, Platform, type KeyboardEvent } from 'react-native
 /**
  * 키보드가 화면 아래를 가린 높이. 키보드가 없으면 0.
  *
- * formSheet 안에서는 KeyboardAvoidingView가 시트 위치를 잘못 재서 아무것도 밀어 올리지 못한다.
- * 시트는 늘 화면 아래에 붙어 있으니, 화면 아래에서 키보드 윗변까지를 재서 아래 영역을 그만큼 올린다.
- * Android는 창 크기가 키보드만큼 줄어들어(adjustResize) 따로 올릴 필요가 없다.
+ * 댓글 시트의 입력 영역은 gorhom이 키보드 위로 올린다. 이 값은 키보드가 홈 인디케이터를 가렸는지 보고
+ * 입력 영역 아래 여백(안전 영역 또는 작은 여백)을 고르는 데만 쓴다.
+ * Android는 창 크기가 키보드만큼 줄어들어(adjustResize) 늘 0이다.
  */
 export function useKeyboardInset(): number {
   const [inset, setInset] = useState(0);
