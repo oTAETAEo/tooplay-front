@@ -6,5 +6,6 @@
   "photo": "写真",
   "openPost": "投稿の詳細を見る",
   "mediaPosition": "{{total}}枚中{{n}}枚目",
-  "emptyTitle": "まだSHOKがありません"
+  "emptyTitle": "まだSHOKがありません",
+  "unavailable": "表示できないショクです"
 }

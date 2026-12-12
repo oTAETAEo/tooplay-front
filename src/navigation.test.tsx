@@ -166,3 +166,24 @@ describe('프로필과 팔로우 목록 라우트', () => {
     expect(await screen.findByLabelText('팔로우 취소')).toBeOnTheScreen();
   });
 });
+
+describe('쇽 이어 보기 라우트', () => {
+  test('/shok/{id}는 쇽 탭이 아니라 탭 위에 쌓인 이어 보기를 연다', async () => {
+    mockRestoredStatus = 'signedIn';
+    await renderRouter('./src/app', { initialUrl: '/shok/5?keyword=run' });
+
+    await expectPathname('/shok/5');
+    expect(await screen.findByTestId('shok-viewer-screen')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeOnTheScreen();
+  });
+
+  test('/shok/{숫자가 아닌 id}는 에러 화면을 보인다', async () => {
+    mockRestoredStatus = 'signedIn';
+    await renderRouter('./src/app', { initialUrl: '/shok/abc' });
+
+    expect(
+      await screen.findByText('문제가 발생했어요. 잠시 후 다시 시도해 주세요.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('shok-viewer-screen')).toBeNull();
+  });
+});

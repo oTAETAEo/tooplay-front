@@ -6,5 +6,6 @@
   "photo": "사진",
   "openPost": "글 자세히 보기",
   "mediaPosition": "{{total}}장 중 {{n}}번째",
-  "emptyTitle": "아직 볼 쇽이 없어요"
+  "emptyTitle": "아직 볼 쇽이 없어요",
+  "unavailable": "볼 수 없는 쇽이에요"
 }
