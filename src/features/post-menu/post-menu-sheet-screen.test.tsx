@@ -26,10 +26,14 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 const onClose = jest.fn();
+const onEdit = jest.fn();
 function renderSheet(isMine: boolean) {
-  return render(<PostMenuSheetScreen postId={5} isMine={isMine} onClose={onClose} />, {
-    wrapper: Wrapper,
-  });
+  return render(
+    <PostMenuSheetScreen postId={5} isMine={isMine} onEdit={onEdit} onClose={onClose} />,
+    {
+      wrapper: Wrapper,
+    },
+  );
 }
 
 /** Alert.alert로 띄운 마지막 확인 창에서 그 이름의 버튼을 누른다 */
@@ -65,13 +69,15 @@ describe('PostMenuSheetScreen', () => {
     expect(screen.getByRole('button', { name: '신고하기' })).toBeOnTheScreen();
   });
 
-  test('수정하기는 아직 시트만 닫는다', async () => {
+  test('수정하기는 수정 화면을 열겠다고 알리고 시트를 닫는다', async () => {
     const user = userEvent.setup();
     await renderSheet(true);
 
     await user.press(screen.getByRole('button', { name: '수정하기' }));
 
+    expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onEdit.mock.invocationCallOrder[0]).toBeLessThan(onClose.mock.invocationCallOrder[0]);
     expect(mockArchive).not.toHaveBeenCalled();
   });
 
