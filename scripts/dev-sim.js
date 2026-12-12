@@ -307,7 +307,7 @@ function ensureApp(udid, sourceApp, port, topLevel, state) {
       String(port),
       path.join(app, 'Info.plist'),
     ]);
-    run('codesign', ['--force', '--sign', '-', app]);
+    run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements', app]);
     log(`앱을 설치한다: ${sourceApp} (RCTMetroPort ${port})`);
     simctl(['install', udid, app]);
   }
