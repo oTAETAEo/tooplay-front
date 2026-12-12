@@ -130,6 +130,8 @@ export function useClearRecentSearches({ onError }: { onError?: (error: unknown)
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: clearRecentSearches,
+    // 날아가는 최근 검색 요청이 끝나며 지운 줄을 되살리지 못하게 먼저 취소한다
+    onMutate: () => queryClient.cancelQueries({ queryKey: recentRootKey }),
     onSuccess: () => {
       queryClient.setQueryData<RecentSearchPage>(searchKeys.recent('preview'), emptyPage);
       queryClient.setQueryData<AllRecentData>(searchKeys.recent('all'), {

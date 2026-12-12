@@ -10,6 +10,8 @@ const SEARCH_HEIGHT = 36;
 const SEARCH_ICON_SIZE = 20;
 /** 북마크 아이콘 크기 */
 const BOOKMARK_ICON_SIZE = 24;
+/** 쇽 검색어 최대 길이. 백엔드가 100자를 넘는 검색어는 400(G002/V004)으로 거절한다(team-tooplay/backend#555) */
+export const SEARCH_KEYWORD_MAX = 100;
 
 type SearchBarProps = {
   value: string;
@@ -66,6 +68,7 @@ export function SearchBar({
           placeholder={t('search.search')}
           placeholderTextColor={colors.textSecondary}
           accessibilityLabel={t('search.search')}
+          maxLength={SEARCH_KEYWORD_MAX}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
