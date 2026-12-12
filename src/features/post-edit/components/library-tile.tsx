@@ -68,12 +68,13 @@ export const LibraryTile = memo(function LibraryTile({
             {
               borderRadius: radius.full,
               borderColor: colors.mediaText,
-              backgroundColor: order === null ? colors.mediaControl : colors.primary,
+              // 고르면 테두리와 같은 흰 동그라미에 검은 숫자(인스타그램처럼)
+              backgroundColor: order === null ? colors.mediaControl : colors.mediaText,
             },
           ]}
         >
           {order !== null && (
-            <AppText variant="xs" style={{ color: colors.onPrimary }}>
+            <AppText variant="xs" style={{ color: colors.mediaBadgeText }}>
               {order}
             </AppText>
           )}

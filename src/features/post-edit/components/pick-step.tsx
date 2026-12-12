@@ -247,12 +247,13 @@ export function PickStep({
             styles.multiButton,
             {
               borderRadius: radius.full,
-              backgroundColor: multiple ? colors.primary : colors.surfaceSubtle,
+              // 켜지면 흰 바탕에 어두운 글자(고르기 화면은 늘 어두운 테마라 반전 색이 흰색이다)
+              backgroundColor: multiple ? colors.surfaceInverse : colors.surfaceSubtle,
             },
           ]}
         >
-          <Icon name="filterNone" size={16} color={multiple ? colors.onPrimary : colors.text} />
-          <AppText variant="xs" style={{ color: multiple ? colors.onPrimary : colors.text }}>
+          <Icon name="filterNone" size={16} color={multiple ? colors.textInverse : colors.text} />
+          <AppText variant="xs" style={{ color: multiple ? colors.textInverse : colors.text }}>
             {t('postEdit.picker.multiSelectShort')}
           </AppText>
         </Pressable>
