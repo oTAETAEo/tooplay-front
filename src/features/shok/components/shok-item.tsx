@@ -34,6 +34,11 @@ type ShokItemProps = {
   onOpen: (postId: number) => void;
   /** 작성자(사진, 닉네임)를 누르면 그 회원 id로 부른다. 작성자를 모르면 누를 수 없다 */
   onAuthorPress?: (userId: number) => void;
+  /**
+   * 아래 글자와 버튼을 더 올릴 높이. 쇽 탭은 아래에 탭 바가 있어 0이고, 탭 바 없이 화면 끝까지 그리는
+   * 이어 보기는 아래 안전 영역(홈 막대, 둥근 모서리)만큼 올린다
+   */
+  bottomInset?: number;
 };
 
 /**
@@ -52,6 +57,7 @@ export const ShokItem = memo(function ShokItem({
   onToggleFollow,
   onOpen,
   onAuthorPress,
+  bottomInset = 0,
 }: ShokItemProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -78,7 +84,11 @@ export const ShokItem = memo(function ShokItem({
         style={[styles.scrim, { height: height * SCRIM_RATIO }]}
         pointerEvents="none"
       />
-      <View style={styles.overlay} pointerEvents="box-none">
+      <View
+        testID="shok-item-overlay"
+        style={[styles.overlay, { bottom: BOTTOM + bottomInset }]}
+        pointerEvents="box-none"
+      >
         <View style={styles.actions} pointerEvents="box-none">
           <ShokActions post={post} onToggleLike={onToggleLike} />
         </View>
@@ -118,7 +128,7 @@ export const ShokItem = memo(function ShokItem({
 
 const styles = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  overlay: { position: 'absolute', left: 0, right: 0, bottom: BOTTOM, gap: 24 },
+  overlay: { position: 'absolute', left: 0, right: 0, gap: 24 },
   actions: { alignItems: 'flex-end', paddingRight: RIGHT },
   info: { paddingLeft: TEXT_LEFT, paddingRight: RIGHT, gap: 10 },
   texts: { gap: 4 },

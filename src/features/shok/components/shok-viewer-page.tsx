@@ -20,6 +20,8 @@ type ShokViewerPageProps = {
   /** 내 사용자 id. 내 글에는 팔로우 버튼을 보이지 않는다 */
   myUserId: number | null;
   dotsTop: number;
+  /** 아래 안전 영역 높이. 탭 바 없이 화면 끝까지 그리므로 아래 글자와 버튼을 그만큼 올린다 */
+  bottomInset: number;
   onToggleLike: (postId: number, liked: boolean) => void;
   onToggleFollow: (userId: number, following: boolean) => void;
   onOpen: (postId: number) => void;

@@ -125,6 +125,7 @@ function ShokViewerFeed({
   loadingMore,
 }: ShokViewerFeedProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const actions = useShokItemActions();
   const { size, onLayout, activeIndex, onViewableItemsChanged, getItemLayout, dotsTop } =
     useShokPaging(startIndex);
@@ -147,6 +148,7 @@ function ShokViewerFeed({
               preload={Math.abs(index - activeIndex) <= 1}
               myUserId={myUserId}
               dotsTop={dotsTop}
+              bottomInset={insets.bottom}
               {...actions}
             />
           )}
@@ -170,7 +172,7 @@ function ShokViewerFeed({
       {loadingMore ? (
         <ActivityIndicator
           testID="shok-viewer-next-page"
-          style={styles.nextPage}
+          style={[styles.nextPage, { bottom: 16 + insets.bottom }]}
           color={colors.textInverse}
           pointerEvents="none"
         />
@@ -188,5 +190,5 @@ function uniqueByPostId(tiles: ShokTile[]) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   back: { position: 'absolute' },
-  nextPage: { position: 'absolute', left: 0, right: 0, bottom: 16 },
+  nextPage: { position: 'absolute', left: 0, right: 0 },
 });
