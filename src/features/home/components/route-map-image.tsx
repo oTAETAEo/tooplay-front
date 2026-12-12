@@ -5,8 +5,13 @@ import { useTranslation } from 'react-i18next';
 
 import type { MapboxConfig } from '@/shared/lib/mapbox';
 import { decodePolyline, type LatLng } from '@/shared/lib/polyline';
-import { radius, useTheme } from '@/shared/theme';
-import { AppText } from '@/shared/ui';
+import { useTheme } from '@/shared/theme';
+import {
+  ROUTE_MARKER_DOT_SIZE as DOT_SIZE,
+  RouteMarkerDot,
+  RouteMarkerLabel,
+  type RouteMarkerKind,
+} from '@/shared/ui';
 
 import {
   buildStaticMapUrl,
@@ -19,14 +24,11 @@ import type { HomePost } from '../types';
 
 /** 경로와 이미지 가장자리 사이 여백(pt) */
 export const MAP_PADDING = 48;
-/** 시안의 출발·도착 원 지름(약 34px ÷ 2.78) */
-const DOT_SIZE = 12;
 /** 꼬리표와 이미지 가장자리 사이 최소 여백(pt) */
 const LABEL_EDGE_MARGIN = 4;
 /** 출발·도착 꼬리표가 겹칠 때 둘 사이에 두는 간격(pt) */
 const LABEL_SPACING = 4;
 
-type MarkerKind = 'start' | 'finish';
 type LabelSize = { width: number; height: number };
 
 type RouteMapImageProps = {
@@ -41,7 +43,7 @@ export function RouteMapImage({ map, size, config }: RouteMapImageProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   // 꼬리표 크기는 글자(언어)에 따라 달라서 그려진 뒤에 잰다
-  const [labelSizes, setLabelSizes] = useState<Partial<Record<MarkerKind, LabelSize>>>({});
+  const [labelSizes, setLabelSizes] = useState<Partial<Record<RouteMarkerKind, LabelSize>>>({});
   const imageSize = { width: size, height: size };
 
   const points = decodePolyline(map.encodedPolyline ?? '');
@@ -104,19 +106,13 @@ export function RouteMapImage({ map, size, config }: RouteMapImageProps) {
       />
       {markers.map(({ kind, x, y, labelSize, left, labelCenterY }) => (
         <View key={kind} pointerEvents="none">
-          <View
+          <RouteMarkerDot
+            kind={kind}
             testID={`map-${kind}-dot`}
-            style={[
-              styles.dot,
-              {
-                left: x,
-                top: y,
-                backgroundColor: kind === 'start' ? colors.success : colors.accent,
-                borderColor: colors.surface,
-              },
-            ]}
+            style={[styles.dot, { left: x, top: y }]}
           />
-          <View
+          <RouteMarkerLabel
+            kind={kind}
             testID={`map-${kind}-label`}
             onLayout={(event) => {
               const { width, height } = event.nativeEvent.layout;
@@ -134,15 +130,9 @@ export function RouteMapImage({ map, size, config }: RouteMapImageProps) {
                 top: labelCenterY - (labelSize?.height ?? 0) / 2,
                 // 크기를 재기 전에는 엉뚱한 자리에 보이지 않게 숨긴다
                 opacity: labelSize ? 1 : 0,
-                backgroundColor: colors.surface,
-                shadowColor: colors.shadow,
               },
             ]}
-          >
-            <AppText variant="xs" style={{ color: kind === 'start' ? colors.text : colors.accent }}>
-              {t(kind === 'start' ? 'home.mapStart' : 'home.mapFinish')}
-            </AppText>
-          </View>
+          />
         </View>
       ))}
     </View>
@@ -152,20 +142,7 @@ export function RouteMapImage({ map, size, config }: RouteMapImageProps) {
 const styles = StyleSheet.create({
   dot: {
     position: 'absolute',
-    width: DOT_SIZE,
-    height: DOT_SIZE,
-    borderRadius: DOT_SIZE / 2,
-    borderWidth: 2,
     transform: [{ translateX: -DOT_SIZE / 2 }, { translateY: -DOT_SIZE / 2 }],
   },
-  label: {
-    position: 'absolute',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
-  },
+  label: { position: 'absolute' },
 });

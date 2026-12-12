@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { Platform, Pressable, Share, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
+import { openPostComments } from '@/shared/lib/post-routes';
 import { useTheme } from '@/shared/theme';
 import { AppText, Icon, type IconName } from '@/shared/ui';
 
@@ -32,34 +32,31 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
       <ActionButton
         icon={liked ? 'favoriteFill' : 'favorite'}
         iconColor={liked ? colors.accent : colors.textInverse}
-        label={t(liked ? 'shok.unlike' : 'shok.like')}
+        label={t(liked ? 'common.unlike' : 'common.like')}
         count={post.social?.likeCount ?? 0}
         onPress={() => onToggleLike(post.id, !liked)}
       />
       <ActionButton
         icon="sms"
-        label={t('shok.comment')}
+        label={t('common.comment')}
         count={post.social?.commentCount ?? 0}
         onPress={() =>
-          router.push({
-            pathname: '/post/[postId]/comments',
-            params: {
-              postId: String(post.id),
-              authorId: String(post.author?.userId ?? ''),
-              authorName: post.author?.nickname ?? '',
-            },
+          openPostComments({
+            postId: post.id,
+            authorId: post.author?.userId,
+            authorName: post.author?.nickname,
           })
         }
       />
       {shareUrl ? (
         <ActionButton
           icon="share"
-          label={t('shok.share')}
+          label={t('common.share')}
           onPress={() => Share.share({ message: shareUrl })}
         />
       ) : null}
       {/* 메뉴(신고 등)는 홈처럼 아직 없다 */}
-      <ActionButton icon="moreVert" label={t('shok.moreOptions')} />
+      <ActionButton icon="moreVert" label={t('common.moreOptions')} />
     </View>
   );
 }

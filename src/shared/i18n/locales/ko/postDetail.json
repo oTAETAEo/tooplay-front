@@ -1,16 +1,7 @@
 {
-  "back": "뒤로 가기",
   "showPhotos": "사진 보기",
   "showMap": "지도 보기",
   "routeMap": "경로 지도",
-  "mapStart": "START",
-  "mapFinish": "FINISH",
-  "video": "동영상",
-  "moreOptions": "더 보기 메뉴",
-  "like": "좋아요",
-  "unlike": "좋아요 취소",
-  "comment": "댓글",
-  "share": "공유하기",
   "stat": {
     "distance": "거리",
     "elev_gain": "총 고도",

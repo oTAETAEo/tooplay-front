@@ -1,5 +1,3 @@
-import { router } from 'expo-router';
-import { useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -12,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
+import { useOpenPost } from '@/shared/lib/post-routes';
+import { uniqueById } from '@/shared/lib/unique';
 import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
@@ -20,9 +20,6 @@ import { PostItem } from './components/post-item';
 import { useHomeFeed, useToggleLike } from './queries';
 import type { HomePost } from './types';
 import { useCollapsingHeader } from './use-collapsing-header';
-
-/** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
-const OPEN_LOCK_MS = 1000;
 
 /**
  * 홈 피드(docs/superpowers/specs/2026-12-11-home-feed-and-tab-bar-design.md).
@@ -37,13 +34,7 @@ export function HomeScreen() {
   const header = useCollapsingHeader(HOME_HEADER_HEIGHT);
   const feed = useHomeFeed();
   const toggleLike = useToggleLike({ onError: (error) => toast.show(getErrorMessage(error)) });
-  const lastOpenAt = useRef(-Infinity);
-  const openPost = (postId: number) => {
-    const now = Date.now();
-    if (now - lastOpenAt.current < OPEN_LOCK_MS) return;
-    lastOpenAt.current = now;
-    router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } });
-  };
+  const openPost = useOpenPost();
 
   const posts = uniqueById(feed.data?.pages.flatMap((page) => page.activitySimples) ?? []);
 
@@ -132,12 +123,3 @@ const styles = StyleSheet.create({
   separator: { height: StyleSheet.hairlineWidth },
   footer: { paddingVertical: 16 },
 });
-
-/**
- * 홈 피드는 페이지 번호로 나눠 받는다. 그사이 새 글이 올라오면 앞 페이지 끝 글이 다음 페이지에 또 온다.
- * 같은 key가 두 번 나오면 목록이 깨지니 먼저 온 것만 남긴다.
- */
-function uniqueById(posts: HomePost[]) {
-  const seen = new Set<number>();
-  return posts.filter((post) => (seen.has(post.id) ? false : (seen.add(post.id), true)));
-}

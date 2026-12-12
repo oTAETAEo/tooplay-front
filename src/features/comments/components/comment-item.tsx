@@ -1,10 +1,9 @@
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatRelativeTime } from '@/shared/lib/date';
 import { layout, spacing, useTheme } from '@/shared/theme';
-import { AppText, Icon } from '@/shared/ui';
+import { AppText, Avatar } from '@/shared/ui';
 
 import type { PostComment } from '../types';
 
@@ -28,13 +27,7 @@ export function CommentItem({ comment, onLongPress }: CommentItemProps) {
       onLongPress={() => onLongPress(comment)}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceSubtle }]}
     >
-      <View style={[styles.avatar, { backgroundColor: colors.surfaceSubtle }]}>
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        ) : (
-          <Icon name="personFill" size={22} color={colors.textDisabled} />
-        )}
-      </View>
+      <Avatar uri={imageUrl} size={AVATAR_SIZE} />
       <View style={styles.texts}>
         <View style={styles.meta}>
           <AppText variant="xs" numberOfLines={1} style={styles.shrink}>
@@ -57,14 +50,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm + spacing.xs,
     paddingHorizontal: layout.screenMargin,
     paddingVertical: spacing.sm + spacing.xs,
-  },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   texts: { flex: 1, gap: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   Pressable,
@@ -15,15 +14,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
+import { openPostComments } from '@/shared/lib/post-routes';
 import { layout, useTheme } from '@/shared/theme';
-import { AppText, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
+import {
+  AppText,
+  ErrorView,
+  Icon,
+  LoadingView,
+  PostActionBar,
+  PostAuthorRow,
+  useToast,
+} from '@/shared/ui';
 
 import { pickChannels } from './chart-data';
 import { ActivityChips } from './components/activity-chips';
 import { ChannelChart } from './components/channel-chart';
-import { DetailHeader } from './components/detail-header';
 import { hasHero, PostHero } from './components/post-hero';
-import { SocialBox } from './components/social-box';
 import { StatGrid } from './components/stat-grid';
 import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
 import type { PostDetail } from './types';
@@ -94,7 +100,7 @@ export function PostDetailScreen({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('postDetail.back')}
+        accessibilityLabel={t('common.back')}
         onPress={onBack}
         hitSlop={8}
         style={styles.back}
@@ -142,7 +148,7 @@ export function PostDetailScreen({
     return missing ? (
       <ErrorView
         error={new ApiError(404, 'POST_001', 'post not found')}
-        actionLabel={t('postDetail.back')}
+        actionLabel={t('common.back')}
         onRetry={onBack}
       />
     ) : (
@@ -192,7 +198,12 @@ export function PostDetailScreen({
                 style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
               />
             )}
-            <DetailHeader post={post} />
+            <PostAuthorRow
+              imageUrl={post.author?.profile_image_url}
+              nickname={post.author?.nickname}
+              createdAt={post.created_at}
+              address={post.location}
+            />
           </View>
           {post.title || post.content ? (
             <View style={[styles.texts, styles.afterHeader]}>
@@ -201,17 +212,17 @@ export function PostDetailScreen({
             </View>
           ) : null}
         </View>
-        <SocialBox
-          post={post}
+        <PostActionBar
+          liked={post.social?.isLiked ?? false}
+          likeCount={post.social?.likeCount ?? 0}
+          commentCount={post.social?.commentCount ?? 0}
+          shareUrl={post.social?.url}
           onToggleLike={(liked) => toggleLike.mutate({ postId: post.id, liked })}
           onOpenComments={() =>
-            router.push({
-              pathname: '/post/[postId]/comments',
-              params: {
-                postId: String(post.id),
-                authorId: String(post.author?.id ?? ''),
-                authorName: post.author?.nickname ?? '',
-              },
+            openPostComments({
+              postId: post.id,
+              authorId: post.author?.id,
+              authorName: post.author?.nickname,
             })
           }
         />
