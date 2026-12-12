@@ -1,4 +1,9 @@
+import { setupI18n } from '@/shared/i18n';
+
 import { formatCompactCount, formatCount, formatDistanceKm } from './number-format';
+
+// 큰 수 단위(만, 万)는 문구 파일에서 읽는다.
+beforeAll(() => setupI18n('ko'));
 
 describe('운동 기록 숫자', () => {
   test('거리는 소수 한 자리, 천 단위 쉼표', () => {

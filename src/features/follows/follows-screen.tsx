@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
+import { formatCount } from '@/shared/lib/number-format';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, Icon, useToast } from '@/shared/ui';
@@ -72,7 +73,7 @@ export function FollowsScreen({ owner = 'me', initialTab, onBack }: FollowsScree
   const labels = FOLLOW_TABS.map((tab) => {
     const name = t(`follows.tabs.${tab}`);
     const count = counts[tab];
-    return count === undefined ? name : `${count.toLocaleString()} ${name}`;
+    return count === undefined ? name : t('follows.tabWithCount', { n: formatCount(count), name });
   });
 
   const confirmRemove = (tab: 'followers' | 'followings', user: FollowUser) => {

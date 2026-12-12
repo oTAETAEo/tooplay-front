@@ -62,6 +62,11 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 새 문구 파일은 `shared/i18n/resources.ts`에 ko, ja 둘 다 등록한다. 키는 파일 이름으로 시작한다(`t('auth.continueWithGoogle')`). 한쪽 언어만 추가하면 테스트가 실패한다.
 - 에러를 화면에 보여줄 때는 `getErrorMessage(error)`를 쓴다(`shared/i18n`). 화면에서 쓸 새 에러 코드는 `errors.json`에 추가한다.
 - 에러는 서버 `message` 대신 `code`로 문구 파일에서 찾는다. 문구 파일에 없는 코드면 한국어일 때만 서버 `message`(한국어뿐이다)를 쓰고, 그 밖에는 HTTP 상태별 문구(`errors.HTTP_404` 등)를 쓴다. 모든 요청에 `Accept-Language`를 보낸다.
+- 문구를 추가하거나 바꾸면 ko와 ja를 함께 고친다. 일본어는 개발자 초안이니 PR 본문에 일본어 검토가 필요하다고 적는다. 일본어 문구에 한글이 남아 있으면 테스트가 실패한다.
+- 숫자를 넣는 문구는 `{{n}}`으로 쓴다(`count`는 i18next가 복수형 키를 찾는다). 숫자와 이름을 코드에서 이어 붙이지 않고(`` `${n} ${name}` ``) 보간 키(`'{{n}} {{name}}'`)로 만들어 언어마다 어순을 바꿀 수 있게 한다.
+- 숫자와 날짜는 `shared/lib`의 `formatCount`, `formatCompactCount`, `formatDate` 등으로 보여 준다. `toLocaleString`은 기기 지역 설정을 따라 앱 언어와 어긋난다.
+- `eslint.config.js`의 다국어 규칙이 코드 속 한글·가나·한자 문자열, JSX 안의 글자, `accessibilityLabel`·`placeholder` 문자열, 화면의 `error.message`, `toLocaleString`, `t()`의 `count`를 막는다. 걸리면 규칙을 끄지 말고 문구 파일로 옮긴다. `new Error('…')` 같은 개발자용 메시지와 테스트 파일은 규칙 밖이다.
+- `app.json`의 네이티브 문구(권한 안내 등)도 화면 문구다. 추가할 때 app.json의 `locales`로 ko, ja를 둔다.
 
 ## Figma 시안 구현
 

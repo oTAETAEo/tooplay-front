@@ -13,6 +13,6 @@
     "FOLLOWING": "フォロー中",
     "FRIEND": "友達"
   },
-  "views": "再生回数 {{count}}",
+  "views": "再生回数 {{n}}",
   "openShok": "SHOKを見る"
 }

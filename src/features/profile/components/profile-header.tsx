@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { MyProfile } from '@/shared/api/me';
+import { formatCount } from '@/shared/lib/number-format';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, Avatar } from '@/shared/ui';
 
@@ -84,7 +85,7 @@ export function ProfileHeader({ profile, action, onStatPress }: ProfileHeaderPro
               const content = (
                 <>
                   <AppText variant="m" style={{ fontFamily: fontFamily.semiBold }}>
-                    {count.toLocaleString()}
+                    {formatCount(count)}
                   </AppText>
                   <AppText variant="xs" tone="secondary" numberOfLines={1}>
                     {label}

@@ -4,6 +4,8 @@
  * 모양을 모르는 줄은 버리지 않고 문단으로 둔다. 서버 글이 바뀌어도 내용은 빠짐없이 보이게 하기 위해서다.
  */
 
+import { ARTICLE, articleLabel, EFFECTIVE_DATE } from './term-syntax';
+
 export type TermBlock =
   | { kind: 'article'; label: string; title: string }
   | { kind: 'subheading'; text: string }
@@ -15,8 +17,6 @@ export type ParsedTerm = {
   blocks: TermBlock[];
 };
 
-const EFFECTIVE_DATE = /^시행일\s*[:：]\s*(.+)$/;
-const ARTICLE = /^제\s*(\d+)\s*조\s*(.*)$/;
 const SUBHEADING = /^\d+\.\s+\S/;
 
 export function parseTermContent(content: string, title: string): ParsedTerm {
@@ -39,7 +39,7 @@ export function parseTermContent(content: string, title: string): ParsedTerm {
     }
     const article = ARTICLE.exec(line);
     if (article) {
-      blocks.push({ kind: 'article', label: `제 ${article[1]}조`, title: article[2] });
+      blocks.push({ kind: 'article', label: articleLabel(article[1]), title: article[2] });
     } else if (SUBHEADING.test(line)) {
       blocks.push({ kind: 'subheading', text: line });
     } else {
