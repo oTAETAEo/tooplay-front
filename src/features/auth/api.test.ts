@@ -1,6 +1,6 @@
 import { api } from '@/shared/api/client';
 
-import { logout, reissueTokens, socialLogin } from './api';
+import { issueDevToken, logout, reissueTokens, socialLogin } from './api';
 
 jest.mock('@/shared/api/client', () => ({ api: { post: jest.fn() } }));
 const post = jest.mocked(api.post);
@@ -30,5 +30,15 @@ describe('인증 API', () => {
     await logout('refresh-1');
 
     expect(post).toHaveBeenCalledWith('/api/v1/auth/logout', { refreshToken: 'refresh-1' });
+  });
+
+  // 개발 서버 전용(member-dev-controller). 회원 id를 쿼리로 보내고 액세스 토큰만 받는다.
+  test('개발용 임시 토큰은 회원 id를 쿼리로 보내고 액세스 토큰 없이 보낸다', async () => {
+    await issueDevToken(42);
+
+    expect(post).toHaveBeenCalledWith('/api/v1/users/temp-token', undefined, {
+      params: { userId: 42 },
+      skipAuth: true,
+    });
   });
 });

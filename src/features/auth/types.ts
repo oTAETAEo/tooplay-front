@@ -7,6 +7,9 @@ export type AuthTokens = {
 /** POST /api/v1/auth/reissue 응답 */
 export type ReissueResponse = AuthTokens;
 
+/** POST /api/v1/users/temp-token 응답(개발 서버 전용). 리프레시 토큰은 없다 */
+export type DevTokenResponse = { accessToken: string };
+
 export type SessionStatus = 'restoring' | 'signedIn' | 'signedOut';
 
 /** 백엔드 SocialLogin enum */
