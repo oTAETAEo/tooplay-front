@@ -8,7 +8,10 @@
     "openSettings": "設定を開く",
     "unsupportedType": "JPG、PNG、WEBP、HEICの写真のみ登録できます。",
     "tooLarge": "20MB以下の写真のみ登録できます。",
-    "unknownSize": "写真を読み込めませんでした。別の写真を選んでください。"
+    "unknownSize": "写真を読み込めませんでした。別の写真を選んでください。",
+    "menuTitle": "プロフィール写真",
+    "chooseFromLibrary": "アルバムから選択",
+    "removePhoto": "デフォルト画像に変更"
   },
   "nickName": "ニックネーム",
   "nickNamePlaceholder": "ニックネームを入力してください",
@@ -96,5 +99,13 @@
       "title": "国の設定",
       "subtitle": "国を選択してください。"
     }
+  },
+  "edit": {
+    "title": "プロフィール編集",
+    "save": "保存",
+    "saved": "プロフィールを保存しました",
+    "leaveTitle": "変更を保存せずに戻りますか？",
+    "keepEditing": "編集を続ける",
+    "leave": "戻る"
   }
 }
