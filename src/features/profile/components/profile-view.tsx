@@ -24,6 +24,9 @@ import { GridTile } from './grid-tile';
 import { PrivateProfileNotice } from './private-profile-notice';
 import { ProfileHeader, type ProfileAction, type ProfileFollowStat } from './profile-header';
 
+/** 잠긴 화면 위아래의 최소 틈. 작은 기기에서도 머리와 붙지 않게 둔다(격자 빈 화면의 48과 같다) */
+const LOCKED_MIN_GAP = 48;
+
 /** 위쪽 제목 줄 높이 */
 const TITLE_BAR_HEIGHT = 52;
 /** 격자 칸 사이 간격(인스타그램 프로필 격자처럼 거의 붙인다) */
@@ -61,7 +64,7 @@ export function ProfileView({
   onBack,
 }: ProfileViewProps) {
   const { t } = useTranslation();
-  const { colors, layout } = useTheme();
+  const { colors, layout, spacing } = useTheme();
   const { width } = useWindowDimensions();
   const toast = useToast();
   const openPost = useOpenPost();
@@ -85,7 +88,9 @@ export function ProfileView({
   const emptyGrid = () => {
     if (lockedScope)
       return (
-        <View style={styles.locked}>
+        // 눈에 보이는 위아래 틈을 맞춘다(사용자 요청, 2026-12-12). 위는 머리 버튼 아래부터, 아래는 화면 끝까지다.
+        // 구분선 위 여백(spacing.lg)도 빈칸으로 보이니 아래에 그만큼 더한다
+        <View style={[styles.locked, { paddingBottom: LOCKED_MIN_GAP + spacing.lg }]}>
           <PrivateProfileNotice scope={lockedScope} />
         </View>
       );
@@ -199,6 +204,6 @@ const styles = StyleSheet.create({
   row: { gap: GRID_GAP, marginBottom: GRID_GAP },
   state: { paddingVertical: 48 },
   fill: { flexGrow: 1 },
-  locked: { flex: 1, justifyContent: 'center', paddingVertical: 48 },
+  locked: { flex: 1, justifyContent: 'center', paddingTop: LOCKED_MIN_GAP },
   footer: { paddingVertical: 16 },
 });
