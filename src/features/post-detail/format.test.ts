@@ -1,16 +1,6 @@
-import { formatAxisPosition, formatDuration, formatPace, formatStatValue } from './format';
+import { formatAxisPosition, formatStatValue } from './format';
 
 describe('상세 표시 함수', () => {
-  test('운동 시간은 한 시간이 넘으면 시:분:초, 아니면 분:초', () => {
-    expect(formatDuration(4350)).toBe('1:12:30');
-    expect(formatDuration(1830)).toBe('30:30');
-  });
-
-  test('페이스는 분/km 소수를 분과 초로 바꾼다', () => {
-    expect(formatPace(5.5)).toBe(`5'30"`);
-    expect(formatPace(4.999)).toBe(`5'00"`); // 초가 60으로 반올림되면 분을 올린다
-  });
-
   test('기록 카드 값은 key에 따라 다르게 보여준다', () => {
     expect(formatStatValue({ key: 'distance', label: '거리', value: 42.5, unit: 'km' })).toEqual({
       value: '42.5',

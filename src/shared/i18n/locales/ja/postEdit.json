@@ -76,5 +76,13 @@
     "video": "動画、{{duration}}",
     "order": "{{n}}番目に選択",
     "preview": "プレビュー"
+  },
+  "editor": {
+    "sticker": {
+      "distance": "距離",
+      "movingTime": "運動時間",
+      "elevation": "獲得標高",
+      "avgPace": "平均ペース"
+    }
   }
 }

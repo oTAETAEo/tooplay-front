@@ -5,12 +5,13 @@ import { LineChart } from 'react-native-gifted-charts';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
+import { formatPace } from '@/shared/lib/workout-format';
 import { AppText, Icon } from '@/shared/ui';
 import { useTheme } from '@/shared/theme';
 
 import { toChartSeries, xAxisTicks } from '../chart-data';
 import { cursorIndexFor, useChartCursor } from '../chart-cursor';
-import { formatAxisPosition, formatPace } from '../format';
+import { formatAxisPosition } from '../format';
 import type { ChannelKey, ElevationChannel, GraphChannel } from '../types';
 import { ChartPointer } from './chart-pointer';
 

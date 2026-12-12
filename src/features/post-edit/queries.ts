@@ -5,7 +5,7 @@ import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import { trackPostProcessing } from '@/shared/api/post-processing';
 import { uploadFileToUrl } from '@/shared/api/upload';
 
-import { getPostEdit, requestMediaUploadUrls, savePostEdit } from './api';
+import { getPostEdit, getPostWorkout, requestMediaUploadUrls, savePostEdit } from './api';
 import { toEditRequest, type PostEditFormValues } from './edit-form';
 import { getLibraryAlbums, getLibraryPage, subscribeLibraryChanges } from './media-library';
 import type { EditMediaItem, MediaUploadSlot } from './types';
@@ -18,6 +18,7 @@ export const postEditKeys = {
   libraryAssets: (albumId: string | null) =>
     [...postEditKeys.library(), 'assets', albumId ?? 'recent'] as const,
   libraryAlbums: () => [...postEditKeys.library(), 'albums'] as const,
+  workout: (postId: number) => [...postEditKeys.all, postId, 'workout'] as const,
 };
 
 /**
@@ -61,6 +62,15 @@ export function usePostEdit(postId: number) {
     queryKey: postEditKeys.edit(postId),
     queryFn: () => getPostEdit(postId),
     gcTime: 0,
+  });
+}
+
+/** 운동 기록 스티커에 쓸 글의 기록. 편집 화면이 열려 있을 때만 받는다 */
+export function usePostWorkout(postId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: postEditKeys.workout(postId),
+    queryFn: () => getPostWorkout(postId),
+    enabled,
   });
 }
 

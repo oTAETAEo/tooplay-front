@@ -7,12 +7,13 @@ import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { untrackPostProcessing, usePostsInProcessing } from '@/shared/api/post-processing';
 import { uploadFileToUrl } from '@/shared/api/upload';
 
-import { getPostEdit, requestMediaUploadUrls, savePostEdit } from './api';
+import { getPostEdit, getPostWorkout, requestMediaUploadUrls, savePostEdit } from './api';
 import { postEditFormSchema, type PostEditFormInput } from './edit-form';
-import { usePostEdit, useSavePostEdit } from './queries';
+import { usePostEdit, usePostWorkout, useSavePostEdit } from './queries';
 
 jest.mock('./api', () => ({
   getPostEdit: jest.fn(),
+  getPostWorkout: jest.fn(),
   savePostEdit: jest.fn(),
   requestMediaUploadUrls: jest.fn(),
 }));
@@ -74,6 +75,23 @@ describe('usePostEdit', () => {
 
     await waitFor(() => expect(result.current.data).toEqual({ title: '제목' }));
     expect(getPostEdit).toHaveBeenCalledWith(7);
+  });
+});
+
+describe('usePostWorkout', () => {
+  test('켜면 글의 운동 기록을 받는다', async () => {
+    jest.mocked(getPostWorkout).mockResolvedValueOnce({ distanceKm: 3 } as never);
+
+    const { result } = await renderHook(() => usePostWorkout(7, true), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual({ distanceKm: 3 }));
+    expect(getPostWorkout).toHaveBeenCalledWith(7);
+  });
+
+  test('끄면 받지 않는다', async () => {
+    await renderHook(() => usePostWorkout(8, false), { wrapper: Wrapper });
+
+    expect(getPostWorkout).not.toHaveBeenCalledWith(8);
   });
 });
 
