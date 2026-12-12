@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import { trackPostProcessing } from '@/shared/api/post-processing';
@@ -6,12 +7,53 @@ import { uploadFileToUrl } from '@/shared/api/upload';
 
 import { getPostEdit, requestMediaUploadUrls, savePostEdit } from './api';
 import { toEditRequest, type PostEditFormValues } from './edit-form';
+import { getLibraryAlbums, getLibraryPage, subscribeLibraryChanges } from './media-library';
 import type { EditMediaItem, MediaUploadSlot } from './types';
 
 export const postEditKeys = {
   all: ['postEdit'] as const,
   edit: (postId: number) => [...postEditKeys.all, postId] as const,
+  /** 기기 사진 보관함(고르기 화면). 서버 데이터가 아니지만 페이지 읽기와 다시 읽기를 같은 방식으로 한다 */
+  library: () => [...postEditKeys.all, 'library'] as const,
+  libraryAssets: (albumId: string | null) =>
+    [...postEditKeys.library(), 'assets', albumId ?? 'recent'] as const,
+  libraryAlbums: () => [...postEditKeys.library(), 'albums'] as const,
 };
+
+/**
+ * 고르기 화면 격자: 최신순 60개씩. 보관함은 열 때마다 바뀌었을 수 있으니 닫으면 버린다(gcTime 0).
+ * enabled는 권한을 받은 뒤에만 켠다.
+ */
+export function useLibraryAssets(albumId: string | null, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: postEditKeys.libraryAssets(albumId),
+    queryFn: ({ pageParam }) => getLibraryPage(albumId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => (last.hasNextPage ? last.endCursor : undefined),
+    enabled,
+    gcTime: 0,
+  });
+}
+
+export function useLibraryAlbums(enabled: boolean) {
+  return useQuery({
+    queryKey: postEditKeys.libraryAlbums(),
+    queryFn: getLibraryAlbums,
+    enabled,
+    gcTime: 0,
+  });
+}
+
+/** 고르기 화면이 열려 있는 동안 보관함이 바뀌면(사진 추가, 보여 줄 사진 다시 고름) 다시 읽는다 */
+export function useLibraryChangeRefresh(enabled: boolean) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    return subscribeLibraryChanges(() => {
+      queryClient.invalidateQueries({ queryKey: postEditKeys.library() });
+    });
+  }, [enabled, queryClient]);
+}
 
 /** 수정할 글의 지금 값. 다른 기기에서 고쳤을 수 있으니 열 때마다 새로 받는다 */
 export function usePostEdit(postId: number) {

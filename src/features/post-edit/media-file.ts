@@ -1,5 +1,3 @@
-import type { ImagePickerAsset } from 'expo-image-picker';
-
 import type { PickedMedia } from './types';
 
 /** 한 글에 넣을 수 있는 사진·영상 수(PostEditRequest.media maxItems) */
@@ -26,6 +24,14 @@ export type MediaRejectReason = 'unsupportedType' | 'tooLarge' | 'unknownSize';
 export type PickedMediaResult =
   { ok: true; media: PickedMedia } | { ok: false; reason: MediaRejectReason };
 
+/** 확인할 파일. 앨범에서 고른 칸을 실제 파일로 바꾼 값이다 */
+export type MediaFileInput = {
+  uri: string;
+  fileName?: string | null;
+  type: 'image' | 'video';
+  fileSize?: number;
+};
+
 function lastPathSegment(uri: string) {
   return decodeURIComponent(uri.split('?')[0].split('/').pop() ?? '');
 }
@@ -37,10 +43,10 @@ function extensionOf(name: string) {
 
 /**
  * 앨범에서 고른 파일을 업로드 요청에 맞게 바꾼다.
- * iOS는 HEIC를 JPEG로 바꿔 주는데 fileName은 원본(HEIC)으로 올 수 있어,
- * 둘의 확장자가 다르면 실제 파일 경로(uri)의 이름을 쓴다(프로필 사진과 같은 방식).
+ * 파일 이름과 실제 파일 경로(uri)의 확장자가 다르면(고친 사진은 원본 이름이 HEIC인데 파일은 JPEG일 수 있다)
+ * 실제 경로의 이름을 쓴다(프로필 사진과 같은 방식).
  */
-export function toPickedMedia(asset: ImagePickerAsset): PickedMediaResult {
+export function toPickedMedia(asset: MediaFileInput): PickedMediaResult {
   const uriName = lastPathSegment(asset.uri);
   const original = asset.fileName ?? '';
   const sameExtension = extensionOf(original) === extensionOf(uriName);

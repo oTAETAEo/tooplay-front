@@ -61,6 +61,8 @@ export type PickedMedia = {
   fileName: string;
   contentType: string;
   contentLength: number;
+  /** 미디어 줄에 보일 그림. 앨범 칸의 주소(iOS ph://)라 영상도 첫 장면이 보인다 */
+  previewUri?: string;
 };
 
 /** 폼의 미디어 한 칸. key는 목록 key이자 새 미디어 업로드의 slotId다 */

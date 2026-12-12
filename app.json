@@ -44,9 +44,18 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "프로필 사진을 등록하려면 사진 보관함에 접근해야 합니다.",
+          "photosPermission": "프로필 사진과 글에 올릴 사진·영상을 고르려면 사진 보관함에 접근해야 합니다.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "프로필 사진과 글에 올릴 사진·영상을 고르려면 사진 보관함에 접근해야 합니다.",
+          "savePhotosPermission": false,
+          "preventAutomaticLimitedAccessAlert": true,
+          "granularPermissions": ["photo", "video"]
         }
       ],
       "expo-apple-authentication",

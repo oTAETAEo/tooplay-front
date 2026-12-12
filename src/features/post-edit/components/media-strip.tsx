@@ -100,7 +100,9 @@ function MediaTile({ item, index, count, size, onRemove, onMove }: MediaTileProp
   const step = size + GAP;
 
   const previewUri =
-    item.kind === 'existing' ? item.previewUri : item.type === 'PHOTO' ? item.uri : null;
+    item.kind === 'existing'
+      ? item.previewUri
+      : (item.previewUri ?? (item.type === 'PHOTO' ? item.uri : null));
   const label = t('postEdit.media.item', {
     n: index + 1,
     type: t(item.type === 'VIDEO' ? 'postEdit.media.video' : 'postEdit.media.photo'),
