@@ -6,10 +6,11 @@ import {
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
 
-import { getShokFeed, getShokPost, likePost, unlikePost } from './api';
+import { getShokFeed, getShokPost, likePost, recordShokView, unlikePost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
 
 export const shokKeys = {
@@ -39,6 +40,21 @@ export function useShokPost(postId: number, { enabled = true }: { enabled?: bool
     queryFn: () => getShokPost(postId),
     enabled,
   });
+}
+
+/**
+ * 이어 보기에서 지금 글이 바뀔 때 조회수를 올린다. 같은 화면에서 같은 글은 한 번만 올린다.
+ * 단건 조회는 조회수를 올리지 않아서, 앞뒤 글을 미리 받아도 세지 않는다. 실패해도 화면에는 알리지 않는다.
+ */
+export function useRecordShokView(postId: number | undefined): void {
+  const sent = useRef(new Set<number>());
+
+  // 결과를 화면에 쓰지 않아 useMutation을 쓰지 않는다(상태가 바뀔 때마다 목록 전체가 다시 그려진다)
+  useEffect(() => {
+    if (postId === undefined || sent.current.has(postId)) return;
+    sent.current.add(postId);
+    recordShokView(postId).catch(() => undefined);
+  }, [postId]);
 }
 
 /** 캐시의 모든 글(목록과 단건) 중 고를 글의 소셜 정보만 바꾼다. 소셜 정보가 없는 글은 그대로 둔다. */

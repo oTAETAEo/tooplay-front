@@ -86,6 +86,9 @@ export default function RootLayout() {
                 />
                 {/* 검색 탭의 "모두 보기"로 여는 최근 검색 목록. 탭 위에 쌓여 오른쪽에서 밀려 들어온다 */}
                 <Stack.Screen name="search/recent" options={{ animation: 'slide_from_right' }} />
+                {/* 검색 탭 격자에서 연 쇽 이어 보기. 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
+                  지도가 없으니 iOS 26의 화면 아무 데서나 옆으로 밀어 뒤로 가기를 그대로 둔다 */}
+                <Stack.Screen name="shok/[postId]" options={{ animation: 'slide_from_right' }} />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" />

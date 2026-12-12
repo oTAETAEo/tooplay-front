@@ -1,34 +1,18 @@
-import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  View,
-  type FlatListProps,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
-import { useOpenPost } from '@/shared/lib/post-routes';
-import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueById } from '@/shared/lib/unique';
 import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
 import { ShokItem } from './components/shok-item';
-import { useShokFeed, useToggleFollow, useToggleShokLike } from './queries';
+import { useShokFeed } from './queries';
 import type { ShokPost } from './types';
+import { useShokItemActions } from './use-shok-item-actions';
+import { SHOK_VIEWABILITY, useShokPaging } from './use-shok-paging';
 import { useLightStatusBar, useShokVisible } from './use-shok-visible';
-
-/** 미디어가 여러 장일 때 장 위치 점을 상태 표시줄 아래 이만큼 띄운다 */
-const DOTS_TOP_GAP = 12;
-/** 화면에 반쯤 넘게 보이는 글을 지금 글로 본다 */
-const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
-
-type ViewableItemsChanged = NonNullable<FlatListProps<ShokPost>['onViewableItemsChanged']>;
 
 type ShokScreenProps = {
   /** 내 사용자 id. 내 글에는 팔로우 버튼을 보이지 않는다 */
@@ -47,28 +31,19 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
   const visible = useShokVisible();
   useLightStatusBar(visible);
   const feed = useShokFeed();
-  const showMutationError = (error: unknown) => toast.show(getErrorMessage(error));
-  const toggleLike = useToggleShokLike({ onError: showMutationError });
-  const toggleFollow = useToggleFollow({ onError: showMutationError });
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const [activeIndex, setActiveIndex] = useState(0);
+  const actions = useShokItemActions();
+  const {
+    size,
+    onLayout,
+    activeIndex,
+    setActiveIndex,
+    onViewableItemsChanged,
+    getItemLayout,
+    dotsTop,
+  } = useShokPaging();
 
   // 서버가 최근, 팔로우, 무작위 글을 매번 섞어 페이지마다 다시 고른다. 다음 페이지에 같은 글이 또 올 수 있다
   const posts = uniqueById(feed.data?.pages.flatMap((page) => page.activitySimples) ?? []);
-  const dotsTop = insets.top + DOTS_TOP_GAP;
-
-  // FlatList는 이 콜백이 바뀌면 에러를 낸다. 한 번만 만든다.
-  const onViewableItemsChanged = useCallback<ViewableItemsChanged>(({ viewableItems }) => {
-    const first = viewableItems.find((item) => item.isViewable);
-    if (first?.index != null) setActiveIndex(first.index);
-  }, []);
-
-  const onLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
-  }, []);
-
-  const openPost = useOpenPost();
 
   const showError = (result: { isError: boolean; error: unknown }) => {
     if (result.isError) toast.show(getErrorMessage(result.error));
@@ -109,26 +84,19 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
             preload={Math.abs(index - activeIndex) <= 1}
             canFollow={item.social != null && item.author?.userId !== myUserId}
             dotsTop={dotsTop}
-            onToggleLike={(postId, liked) => toggleLike.mutate({ postId, liked })}
-            onToggleFollow={(userId, following) => toggleFollow.mutate({ userId, following })}
-            onOpen={openPost}
-            onAuthorPress={openProfile}
+            {...actions}
           />
         )}
         extraData={`${activeIndex}-${visible}`}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         decelerationRate="fast"
-        getItemLayout={(_, index) => ({
-          length: size.height,
-          offset: size.height * index,
-          index,
-        })}
+        getItemLayout={getItemLayout}
         initialNumToRender={2}
         maxToRenderPerBatch={2}
         windowSize={3}
         onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={VIEWABILITY}
+        viewabilityConfig={SHOK_VIEWABILITY}
         onEndReached={() => {
           if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage().then(showError);
         }}

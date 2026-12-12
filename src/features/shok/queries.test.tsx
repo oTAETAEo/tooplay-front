@@ -4,10 +4,11 @@ import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
 
-import { getShokFeed, getShokPost, likePost } from './api';
+import { getShokFeed, getShokPost, likePost, recordShokView } from './api';
 import {
   adjustShokCommentCount,
   shokKeys,
+  useRecordShokView,
   useShokFeed,
   useShokPost,
   useToggleFollow,
@@ -22,6 +23,7 @@ jest.mock('./api', () => ({
   getShokPost: jest.fn(),
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordShokView: jest.fn(),
 }));
 jest.mock('@/shared/api/follow', () => ({
   ...jest.requireActual('@/shared/api/follow'),
@@ -31,6 +33,7 @@ jest.mock('@/shared/api/follow', () => ({
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockGetShokPost = jest.mocked(getShokPost);
 const mockLikePost = jest.mocked(likePost);
+const mockRecordShokView = jest.mocked(recordShokView);
 const mockFollowUser = jest.mocked(followUser);
 const mockUnfollowUser = jest.mocked(unfollowUser);
 
@@ -294,5 +297,24 @@ describe('단건 캐시 갱신', () => {
     await act(async () => result.current.mutate({ postId: 1, liked: true }));
 
     expect(cancel).toHaveBeenCalledWith({ queryKey: ['shok', 'post'] });
+  });
+});
+
+describe('useRecordShokView', () => {
+  test('글마다 한 번만 조회를 올리고, 실패해도 조용히 넘어간다', async () => {
+    mockRecordShokView.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    const client = createClient();
+    const { rerender } = await renderHook(
+      ({ postId }: { postId: number | undefined }) => useRecordShokView(postId),
+      { wrapper: wrapperFor(client), initialProps: { postId: undefined as number | undefined } },
+    );
+    expect(mockRecordShokView).not.toHaveBeenCalled();
+
+    await rerender({ postId: 2 });
+    await rerender({ postId: 3 });
+    await rerender({ postId: 2 });
+
+    await waitFor(() => expect(mockRecordShokView).toHaveBeenCalledTimes(2));
+    expect(mockRecordShokView.mock.calls.map(([id]) => id)).toEqual([2, 3]);
   });
 });
