@@ -4,6 +4,7 @@
  * - 실패는 `ApiError`(status, code, fieldErrors)로 던진다. 화면 문구는 서버 message 대신 code로 찾는다(ADR-0005).
  * - 모든 요청에 `X-Client-Type: app`, `Accept-Language`를 보낸다.
  * - 401 `A004`(액세스 토큰 만료)면 재발급을 한 번만 하고 같은 요청을 한 번만 다시 보낸다.
+ * - 출시 빌드는 https 주소에만 보낸다. 토큰이 평문으로 오가지 않게 하기 위해서다.
  *
  * 토큰 저장과 재발급 방법은 이 파일이 모른다. `features/auth`가 앱 시작 때 `configureApiClient`로 넣어 준다.
  * 각 기능의 `api.ts`는 fetch를 직접 쓰지 않고 `api`를 쓴다.
@@ -59,6 +60,8 @@ export type RequestOptions = {
 
 export type ApiClientDeps = {
   baseUrl: string;
+  /** true면 https가 아닌 주소로는 보내지 않는다. 출시 빌드는 true, 개발 빌드는 내 컴퓨터의 http 서버를 위해 false */
+  requireHttps?: boolean;
   fetch: typeof fetch;
   /** 'ko' | 'ja'. 서버 문구(푸시 등)의 언어를 정한다 */
   getLanguage: () => string;
@@ -119,6 +122,9 @@ export function createApiClient(deps: ApiClientDeps) {
   async function send(method: Method, path: string, body: unknown, options: RequestOptions) {
     if (!deps.baseUrl) {
       throw new Error('EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env and fill it in.');
+    }
+    if (deps.requireHttps && !deps.baseUrl.startsWith('https://')) {
+      throw new Error('EXPO_PUBLIC_API_URL must use https in release builds.');
     }
 
     const token = options.skipAuth ? null : deps.getAccessToken();
@@ -212,6 +218,7 @@ export function configureApiClient(config: Partial<RuntimeConfig>) {
 
 export const api = createApiClient({
   baseUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
+  requireHttps: !__DEV__,
   fetch: (input, init) => fetch(input, init),
   getLanguage: () => runtime.getLanguage(),
   getAccessToken: () => runtime.getAccessToken(),

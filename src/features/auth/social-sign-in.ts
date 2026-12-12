@@ -46,3 +46,12 @@ export async function getAppleIdentityToken(): Promise<string | null> {
     throw error;
   }
 }
+
+/**
+ * 기기에 남은 소셜 로그인을 끊는다. 앱에서 로그아웃할 때 부른다.
+ * Google은 기기에 로그인이 남아 다음 로그인 때 같은 계정이 이어지므로 끊는다. Apple은 앱이 끊는 API가 없다.
+ */
+export async function signOutFromSocialProviders(): Promise<void> {
+  configureGoogle();
+  await GoogleSignin.signOut();
+}

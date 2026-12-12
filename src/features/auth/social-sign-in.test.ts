@@ -1,7 +1,11 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
 
-import { getAppleIdentityToken, getGoogleAccessToken } from './social-sign-in';
+import {
+  getAppleIdentityToken,
+  getGoogleAccessToken,
+  signOutFromSocialProviders,
+} from './social-sign-in';
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
@@ -9,6 +13,7 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
     hasPlayServices: jest.fn().mockResolvedValue(true),
     signIn: jest.fn(),
     getTokens: jest.fn(),
+    signOut: jest.fn().mockResolvedValue(null),
   },
   isCancelledResponse: (response: { type: string }) => response.type === 'cancelled',
 }));
@@ -66,5 +71,13 @@ describe('getAppleIdentityToken', () => {
     appleSignIn.mockResolvedValue({ identityToken: null } as never);
 
     await expect(getAppleIdentityToken()).rejects.toThrow();
+  });
+});
+
+describe('signOutFromSocialProviders', () => {
+  test('기기의 Google 로그인을 끊는다', async () => {
+    await signOutFromSocialProviders();
+
+    expect(google.signOut).toHaveBeenCalledTimes(1);
   });
 });

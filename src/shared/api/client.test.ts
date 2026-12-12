@@ -248,3 +248,30 @@ describe('액세스 토큰 만료(A004)', () => {
     expect(refreshAccessToken).not.toHaveBeenCalled();
   });
 });
+
+describe('운영 빌드의 https 확인', () => {
+  test('https가 필요한데 주소가 http면 요청을 보내지 않고 실패한다', async () => {
+    const { api, fetchImpl } = setup([ok(null)], {
+      baseUrl: 'http://api.example.test',
+      requireHttps: true,
+    });
+
+    await expect(api.get('/posts/1')).rejects.toThrow('EXPO_PUBLIC_API_URL must use https');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  test('개발 빌드(https가 필요 없음)에서는 내 컴퓨터의 http 서버에 보낼 수 있다', async () => {
+    const { api } = setup([ok({ id: 1 })], {
+      baseUrl: 'http://localhost:8080',
+      requireHttps: false,
+    });
+
+    await expect(api.get('/posts/1')).resolves.toEqual({ id: 1 });
+  });
+
+  test('https 주소는 https가 필요해도 보낸다', async () => {
+    const { api } = setup([ok({ id: 1 })], { requireHttps: true });
+
+    await expect(api.get('/posts/1')).resolves.toEqual({ id: 1 });
+  });
+});
