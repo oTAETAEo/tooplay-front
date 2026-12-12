@@ -173,6 +173,8 @@ const lightColors = {
   indicatorInactive: palette.gray2,
   /** 대표 색(주요 버튼, 선택 상태) */
   primary: palette.main,
+  /** 파란 글자 단추(사진·영상 고르기의 다음, 인스타그램 새 게시물처럼) */
+  link: palette.chartBlue,
   /** 대표 색의 옅은 배경 */
   primarySubtle: palette.main4,
   /** 대표 색의 아주 옅은 배경(아이콘 원) */
@@ -227,6 +229,7 @@ const darkColors = {
   borderStrong: palette.darkBorderStrong,
   indicatorInactive: palette.darkIndicatorInactive,
   chartPower: palette.darkChartBlue,
+  link: palette.darkChartBlue,
   chartElevation: palette.darkChartPurple,
   primarySubtle: palette.darkMainSubtle,
   primaryFaint: palette.darkMainFaint,
@@ -294,6 +297,7 @@ const tracking = (fontSize: number) => Math.round(fontSize * -0.02 * 100) / 100;
  * Type guide 표에는 줄 높이가 모두 20px로 적혀 있지만, 그 값이면 XL·L이 잘리고 겹친다(시뮬레이터 확인). 디자이너 확인 필요.
  * Pretendard는 굵기마다 파일이 따로라서 fontWeight 대신 굵기별 fontFamily를 쓴다.
  * S, XS는 글자가 작다는 의견에 따라 시안(14, 12)보다 1pt씩 키웠다.
+ * XXS(12)는 시안에 없다. 인스타그램 새 게시물 화면의 사진 권한 안내처럼 XS보다 작은 설명 글자에 쓴다.
  */
 export const typography = {
   xl: { fontFamily: fontFamily.bold, fontSize: 24, letterSpacing: tracking(24) },
@@ -301,6 +305,7 @@ export const typography = {
   m: { fontFamily: fontFamily.medium, fontSize: 16, letterSpacing: tracking(16) },
   s: { fontFamily: fontFamily.medium, fontSize: 15, letterSpacing: tracking(15) },
   xs: { fontFamily: fontFamily.medium, fontSize: 13, letterSpacing: tracking(13) },
+  xxs: { fontFamily: fontFamily.medium, fontSize: 12, letterSpacing: tracking(12) },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;

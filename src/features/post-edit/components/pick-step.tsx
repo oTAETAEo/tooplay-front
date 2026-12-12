@@ -107,6 +107,7 @@ export function PickStep({
   const [preparing, setPreparing] = useState(false);
   const [dateLabel, setDateLabel] = useState<string | null>(null);
   const [overlayHeight, setOverlayHeight] = useState(0);
+  const [gridHeight, setGridHeight] = useState(0);
 
   // 열 때 권한을 확인하고, 아직 묻지 않았으면 묻는다(시스템 창)
   useEffect(() => {
@@ -278,13 +279,11 @@ export function PickStep({
 
   const limitedBanner = access === 'limited' && (
     <View style={styles.limited}>
-      <AppText variant="xs" tone="secondary" style={styles.limitedText}>
+      <AppText variant="xxs" tone="secondary" style={styles.limitedText}>
         {t('postEdit.picker.limited')}
       </AppText>
       <Pressable onPress={() => openLibrarySelection()} accessibilityRole="button" hitSlop={8}>
-        <AppText variant="s" style={styles.manage}>
-          {t('postEdit.picker.manage')}
-        </AppText>
+        <AppText variant="xs">{t('postEdit.picker.manage')}</AppText>
       </Pressable>
     </View>
   );
@@ -360,11 +359,17 @@ export function PickStep({
           keyExtractor={(item) => item.id}
           numColumns={COLUMNS}
           columnWrapperStyle={styles.gridRow}
+          onLayout={(event) => setGridHeight(event.nativeEvent.layout.height)}
+          // 칸이 적어도 미리보기를 끝까지 접을 수 있게 목록을 화면보다 미리보기만큼 길게 둔다
           contentContainerStyle={{
             gap: GRID_GAP,
             paddingTop: overlayHeight,
             paddingBottom: insets.bottom,
+            minHeight: gridHeight > 0 ? gridHeight + previewSize : undefined,
           }}
+          // 반쯤 접다 놓으면 펼침(0)이나 접힘(미리보기 높이)으로 맞춘다. 접힌 뒤로는 자유롭게 넘긴다
+          snapToOffsets={[0, previewSize]}
+          snapToEnd={false}
           onScroll={onScroll}
           scrollEventThrottle={16}
           onScrollBeginDrag={() => setDragging(true)}
@@ -444,11 +449,11 @@ export function PickStep({
             style={styles.right}
           >
             {preparing ? (
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.link} />
             ) : (
               <AppText
-                variant="m"
-                style={{ color: count === 0 ? colors.textDisabled : colors.primary }}
+                variant="s"
+                style={{ color: count === 0 ? colors.textDisabled : colors.link }}
               >
                 {t('postEdit.picker.next')}
               </AppText>
@@ -516,7 +521,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   limitedText: { flex: 1, fontFamily: fontFamily.regular },
-  manage: { fontFamily: fontFamily.semiBold },
   body: { flex: 1, overflow: 'hidden' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
   dateBadge: {

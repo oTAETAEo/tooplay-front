@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Dimensions, Linking } from 'react-native';
 
 import { readLocalFileSize } from '@/shared/api/upload';
 import { setupI18n } from '@/shared/i18n';
@@ -212,6 +212,25 @@ test('격자를 넘기는 동안 보이는 칸의 날짜를 띄운다', async ()
   });
 
   expect(screen.getByText(formatMonthDay(new Date(SEP_29).toISOString()))).toBeOnTheScreen();
+});
+
+test('사진이 적어도 격자를 올려 미리보기를 끝까지 접을 수 있고, 반쯤 놓으면 접힘/펼침으로 맞춘다', async () => {
+  // 인스타그램처럼 시트를 올리면 미리보기가 접힌다. 칸이 적으면 목록이 짧아 접다가 튕겨 내려왔다
+  await renderPicker();
+  await screen.findAllByRole('button', { name: '사진' });
+  const grid = screen.getByTestId('picker-grid');
+
+  await fireEvent(grid, 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 500 } },
+  });
+
+  const { width, height } = Dimensions.get('window');
+  const previewSize = Math.min(width, height * 0.4);
+  expect(grid.props.contentContainerStyle).toEqual(
+    expect.objectContaining({ minHeight: 500 + previewSize }),
+  );
+  expect(grid).toHaveProp('snapToOffsets', [0, previewSize]);
+  expect(grid).toHaveProp('snapToEnd', false);
 });
 
 test('채우기 버튼으로 미리보기를 꽉 채우기와 전체 보기 사이로 바꾼다', async () => {
