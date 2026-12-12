@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "tooplay-front",
+    "name": "TOOPLAY",
     "slug": "tooplay-front",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,8 +12,7 @@
       "bundleIdentifier": "com.tooplay.front",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true,
-        "CFBundleDisplayName": "TOOPLAY"
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {

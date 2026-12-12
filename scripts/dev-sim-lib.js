@@ -3,8 +3,9 @@ const path = require('node:path');
 
 /**
  * `npx expo run:ios`를 `-derivedDataPath ios/build`로 빌드했을 때 앱이 생기는 폴더.
- * 앱 이름(`<이름>.app`)은 Xcode 프로젝트 이름을 따르는데, 그 이름은 `ios/`를 처음 만들 때의 `expo.name`에서 온다
- * (예전에 만든 `ios/`는 `tooplayfront`, 새로 만들면 `TOOPLAY`). 그래서 앱을 이름이 아니라 Bundle ID로 찾는다.
+ * 앱 이름(`<이름>.app`)은 prebuild가 `expo.name`으로 정하는 PRODUCT_NAME(`TOOPLAY`)을 따르고,
+ * DerivedData 폴더 이름은 `ios/`를 처음 만들 때의 Xcode 프로젝트 이름(예전 `ios/`는 `tooplayfront`)을 따른다.
+ * 예전 빌드와 새 빌드가 섞여 있으니 앱을 이름이 아니라 Bundle ID로 찾는다.
  */
 const PRODUCTS_RELATIVE_PATH = 'ios/build/Build/Products/Debug-iphonesimulator';
 
@@ -76,7 +77,7 @@ function devClientScheme(urlTypes) {
 /**
  * 개발 빌드를 이 포트의 개발 서버로 바로 여는 앱 실행 인자.
  * expo-dev-launcher가 `--initialUrl <주소>`를 읽는다(EXDevLauncherController.initialUrlFromProcessInfo).
- * 딥링크(`simctl openurl`)는 시뮬레이터마다 처음 한 번 'tooplay-front에서 열겠습니까?'를 띄워 멈추므로 쓰지 않는다.
+ * 딥링크(`simctl openurl`)는 시뮬레이터마다 처음 한 번 'TOOPLAY에서 열겠습니까?'를 띄워 멈추므로 쓰지 않는다.
  */
 function devClientLaunchArgs(port) {
   return ['--initialUrl', `http://localhost:${port}`];
