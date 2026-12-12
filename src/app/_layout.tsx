@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,7 +13,7 @@ import { connectShokToFollowChanges } from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
 import { setupI18n } from '@/shared/i18n';
-import { colors, fontAssets, radius, useTheme } from '@/shared/theme';
+import { colors, fontAssets, navigationTheme, radius, useTheme } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
@@ -45,7 +45,7 @@ export default function RootLayout() {
   const status = useSessionStore((state) => state.status);
   const [splashDone, setSplashDone] = useState(false);
   // 편집 화면의 선택 시트는 기기 설정(라이트/다크)을 따른다
-  const { colors: themeColors } = useTheme();
+  const { colors: themeColors, scheme } = useTheme();
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
   // 스플래시 동안 키체인의 리프레시 토큰으로 로그인 상태를 복구한다.
@@ -56,90 +56,94 @@ export default function RootLayout() {
   // 폰트를 못 불러와도 앱은 띄운다(기본 폰트로 표시됨).
   const ready = (fontsLoaded || fontError != null) && status !== 'restoring';
   const signedIn = status === 'signedIn';
+  // 스택과 탭이 화면 뒤에 칠하는 바탕색. 가입 흐름은 라이트로 고정이라(ADR-0005) 로그인 전에는 라이트다
+  const navTheme = navigationTheme(signedIn ? scheme : 'light');
 
   return (
     // gorhom 바텀시트(댓글 시트)가 끌기 제스처를 받으려면 앱 전체를 감싸야 한다
     <GestureHandlerRootView style={styles.root}>
       <QueryClientProvider client={queryClient}>
         <StatusBar style="auto" />
-        <ToastProvider>
-          {ready && (
-            // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
-            // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Protected guard={signedIn}>
-                {/* 탭 화면들. 첫 탭(홈)이 앱의 첫 경로("/")라 로그인 상태면 앱을 열 때 바로 나온다 */}
-                <Stack.Screen name="(tabs)" />
-                {/* 피드의 댓글 버튼으로 여는 댓글 시트. 처음엔 70%, 끝까지 늘릴 수 있다.
+        <ThemeProvider value={navTheme}>
+          <ToastProvider>
+            {ready && (
+              // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
+              // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Protected guard={signedIn}>
+                  {/* 탭 화면들. 첫 탭(홈)이 앱의 첫 경로("/")라 로그인 상태면 앱을 열 때 바로 나온다 */}
+                  <Stack.Screen name="(tabs)" />
+                  {/* 피드의 댓글 버튼으로 여는 댓글 시트. 처음엔 70%, 끝까지 늘릴 수 있다.
                   iOS 26의 formSheet는 70% 높이에서 화면 가장자리에서 떠 보여서, 투명한 화면 위에
                   gorhom 바텀시트를 직접 그린다(ADR-0008). 시트가 스스로 올라오고 내려가므로 화면 전환 애니메이션은 끈다 */}
-                <Stack.Screen
-                  name="post/[postId]/comments"
-                  options={{ presentation: 'transparentModal', animation: 'none' }}
-                />
-                {/* 피드 글을 눌러 여는 글 상세. 보통 쌓이는 화면이다.
+                  <Stack.Screen
+                    name="post/[postId]/comments"
+                    options={{ presentation: 'transparentModal', animation: 'none' }}
+                  />
+                  {/* 피드 글을 눌러 여는 글 상세. 보통 쌓이는 화면이다.
                   iOS 26부터는 화면 아무 데서나 옆으로 끌면 뒤로 가서, 지도를 옮기거나 그래프를 눌러 끌 때 화면이
                   따라 밀린다. 화면 전체 끌기를 끄고 왼쪽 가장자리에서 끄는 기본 뒤로 가기만 남긴다 */}
-                <Stack.Screen
-                  name="post/[postId]/index"
-                  options={{ fullScreenGestureEnabled: false }}
-                />
-                {/* 프로필 숫자로 여는 팔로워·팔로잉·친구 목록. 탭을 옆으로 넘기므로 글 상세처럼
+                  <Stack.Screen
+                    name="post/[postId]/index"
+                    options={{ fullScreenGestureEnabled: false }}
+                  />
+                  {/* 프로필 숫자로 여는 팔로워·팔로잉·친구 목록. 탭을 옆으로 넘기므로 글 상세처럼
                   화면 전체 끌기 뒤로 가기를 끄고 왼쪽 가장자리에서 끄는 뒤로 가기만 남긴다 */}
-                <Stack.Screen name="follows" options={{ fullScreenGestureEnabled: false }} />
-                {/* 글 작성자를 눌러 여는 프로필. 인스타그램처럼 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
+                  <Stack.Screen name="follows" options={{ fullScreenGestureEnabled: false }} />
+                  {/* 글 작성자를 눌러 여는 프로필. 인스타그램처럼 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
                   안드로이드 기본 전환은 아래에서 떠오르므로 iOS와 같게 오른쪽에서 밀어 넣는다.
                   지도가 없으니 iOS 26의 화면 아무 데서나 옆으로 밀어 뒤로 가기를 그대로 둔다 */}
-                <Stack.Screen
-                  name="user/[userId]/index"
-                  options={{ animation: 'slide_from_right' }}
-                />
-                {/* 남의 프로필 숫자로 여는 그 회원의 팔로우 목록. 프로필처럼 오른쪽에서 밀려 들어오고,
+                  <Stack.Screen
+                    name="user/[userId]/index"
+                    options={{ animation: 'slide_from_right' }}
+                  />
+                  {/* 남의 프로필 숫자로 여는 그 회원의 팔로우 목록. 프로필처럼 오른쪽에서 밀려 들어오고,
                   내 목록처럼 탭을 옆으로 넘기므로 화면 전체 끌기 뒤로 가기를 끈다 */}
-                <Stack.Screen
-                  name="user/[userId]/follows"
-                  options={{ animation: 'slide_from_right', fullScreenGestureEnabled: false }}
-                />
-                {/* 검색 탭의 "모두 보기"로 여는 최근 검색 목록. 탭 위에 쌓여 오른쪽에서 밀려 들어온다 */}
-                <Stack.Screen name="search/recent" options={{ animation: 'slide_from_right' }} />
-                {/* 검색 탭 격자에서 연 쇽 이어 보기. 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
+                  <Stack.Screen
+                    name="user/[userId]/follows"
+                    options={{ animation: 'slide_from_right', fullScreenGestureEnabled: false }}
+                  />
+                  {/* 검색 탭의 "모두 보기"로 여는 최근 검색 목록. 탭 위에 쌓여 오른쪽에서 밀려 들어온다 */}
+                  <Stack.Screen name="search/recent" options={{ animation: 'slide_from_right' }} />
+                  {/* 검색 탭 격자에서 연 쇽 이어 보기. 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
                   지도가 없으니 iOS 26의 화면 아무 데서나 옆으로 밀어 뒤로 가기를 그대로 둔다 */}
-                <Stack.Screen name="shok/[postId]" options={{ animation: 'slide_from_right' }} />
-                {/* 프로필 탭의 "프로필 편집"으로 여는 화면. 탭 위에 쌓여 오른쪽에서 밀려 들어오고,
+                  <Stack.Screen name="shok/[postId]" options={{ animation: 'slide_from_right' }} />
+                  {/* 프로필 탭의 "프로필 편집"으로 여는 화면. 탭 위에 쌓여 오른쪽에서 밀려 들어오고,
                   공개 범위 같은 선택은 가입 화면과 같은 시트로 고른다 */}
-                <Stack.Screen
-                  name="profile-edit/index"
-                  options={{ animation: 'slide_from_right' }}
-                />
-                <Stack.Screen
-                  name="profile-edit/[option]"
-                  options={optionSheetOptions(themeColors.surface)}
-                />
-              </Stack.Protected>
-              <Stack.Protected guard={!signedIn}>
-                <Stack.Screen name="login" />
-                {/* 신규 회원은 로그인 뒤 약관에 동의해야 가입이 끝난다(아직 로그인 전 상태) */}
-                <Stack.Screen name="terms/index" />
-                <Stack.Screen
-                  name="terms/[type]"
-                  options={{
-                    presentation: 'formSheet',
-                    sheetAllowedDetents: [1],
-                    sheetGrabberVisible: true,
-                    sheetCornerRadius: radius.lg,
-                  }}
-                />
-                {/* 약관 동의 다음 단계. 가입완료를 누르면 로그인 상태가 되어 홈으로 넘어간다 */}
-                <Stack.Screen name="profile-setup/index" />
-                {/* 가입 흐름은 라이트로 고정이라 기기 설정과 상관없이 라이트 색을 쓴다(ADR-0005) */}
-                <Stack.Screen
-                  name="profile-setup/[option]"
-                  options={optionSheetOptions(colors.light.surface)}
-                />
-              </Stack.Protected>
-            </Stack>
-          )}
-        </ToastProvider>
+                  <Stack.Screen
+                    name="profile-edit/index"
+                    options={{ animation: 'slide_from_right' }}
+                  />
+                  <Stack.Screen
+                    name="profile-edit/[option]"
+                    options={optionSheetOptions(themeColors.surface)}
+                  />
+                </Stack.Protected>
+                <Stack.Protected guard={!signedIn}>
+                  <Stack.Screen name="login" />
+                  {/* 신규 회원은 로그인 뒤 약관에 동의해야 가입이 끝난다(아직 로그인 전 상태) */}
+                  <Stack.Screen name="terms/index" />
+                  <Stack.Screen
+                    name="terms/[type]"
+                    options={{
+                      presentation: 'formSheet',
+                      sheetAllowedDetents: [1],
+                      sheetGrabberVisible: true,
+                      sheetCornerRadius: radius.lg,
+                    }}
+                  />
+                  {/* 약관 동의 다음 단계. 가입완료를 누르면 로그인 상태가 되어 홈으로 넘어간다 */}
+                  <Stack.Screen name="profile-setup/index" />
+                  {/* 가입 흐름은 라이트로 고정이라 기기 설정과 상관없이 라이트 색을 쓴다(ADR-0005) */}
+                  <Stack.Screen
+                    name="profile-setup/[option]"
+                    options={optionSheetOptions(colors.light.surface)}
+                  />
+                </Stack.Protected>
+              </Stack>
+            )}
+          </ToastProvider>
+        </ThemeProvider>
         {!splashDone && <AppSplash ready={ready} onFinish={handleSplashFinish} />}
       </QueryClientProvider>
     </GestureHandlerRootView>
