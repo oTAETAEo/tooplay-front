@@ -83,3 +83,31 @@ export type CompleteSignupResponse = {
   email: string | null;
   profileImage: string | null;
 };
+
+/** GET /api/v1/users/me/profile/edit, PATCH /api/v1/users/me/profile 응답. 서버 값이 비어 있을 수 있어 null을 받는다 */
+export type ProfileEditInfo = {
+  nickName: string;
+  statusMsg: string | null;
+  profileImage: string | null;
+  email: string | null;
+  isOAuthAccount: boolean;
+  gender: Gender | null;
+  country: string | null;
+  profileScope: Scope | null;
+  activityScope: Scope | null;
+  gpsHideRangeStart: GpsHideScope | null;
+  gpsHideRangeEnd: GpsHideScope | null;
+};
+
+/** PATCH /api/v1/users/me/profile 요청. 바뀐 항목만 보낸다 */
+export type UpdateProfileRequest = Partial<{
+  nickName: string;
+  statusMsg: string;
+  profileImage: string;
+  gender: Gender;
+  country: Country;
+  profileScope: Scope;
+  activityScope: Scope;
+  gpsHideRangeStart: GpsHideScope;
+  gpsHideRangeEnd: GpsHideScope;
+}>;
