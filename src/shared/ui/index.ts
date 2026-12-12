@@ -22,3 +22,4 @@ export { Screen } from './screen';
 export { TOAST_DURATION_MS, ToastProvider, useToast } from './toast';
 export { usePageIndex } from './use-page-index';
 export { VideoBadge } from './video-badge';
+export { WorkoutStats, type WorkoutStatsValues } from './workout-stats';

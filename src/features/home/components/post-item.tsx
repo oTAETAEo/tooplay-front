@@ -2,12 +2,12 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { openPostComments } from '@/shared/lib/post-routes';
-import { PostActionBar, PostAuthorRow } from '@/shared/ui';
+import { layout } from '@/shared/theme';
+import { PostActionBar, PostAuthorRow, WorkoutStats } from '@/shared/ui';
 
 import type { HomePost } from '../types';
 import { MediaCarousel } from './media-carousel';
 import { PostText } from './post-text';
-import { WorkoutStats } from './workout-stats';
 
 type PostItemProps = {
   post: HomePost;
@@ -83,7 +83,13 @@ export function PostItem({
         style={styles.actions}
       />
       <PostText activity={post.activity} onOpen={() => onOpen(post.id)} />
-      <WorkoutStats post={post} onOpen={() => onOpen(post.id)} />
+      <WorkoutStats
+        stats={post.stats}
+        deviceName={post.dataSource?.deviceName}
+        onPress={() => onOpen(post.id)}
+        accessibilityHint={t('home.openPost')}
+        style={styles.stats}
+      />
     </View>
   );
 }
@@ -91,4 +97,5 @@ export function PostItem({
 const styles = StyleSheet.create({
   item: { paddingBottom: 16, gap: 6 },
   actions: { paddingVertical: 8 },
+  stats: { paddingHorizontal: layout.screenMargin },
 });

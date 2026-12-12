@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { getMediaSheetTop, mediaShrink } from '@/shared/lib/media-sheet';
 import { useTheme } from '@/shared/theme';
-import { AppText } from '@/shared/ui';
+import { AppText, WorkoutStats } from '@/shared/ui';
 
 import type { ShokPost } from '../types';
 import { ShokActions } from './shok-actions';
@@ -17,7 +17,7 @@ import { ShokMedia } from './shok-media';
 const TEXT_LEFT = 12;
 /** 시안 오른쪽 버튼, 팔로우 버튼의 오른쪽 여백 41px ÷ 2.5 */
 const RIGHT = 16;
-/** 기록 줄(백엔드에 값이 없어 숨김) 대신 본문 아래를 비우는 높이 */
+/** 본문(과 기록 줄) 아래 여백 */
 const BOTTOM = 24;
 /** 글자가 읽히도록 아래에서부터 까는 그라데이션 높이(아이템 높이 비율) */
 const SCRIM_RATIO = 0.5;
@@ -150,6 +150,14 @@ export const ShokItem = memo(function ShokItem({
                 ) : null}
               </Pressable>
             ) : null}
+            {/* 홈 피드와 같은 운동 기록 줄. 사진·영상 위라 흰 글자로 쓴다 */}
+            <WorkoutStats
+              stats={post.stats}
+              deviceName={post.dataSource?.deviceName}
+              onPress={() => onOpen(post.id)}
+              accessibilityHint={t('shok.openPost')}
+              appearance="media"
+            />
           </View>
         </View>
       </Animated.View>
