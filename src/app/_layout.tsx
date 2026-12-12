@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
+import { connectShokToFollowChanges } from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
 import { setupI18n } from '@/shared/i18n';
@@ -21,6 +22,8 @@ SplashScreen.preventAutoHideAsync();
 connectAuthToApiClient();
 // 기기 언어로 문구와 Accept-Language를 정한다(ADR-0005).
 setupI18n();
+// 프로필, 팔로우 목록에서 바꾼 팔로우를 쇽 화면의 팔로우 버튼에도 맞춘다(기능끼리는 서로 import하지 못한다).
+connectShokToFollowChanges(queryClient);
 // gorhom 바텀시트가 Reanimated 4에서 무시되는 의존성 배열을 넘겨 경고가 계속 뜬다(동작에는 영향 없음).
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
