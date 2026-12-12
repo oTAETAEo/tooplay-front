@@ -56,3 +56,8 @@ export function openPostMenu({ postId, authorId }: { postId: number; authorId?: 
     params: { postId: String(postId), authorId: String(authorId ?? '') },
   });
 }
+
+/** 내 글 수정 화면을 연다(글 메뉴 시트의 "수정하기") */
+export function openPostEdit(postId: number) {
+  router.push({ pathname: '/post/[postId]/edit', params: { postId: String(postId) } });
+}

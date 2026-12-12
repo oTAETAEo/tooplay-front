@@ -1,7 +1,13 @@
 import { renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { OPEN_POST_LOCK_MS, openPostComments, openPostMenu, useOpenPost } from './post-routes';
+import {
+  OPEN_POST_LOCK_MS,
+  openPostComments,
+  openPostEdit,
+  openPostMenu,
+  useOpenPost,
+} from './post-routes';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -69,6 +75,16 @@ describe('openPostMenu', () => {
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/post/[postId]/menu',
       params: { postId: '3', authorId: '' },
+    });
+  });
+});
+
+describe('openPostEdit', () => {
+  test('글 수정 화면을 연다', () => {
+    openPostEdit(3);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/edit',
+      params: { postId: '3' },
     });
   });
 });

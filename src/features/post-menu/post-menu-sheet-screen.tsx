@@ -38,12 +38,14 @@ type PostMenuSheetScreenProps = {
   postId: number;
   /** 내 글이면 수정·아카이브·영구 삭제, 아니면 신고 */
   isMine: boolean;
+  /** "수정하기"를 눌렀을 때 시트를 내리기 전에 부른다. 수정 화면은 시트가 다 내려간 뒤 라우트가 연다 */
+  onEdit: () => void;
   /** 시트가 다 내려간 뒤 부른다(라우트를 닫는다) */
   onClose: () => void;
 };
 
-/** 글의 ⋮ 버튼으로 여는 메뉴 시트. 수정하기와 신고하기는 아직 시트만 닫는다. */
-export function PostMenuSheetScreen({ postId, isMine, onClose }: PostMenuSheetScreenProps) {
+/** 글의 ⋮ 버튼으로 여는 메뉴 시트. 신고하기는 아직 시트만 닫는다. */
+export function PostMenuSheetScreen({ postId, isMine, onEdit, onClose }: PostMenuSheetScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -111,11 +113,13 @@ export function PostMenuSheetScreen({ postId, isMine, onClose }: PostMenuSheetSc
         >
           {isMine ? (
             <>
-              {/* 수정 화면은 다음 작업에서 붙인다 */}
               <MenuCard
                 label={t('postMenu.edit')}
                 icon="borderColor"
-                onPress={close}
+                onPress={() => {
+                  onEdit();
+                  close();
+                }}
                 disabled={busy}
               />
               <MenuCard

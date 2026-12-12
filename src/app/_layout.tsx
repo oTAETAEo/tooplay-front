@@ -114,6 +114,12 @@ export default function RootLayout() {
                     name="post/[postId]/menu"
                     options={{ presentation: 'transparentModal', animation: 'none' }}
                   />
+                  {/* 메뉴 시트의 "수정하기"로 여는 글 수정. 탭 위에 쌓여 오른쪽에서 밀려 들어온다.
+                    미디어 줄의 칸을 옆으로 끌어 순서를 바꾸므로 화면 전체 끌기 뒤로 가기를 끈다 */}
+                  <Stack.Screen
+                    name="post/[postId]/edit"
+                    options={{ animation: 'slide_from_right', fullScreenGestureEnabled: false }}
+                  />
                   {/* 피드 글을 눌러 여는 글 상세. 보통 쌓이는 화면이다.
                   iOS 26부터는 화면 아무 데서나 옆으로 끌면 뒤로 가서, 지도를 옮기거나 그래프를 눌러 끌 때 화면이
                   따라 밀린다. 화면 전체 끌기를 끄고 왼쪽 가장자리에서 끄는 기본 뒤로 가기만 남긴다 */}
