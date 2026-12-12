@@ -8,8 +8,8 @@ import { AppText, Icon } from '@/shared/ui';
 // 크기는 사용자가 준 인스타그램 시안(3배 캡처, 폭 1275px)에서 재어 pt로 옮긴 값이다.
 /** 자물쇠를 두른 동그라미 지름(시안 약 262px) */
 const CIRCLE_SIZE = 88;
-/** 동그라미 테두리 두께(시안 약 6px) */
-const CIRCLE_BORDER = 2;
+/** 동그라미 테두리 두께. 자물쇠(weight 200) 선 굵기에 맞춰 가늘게 둔다(사용자 요청, 2026-12-12) */
+const CIRCLE_BORDER = 1;
 /** 자물쇠 크기(시안 약 120px) */
 const LOCK_SIZE = 40;
 
@@ -38,11 +38,11 @@ export function PrivateProfileNotice({ scope }: PrivateProfileNoticeProps) {
       >
         <Icon name="lock" size={LOCK_SIZE} color={colors.text} />
       </View>
-      <AppText variant="xl" style={styles.center}>
+      <AppText variant="l" style={styles.center}>
         {hasOwnCopy(scope) ? t(`profile.locked.${scope}.title`) : t('profile.locked.title')}
       </AppText>
       {hasOwnCopy(scope) ? (
-        <AppText variant="s" tone="secondary" style={[styles.center, { marginTop: spacing.sm }]}>
+        <AppText variant="xs" tone="secondary" style={[styles.center, { marginTop: spacing.sm }]}>
           {t(`profile.locked.${scope}.guide`)}
         </AppText>
       ) : null}
