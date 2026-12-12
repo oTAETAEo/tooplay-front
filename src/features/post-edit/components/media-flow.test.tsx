@@ -25,9 +25,11 @@ jest.mock('./pick-step', () => {
       onClose: () => void;
     }) => {
       mockPickProps(props);
+      const { scheme } = jest.requireActual('@/shared/theme').useTheme();
       return (
         <>
           <Text>고르기 단계</Text>
+          <Text>{`고르기 테마 ${scheme}`}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => props.onNext([mockA], { selected: [mockAsset], previewId: 'a' })}
@@ -187,4 +189,10 @@ describe('Android 뒤로', () => {
     await act(() => buttons.find((b) => b.style === 'destructive')?.onPress?.());
     expect(screen.getByText('고르기 단계')).toBeOnTheScreen();
   });
+});
+
+test('고르기 화면은 라이트 모드에서도 어두운 테마로 그린다(인스타그램처럼)', async () => {
+  jest.spyOn(jest.requireActual('react-native'), 'useColorScheme').mockReturnValue('light');
+  await renderFlow();
+  expect(screen.getByText('고르기 테마 dark')).toBeOnTheScreen();
 });

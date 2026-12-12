@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -90,7 +91,7 @@ export function PickStep({
   onNext,
 }: PickStepProps) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { colors, radius, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const toast = useToast();
@@ -420,6 +421,7 @@ export function PickStep({
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={[styles.header, { paddingTop: insets.top, backgroundColor: colors.surface }]}>
         <View style={styles.bar}>
           <Pressable
