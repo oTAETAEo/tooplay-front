@@ -36,10 +36,12 @@ type OptionSheetScreenProps = {
   option: OptionField;
   /** 프로필 화면의 지금 값 */
   value: string;
+  /** "선택완료" 뒤에 돌아갈 화면(가입 또는 프로필 편집) */
+  returnTo: '/profile-setup' | '/profile-edit';
 };
 
 /** 공개 범위, GPS 숨김 범위, 국가를 고르는 바텀시트. "선택완료"를 누르면 프로필 화면에 값을 넘기며 닫힌다 */
-export function OptionSheetScreen({ option, value }: OptionSheetScreenProps) {
+export function OptionSheetScreen({ option, value, returnTo }: OptionSheetScreenProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -48,7 +50,7 @@ export function OptionSheetScreen({ option, value }: OptionSheetScreenProps) {
   const { title, subtitle } = optionSheetTitles(t, option);
 
   const done = () => {
-    router.dismissTo({ pathname: '/profile-setup', params: { field: option, value: selected } });
+    router.dismissTo({ pathname: returnTo, params: { field: option, value: selected } });
   };
 
   return (

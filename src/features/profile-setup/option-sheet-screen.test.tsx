@@ -12,7 +12,9 @@ beforeEach(() => mockDismissTo.mockClear());
 
 describe('OptionSheetScreen', () => {
   test('운동 활동 공개 범위: 네 선택지와 설명, 지금 값이 골라져 있다', async () => {
-    await render(<OptionSheetScreen option="activityScope" value="FOLLOWER" />);
+    await render(
+      <OptionSheetScreen option="activityScope" value="FOLLOWER" returnTo="/profile-setup" />,
+    );
 
     expect(screen.getByRole('header', { name: '운동 활동 공개 범위' })).toBeOnTheScreen();
     expect(screen.getAllByRole('radio')).toHaveLength(4);
@@ -23,7 +25,9 @@ describe('OptionSheetScreen', () => {
   });
 
   test('GPS 숨김범위: 다섯 반경', async () => {
-    await render(<OptionSheetScreen option="gpsHideRangeStart" value="NONE" />);
+    await render(
+      <OptionSheetScreen option="gpsHideRangeStart" value="NONE" returnTo="/profile-setup" />,
+    );
 
     expect(screen.getByRole('header', { name: 'GPS 숨김범위' })).toBeOnTheScreen();
     expect(screen.getAllByRole('radio')).toHaveLength(5);
@@ -31,7 +35,9 @@ describe('OptionSheetScreen', () => {
   });
 
   test('고르고 "선택완료"를 누르면 프로필 화면으로 값을 들고 돌아간다', async () => {
-    await render(<OptionSheetScreen option="profileScope" value="PUBLIC" />);
+    await render(
+      <OptionSheetScreen option="profileScope" value="PUBLIC" returnTo="/profile-setup" />,
+    );
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('radio', { name: /친구만/ }));
@@ -43,8 +49,23 @@ describe('OptionSheetScreen', () => {
     });
   });
 
+  test('편집 화면에서 열면 /profile-edit로 돌아간다', async () => {
+    await render(
+      <OptionSheetScreen option="profileScope" value="PUBLIC" returnTo="/profile-edit" />,
+    );
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole('radio', { name: /친구만/ }));
+    await user.press(screen.getByRole('button', { name: '선택완료' }));
+
+    expect(mockDismissTo).toHaveBeenCalledWith({
+      pathname: '/profile-edit',
+      params: { field: 'profileScope', value: 'FRIEND' },
+    });
+  });
+
   test('국가: 한국, 일본', async () => {
-    await render(<OptionSheetScreen option="country" value="JP" />);
+    await render(<OptionSheetScreen option="country" value="JP" returnTo="/profile-setup" />);
 
     expect(screen.getAllByRole('radio')).toHaveLength(2);
     expect(screen.getByRole('radio', { name: '일본' })).toBeSelected();
