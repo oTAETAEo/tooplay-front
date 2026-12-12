@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { api } from '@/shared/api/client';
 import type { MyProfile } from '@/shared/api/me';
+import { trackPostProcessing, untrackPostProcessing } from '@/shared/api/post-processing';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
@@ -153,6 +154,28 @@ describe('ProfileScreen', () => {
 
     expect(await screen.findByText('처리 중인 글')).toBeOnTheScreen();
     expect(screen.getByText('제목 없음')).toBeOnTheScreen();
+  });
+
+  test('처리 중인 글은 그 자리에 스켈레톤 칸으로, 격자에 없는 처리 중인 글은 맨 앞에 스켈레톤 칸으로 보인다', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(
+      gridPage([gridItem({ postId: 10 }), gridItem({ postId: 11 })]),
+    );
+    trackPostProcessing(11);
+    trackPostProcessing(99);
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    await screen.findByTestId('profile-tile-10');
+    const tiles = screen.getAllByTestId(/^profile-tile-/).map((tile) => tile.props.testID);
+    expect(tiles).toEqual(['profile-tile-99', 'profile-tile-10', 'profile-tile-11']);
+    expect(screen.getAllByLabelText('처리 중인 글')).toHaveLength(2);
+
+    // 처리 중인 칸은 열지 않는다(상세가 아직 바뀌지 않았다)
+    await user.press(screen.getByTestId('profile-tile-11'));
+    expect(router.push).not.toHaveBeenCalled();
+
+    untrackPostProcessing(11);
+    untrackPostProcessing(99);
   });
 
   test('글이 없으면 빈 화면 문구를 보인다', async () => {

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
@@ -16,6 +16,8 @@ type GridTileProps = {
   /** 칸 한 변(pt) */
   size: number;
   onPress: (postId: number) => void;
+  /** 새 미디어를 올려 처리 중인 글. 스켈레톤으로 그리고 누를 수 없다(상세가 아직 바뀌지 않았다) */
+  processing?: boolean;
 };
 
 /**
@@ -23,11 +25,23 @@ type GridTileProps = {
  * 오른쪽 위에 표시를 하나만 붙인다. 쇽에 올린 글이면 쇽 표시(여러 장이어도), 아니고 미디어가 여러 장이면
  * 여러 장 표시, 한 장이면 없음(사용자 결정, 2026-12-12).
  */
-export function GridTile({ item, size, onPress }: GridTileProps) {
+export function GridTile({ item, size, onPress, processing = false }: GridTileProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
 
   const badge = badgeOf(item);
+
+  if (processing)
+    return (
+      <View
+        testID={`profile-tile-${item.postId}`}
+        accessible
+        accessibilityLabel={t('profile.processing')}
+        style={[styles.tile, { width: size, height: size, backgroundColor: colors.surfaceSubtle }]}
+      >
+        <ActivityIndicator color={colors.textSecondary} />
+      </View>
+    );
 
   return (
     <Pressable

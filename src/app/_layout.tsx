@@ -28,7 +28,7 @@ import {
 } from '@/shared/api/shok-tiles';
 import { setupI18n } from '@/shared/i18n';
 import { colors, fontAssets, navigationTheme, radius, useTheme } from '@/shared/theme';
-import { ToastProvider } from '@/shared/ui';
+import { PostProcessingWatcher, ToastProvider } from '@/shared/ui';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
 SplashScreen.preventAutoHideAsync();
@@ -91,6 +91,8 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <ThemeProvider value={navTheme}>
           <ToastProvider>
+            {/* 새 미디어로 고친 글이 처리 중이면 끝날 때까지 상태를 묻는다(수정 화면은 저장하면 바로 닫힌다) */}
+            {signedIn && <PostProcessingWatcher />}
             {ready && (
               // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
               // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.

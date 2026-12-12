@@ -48,6 +48,11 @@ type ProfileViewProps = {
   onStatPress?: (stat: ProfileFollowStat) => void;
   /** 탭 위에 쌓아 연 화면이면 뒤로 가기. 있으면 제목 왼쪽에 뒤로 가기 버튼을 둔다(탭 화면은 없음) */
   onBack?: () => void;
+  /**
+   * 새 미디어를 올려 처리 중인 내 글. 격자에 있으면 그 칸을, 없으면(갤러리 v2는 처리 중인 글을 뺀다) 맨 앞에
+   * 스켈레톤 칸을 둔다(사용자 결정, 2026-12-12). 남의 프로필은 넘기지 않는다
+   */
+  processingPostIds?: readonly number[];
 };
 
 /**
@@ -62,6 +67,7 @@ export function ProfileView({
   action,
   onStatPress,
   onBack,
+  processingPostIds = NO_PROCESSING,
 }: ProfileViewProps) {
   const { t } = useTranslation();
   const { colors, layout, spacing } = useTheme();
@@ -77,7 +83,10 @@ export function ProfileView({
   // 페이지 사이에 새 글이 올라오면 같은 글이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
   const items = contentsHidden
     ? []
-    : uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []);
+    : withProcessingTiles(
+        uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []),
+        processingPostIds,
+      );
   const tileSize = (width - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
 
   // 이미 칸이 보이는 상태에서 실패하면 목록은 두고 토스트로만 알린다.
@@ -118,7 +127,14 @@ export function ProfileView({
         data={items}
         numColumns={GRID_COLUMNS}
         keyExtractor={(item) => String(item.postId)}
-        renderItem={({ item }) => <GridTile item={item} size={tileSize} onPress={openPost} />}
+        renderItem={({ item }) => (
+          <GridTile
+            item={item}
+            size={tileSize}
+            onPress={openPost}
+            processing={processingPostIds.includes(item.postId)}
+          />
+        )}
         ListHeaderComponent={
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <ProfileHeader profile={profile.data} action={action} onStatPress={onStatPress} />
@@ -182,6 +198,24 @@ export function ProfileView({
       <View style={styles.body}>{body()}</View>
     </SafeAreaView>
   );
+}
+
+const NO_PROCESSING: readonly number[] = [];
+
+/** 격자에 없는 처리 중인 글을 맨 앞에 빈 칸으로 더한다(최근에 올린 순서가 앞) */
+function withProcessingTiles(items: ProfileGridItem[], processingPostIds: readonly number[]) {
+  const missing = processingPostIds
+    .filter((postId) => !items.some((item) => item.postId === postId))
+    .reverse()
+    .map((postId): ProfileGridItem => ({
+      postId,
+      title: null,
+      thumbnail: null,
+      contentType: null,
+      mediaCount: 0,
+      isShok: false,
+    }));
+  return missing.length > 0 ? [...missing, ...items] : items;
 }
 
 function uniqueByPostId(items: ProfileGridItem[]) {
