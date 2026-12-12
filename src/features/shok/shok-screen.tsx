@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
 import {
@@ -22,6 +22,7 @@ import { SHOK_CONTROL_SIZE } from './components/shok-actions';
 import { ShokItem } from './components/shok-item';
 import { useShokFeed, useToggleFollow, useToggleShokLike } from './queries';
 import type { ShokPost } from './types';
+import { useAppActive } from './use-app-active';
 
 /** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
 const OPEN_LOCK_MS = 1000;
@@ -32,6 +33,8 @@ const OPEN_LOCK_MS = 1000;
 const CONTROL_TOP_GAP = 5;
 /** 시안 소리 버튼 오른쪽 여백 147px ÷ 2.5 ≈ 59. 오른쪽 버튼 줄(16)보다 안쪽이다(검색 버튼을 뺀 자리) */
 const MUTE_RIGHT = 16;
+/** 댓글 시트 경로. 시트는 쇽 위에 반쯤 겹쳐 떠서, 열려 있어도 뒤의 쇽은 보인다 */
+const COMMENTS_SHEET_PATH = /^\/post\/[^/]+\/comments$/;
 /** 화면에 반쯤 넘게 보이는 글을 지금 글로 본다 */
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
@@ -51,7 +54,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const focused = useIsFocused();
+  const visible = useShokVisible();
   const feed = useShokFeed();
   const showMutationError = (error: unknown) => toast.show(getErrorMessage(error));
   const toggleLike = useToggleShokLike({ onError: showMutationError });
@@ -118,7 +121,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
             post={item}
             width={size.width}
             height={size.height}
-            active={focused && index === activeIndex}
+            active={visible && index === activeIndex}
             preload={Math.abs(index - activeIndex) <= 1}
             muted={muted}
             canFollow={item.social != null && item.author?.userId !== myUserId}
@@ -128,7 +131,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
             onOpen={openPost}
           />
         )}
-        extraData={`${activeIndex}-${focused}-${muted}`}
+        extraData={`${activeIndex}-${visible}-${muted}`}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         decelerationRate="fast"
@@ -147,11 +150,6 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
         }}
         // 남은 글이 두 장쯤일 때 다음 페이지를 부른다
         onEndReachedThreshold={2}
-        ListFooterComponent={
-          feed.isFetchingNextPage ? (
-            <ActivityIndicator style={styles.footer} color={colors.accent} />
-          ) : undefined
-        }
         refreshControl={
           <RefreshControl
             refreshing={feed.isRefetching && !feed.isFetchingNextPage}
@@ -174,8 +172,17 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
       onLayout={onLayout}
     >
       {/* 어두운 미디어 위라 쇽이 보일 때만 상태 표시줄 글자를 흰색으로 한다 */}
-      {focused && <StatusBar style="light" />}
+      {visible && <StatusBar style="light" />}
       {body()}
+      {/* 목록 끝에 붙이면 글 높이의 배수가 깨져 마지막 글이 한 장에 맞게 멈추지 않는다. 위에 겹쳐 보인다 */}
+      {feed.isFetchingNextPage ? (
+        <ActivityIndicator
+          testID="shok-next-page"
+          style={styles.nextPage}
+          color={colors.textInverse}
+          pointerEvents="none"
+        />
+      ) : null}
       {posts.length > 0 ? (
         <Pressable
           accessibilityRole="button"
@@ -197,7 +204,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   state: { flex: 1 },
-  footer: { paddingVertical: 16 },
+  nextPage: { position: 'absolute', left: 0, right: 0, bottom: 16 },
   mute: {
     position: 'absolute',
     width: SHOK_CONTROL_SIZE,
@@ -207,6 +214,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+/**
+ * 쇽이 사람에게 보이는지. 쇽 탭이 맨 위에 있거나, 쇽 위에 댓글 시트만 반쯤 겹쳐 있을 때 true다.
+ * 다른 탭, 글 상세가 덮거나 앱이 백그라운드에 있으면 false
+ */
+function useShokVisible() {
+  const focused = useIsFocused();
+  const pathname = usePathname();
+  const appActive = useAppActive();
+  const overSheet = COMMENTS_SHEET_PATH.test(pathname);
+  // 쇽이 보이던 중에 댓글 시트가 열렸는지. 다른 탭에서 연 시트 뒤에서는 재생하지 않는다.
+  const [coveredBySheet, setCoveredBySheet] = useState(false);
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (wasFocused !== focused) {
+    setWasFocused(focused);
+    setCoveredBySheet(!focused && overSheet);
+  }
+  return appActive && (focused || (coveredBySheet && overSheet));
+}
 
 /**
  * 서버가 최근, 팔로우, 무작위 글을 매번 섞어 페이지마다 다시 고른다. 다음 페이지에 같은 글이 또 올 수 있다.

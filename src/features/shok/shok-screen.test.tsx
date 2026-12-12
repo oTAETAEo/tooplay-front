@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render as rntlRender,
   screen,
   userEvent,
   waitFor,
 } from '@testing-library/react-native';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, usePathname } from 'expo-router';
+import { AppState, type AppStateStatus } from 'react-native';
 import type { ReactElement, ReactNode } from 'react';
 
 import { setupI18n } from '@/shared/i18n';
@@ -15,6 +17,7 @@ import { ToastProvider } from '@/shared/ui';
 import { followUser, getShokFeed } from './api';
 import { ShokScreen } from './shok-screen';
 import { makeShokPage, makeShokPost } from './test-utils/shok-fixture';
+import type { ShokFeedPage } from './types';
 
 jest.mock('./api', () => ({
   SHOK_FEED_PAGE_SIZE: 20,
@@ -26,8 +29,13 @@ jest.mock('./api', () => ({
 }));
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockFollowUser = jest.mocked(followUser);
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: jest.fn() }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  useIsFocused: jest.fn(),
+  usePathname: jest.fn(),
+}));
 const mockUseIsFocused = jest.mocked(useIsFocused);
+const mockUsePathname = jest.mocked(usePathname);
 
 type FakePlayer = { source: string; muted: boolean; play: jest.Mock; pause: jest.Mock };
 const players: FakePlayer[] = jest.requireMock('expo-video').__players;
@@ -68,6 +76,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   players.splice(0);
   mockUseIsFocused.mockReturnValue(true);
+  mockUsePathname.mockReturnValue('/shok');
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
@@ -119,6 +128,60 @@ describe('ShokScreen', () => {
 
     await userEvent.press(screen.getByRole('button', { name: '재생' }));
     expect(players[0]?.play).toHaveBeenCalledTimes(2);
+  });
+
+  test('쇽을 보다가 다른 화면이 덮으면 멈춘다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ media: [video(11)] })]));
+    await renderLaidOut();
+    await waitFor(() => expect(players[0]?.play).toHaveBeenCalledTimes(1));
+
+    mockUseIsFocused.mockReturnValue(false);
+    mockUsePathname.mockReturnValue('/post/1');
+    await screen.rerender(<ShokScreen myUserId={1} />);
+
+    expect(players[0]?.pause).toHaveBeenCalled();
+  });
+
+  test('댓글 시트를 열어도 뒤의 동영상은 계속 재생한다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ media: [video(11)] })]));
+    await renderLaidOut();
+    await waitFor(() => expect(players[0]?.play).toHaveBeenCalledTimes(1));
+
+    mockUseIsFocused.mockReturnValue(false);
+    mockUsePathname.mockReturnValue('/post/1/comments');
+    await screen.rerender(<ShokScreen myUserId={1} />);
+
+    expect(players[0]?.pause).not.toHaveBeenCalled();
+  });
+
+  test('앱이 백그라운드에서 돌아오면 다시 재생한다', async () => {
+    let onChange: (state: AppStateStatus) => void = () => undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementationOnce((_, handler) => {
+      onChange = handler as (state: AppStateStatus) => void;
+      return { remove: jest.fn() };
+    });
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ media: [video(11)] })]));
+    await renderLaidOut();
+    await waitFor(() => expect(players[0]?.play).toHaveBeenCalledTimes(1));
+
+    await act(async () => onChange('background'));
+    expect(players[0]?.pause).toHaveBeenCalled();
+    await act(async () => onChange('active'));
+
+    expect(players[0]?.play).toHaveBeenCalledTimes(2);
+  });
+
+  test('다음 페이지를 받는 동안 목록 끝에 아무것도 붙이지 않아 글이 한 장에 맞게 멈춘다', async () => {
+    mockGetShokFeed
+      .mockResolvedValueOnce(makeShokPage([makeShokPost({ id: 1 })], 0, true))
+      .mockReturnValueOnce(new Promise<ShokFeedPage>(() => undefined));
+    await renderLaidOut();
+    const list = await screen.findByTestId('shok-feed');
+
+    await act(async () => fireEvent(list, 'endReached'));
+
+    expect(await screen.findByTestId('shok-next-page')).toBeOnTheScreen();
+    expect(screen.getByTestId('shok-feed').props.ListFooterComponent).toBeFalsy();
   });
 
   test('같은 id 글은 한 번만', async () => {
