@@ -10,7 +10,7 @@ import { ToastProvider } from '@/shared/ui';
 
 import { completeSignupWithProfile } from './api';
 import { ProfilePhotoUploadError } from './submit-error';
-import { ensurePhotoLibraryPermission } from './photo-permission';
+import { ensurePhotoLibraryPermission } from '@/shared/lib/photo-permission';
 import { ProfileSetupScreen } from './profile-setup-screen';
 import type { SignupCredentials } from './types';
 
@@ -25,7 +25,7 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
   UIImagePickerPreferredAssetRepresentationMode: { Compatible: 'compatible' },
 }));
-jest.mock('./photo-permission', () => ({ ensurePhotoLibraryPermission: jest.fn() }));
+jest.mock('@/shared/lib/photo-permission', () => ({ ensurePhotoLibraryPermission: jest.fn() }));
 jest.mock('./api', () => ({ completeSignupWithProfile: jest.fn() }));
 
 const mockPermission = jest.mocked(ensurePhotoLibraryPermission);

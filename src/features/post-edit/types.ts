@@ -1,0 +1,85 @@
+export type MediaType = 'PHOTO' | 'VIDEO';
+
+export const ACTIVITY_SCOPES = ['PUBLIC', 'FOLLOWER', 'FRIEND', 'PRIVATE'] as const;
+export type ActivityScope = (typeof ACTIVITY_SCOPES)[number];
+
+/** 그래프 공개 설정. 6개 모두 보낸다(러닝은 power, 사이클링은 pace를 서버가 false로 저장한다) */
+export type GraphVisibility = {
+  gps: boolean;
+  power: boolean;
+  pace: boolean;
+  heartRate: boolean;
+  speed: boolean;
+  cadence: boolean;
+};
+
+/** 화면에 보이는 순서 */
+export const GRAPH_KEYS = ['gps', 'heartRate', 'speed', 'cadence', 'power', 'pace'] as const;
+export type GraphKey = (typeof GRAPH_KEYS)[number];
+
+/** 이미 올라가 있는 미디어 */
+export type PostEditMedia = {
+  id: number;
+  url: string;
+  thumbnailUrl: string | null;
+  type: MediaType;
+};
+
+/** 백엔드 `GET /api/v1/post/{postId}/edit`. 내 글만 받는다(아니면 404 POST_002) */
+export type PostEditInfo = {
+  title: string | null;
+  content: string | null;
+  tags: string[];
+  media: PostEditMedia[];
+  shokVisibility: boolean;
+  activityScope: ActivityScope;
+  /** 종목(Running, Cycling 등). 고칠 수 없다 */
+  activityType: string | null;
+  graphVisibility: GraphVisibility;
+};
+
+/** 수정 요청의 미디어 한 칸. 원래 것은 id, 새것은 presigned 업로드로 받은 tmpUrl */
+export type PostEditMediaRequest =
+  { id: number; type: MediaType } | { tmpUrl: string; type: MediaType };
+
+/** 백엔드 `POST /api/v1/post/{postId}/edit`. 미디어는 보낸 순서가 곧 순서다 */
+export type PostEditRequest = {
+  title: string;
+  /** 비우면 null(공백만 보내면 400) */
+  content: string | null;
+  tags: string[];
+  media: PostEditMediaRequest[];
+  shokVisibility: boolean;
+  activityScope: ActivityScope;
+  graphVisibility: GraphVisibility;
+};
+
+/** 앨범에서 고른, 서버 조건을 통과한 파일 */
+export type PickedMedia = {
+  type: MediaType;
+  uri: string;
+  fileName: string;
+  contentType: string;
+  contentLength: number;
+};
+
+/** 폼의 미디어 한 칸. key는 목록 key이자 새 미디어 업로드의 slotId다 */
+export type EditMediaItem =
+  | { kind: 'existing'; key: string; id: number; type: MediaType; previewUri: string | null }
+  | ({ kind: 'new'; key: string } & PickedMedia);
+
+type UploadFile = { fileName: string; contentType: string; contentLength: number };
+
+/** 백엔드 `POST /api/v1/s3/presigned-upload-url`의 한 칸. 사진은 file, 영상은 video만 */
+export type MediaUploadSlot = {
+  slotId: string;
+  type: MediaType;
+  file?: UploadFile;
+  video?: UploadFile;
+};
+
+type PresignedFile = { presignedUrl: string; tmpUrl: string };
+
+export type MediaUploadUrls = {
+  media: { slotId: string; type: MediaType; file?: PresignedFile; video?: PresignedFile }[];
+};
