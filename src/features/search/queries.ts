@@ -1,0 +1,124 @@
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  deleteRecentSearch,
+  getRecentSearches,
+  searchUsers,
+} from './api';
+import type { RecentSearchPage } from './types';
+
+type AllRecentData = InfiniteData<RecentSearchPage, string | undefined>;
+
+const PREVIEW_SIZE = 10;
+const ALL_PAGE_SIZE = 20;
+
+export const searchKeys = {
+  all: ['search'] as const,
+  users: (keyword: string) => ['search', 'users', keyword] as const,
+  recent: (scope: 'preview' | 'all') => ['search', 'recent', scope] as const,
+};
+
+const recentRootKey = ['search', 'recent'] as const;
+const emptyPage: RecentSearchPage = { items: [], nextCursor: null, hasNext: false };
+
+/** 호출하는 쪽이 이미 다듬고 디바운스한 검색어를 넘긴다. 빈 검색어는 부르지 않는다. */
+export function useUserSearch(keyword: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: searchKeys.users(keyword),
+    queryFn: ({ pageParam }) => searchUsers(keyword, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) =>
+      last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+    enabled: enabled && keyword !== '',
+  });
+}
+
+/** 검색 첫 화면에 보이는 최근 검색 10개 */
+export function useRecentSearchPreview() {
+  return useQuery({
+    queryKey: searchKeys.recent('preview'),
+    queryFn: () => getRecentSearches(undefined, PREVIEW_SIZE),
+  });
+}
+
+/** 최근 검색 전체 보기 */
+export function useAllRecentSearches() {
+  return useInfiniteQuery({
+    queryKey: searchKeys.recent('all'),
+    queryFn: ({ pageParam }) => getRecentSearches(pageParam, ALL_PAGE_SIZE),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) =>
+      last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+  });
+}
+
+/** 기록 실패가 검색을 막으면 안 되니 에러는 조용히 넘긴다. */
+export function useAddRecentSearch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addRecentSearch,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: recentRootKey }),
+    onError: () => {},
+  });
+}
+
+/** 두 캐시에서 먼저 빼고, 실패하면 찍어 둔 원래 값으로 되돌린다(같은 자리). */
+export function useDeleteRecentSearch({ onError }: { onError?: (error: unknown) => void } = {}) {
+  const queryClient = useQueryClient();
+  const previewKey = searchKeys.recent('preview');
+  const allKey = searchKeys.recent('all');
+
+  return useMutation({
+    mutationFn: deleteRecentSearch,
+    onMutate: async (recentId: number) => {
+      await queryClient.cancelQueries({ queryKey: recentRootKey });
+      const previewBefore = queryClient.getQueryData<RecentSearchPage>(previewKey);
+      const allBefore = queryClient.getQueryData<AllRecentData>(allKey);
+      queryClient.setQueryData<RecentSearchPage>(previewKey, (data) =>
+        data ? { ...data, items: data.items.filter((item) => item.recentId !== recentId) } : data,
+      );
+      queryClient.setQueryData<AllRecentData>(allKey, (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((item) => item.recentId !== recentId),
+              })),
+            }
+          : data,
+      );
+      return { previewBefore, allBefore };
+    },
+    onError: (error, _recentId, context) => {
+      queryClient.setQueryData(previewKey, context?.previewBefore);
+      queryClient.setQueryData(allKey, context?.allBefore);
+      onError?.(error);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: recentRootKey }),
+  });
+}
+
+/** 성공하면 두 캐시를 빈 목록으로 바꾼다. */
+export function useClearRecentSearches({ onError }: { onError?: (error: unknown) => void } = {}) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: clearRecentSearches,
+    onSuccess: () => {
+      queryClient.setQueryData<RecentSearchPage>(searchKeys.recent('preview'), emptyPage);
+      queryClient.setQueryData<AllRecentData>(searchKeys.recent('all'), {
+        pages: [emptyPage],
+        pageParams: [undefined],
+      });
+    },
+    onError,
+  });
+}
