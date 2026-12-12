@@ -1,6 +1,5 @@
-import { router, useIsFocused, usePathname } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef, useState } from 'react';
+import { router, useIsFocused, useNavigation, usePathname } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -55,6 +54,14 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const visible = useShokVisible();
+  const navigation = useNavigation();
+
+  // 어두운 미디어 위라 쇽이 보일 때만 상태 표시줄 글자를 흰색으로 한다.
+  // iOS는 화면마다 상태 표시줄을 정하는 방식(UIViewControllerBasedStatusBarAppearance)이라 expo-status-bar가 듣지 않는다.
+  // 탭들을 담은 루트 Stack 화면((tabs))의 statusBarStyle 옵션을 바꾼다.
+  useEffect(() => {
+    navigation.getParent()?.setOptions({ statusBarStyle: visible ? 'light' : 'auto' });
+  }, [navigation, visible]);
   const feed = useShokFeed();
   const showMutationError = (error: unknown) => toast.show(getErrorMessage(error));
   const toggleLike = useToggleShokLike({ onError: showMutationError });
@@ -171,8 +178,6 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
       style={[styles.screen, { backgroundColor: colors.mediaBackground }]}
       onLayout={onLayout}
     >
-      {/* 어두운 미디어 위라 쇽이 보일 때만 상태 표시줄 글자를 흰색으로 한다 */}
-      {visible && <StatusBar style="light" />}
       {body()}
       {/* 목록 끝에 붙이면 글 높이의 배수가 깨져 마지막 글이 한 장에 맞게 멈추지 않는다. 위에 겹쳐 보인다 */}
       {feed.isFetchingNextPage ? (
