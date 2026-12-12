@@ -9,7 +9,7 @@ import { readLocalFileSize } from '@/shared/api/upload';
 import { useToast } from '@/shared/ui';
 
 import { toPickedPhoto } from './photo-file';
-import { ensurePhotoLibraryPermission } from './photo-permission';
+import { ensurePhotoLibraryPermission } from '@/shared/lib/photo-permission';
 import type { PickedPhoto } from './types';
 
 /**

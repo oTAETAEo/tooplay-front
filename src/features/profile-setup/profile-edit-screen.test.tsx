@@ -9,7 +9,7 @@ import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
 import { getProfileEditInfo, saveProfileEdit } from './api';
-import { ensurePhotoLibraryPermission } from './photo-permission';
+import { ensurePhotoLibraryPermission } from '@/shared/lib/photo-permission';
 import { ProfileEditScreen } from './profile-edit-screen';
 import type { ProfileEditInfo } from './types';
 
@@ -25,7 +25,7 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
   UIImagePickerPreferredAssetRepresentationMode: { Compatible: 'compatible' },
 }));
-jest.mock('./photo-permission', () => ({ ensurePhotoLibraryPermission: jest.fn() }));
+jest.mock('@/shared/lib/photo-permission', () => ({ ensurePhotoLibraryPermission: jest.fn() }));
 jest.mock('./api', () => ({ getProfileEditInfo: jest.fn(), saveProfileEdit: jest.fn() }));
 
 const mockGet = jest.mocked(getProfileEditInfo);

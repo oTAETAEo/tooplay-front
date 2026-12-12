@@ -1,0 +1,75 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { notifyPostEdited } from '@/shared/api/post-edit-events';
+import { trackPostProcessing } from '@/shared/api/post-processing';
+import { uploadFileToUrl } from '@/shared/api/upload';
+
+import { getPostEdit, requestMediaUploadUrls, savePostEdit } from './api';
+import { toEditRequest, type PostEditFormValues } from './edit-form';
+import type { EditMediaItem, MediaUploadSlot } from './types';
+
+export const postEditKeys = {
+  all: ['postEdit'] as const,
+  edit: (postId: number) => [...postEditKeys.all, postId] as const,
+};
+
+/** 수정할 글의 지금 값. 다른 기기에서 고쳤을 수 있으니 열 때마다 새로 받는다 */
+export function usePostEdit(postId: number) {
+  return useQuery({
+    queryKey: postEditKeys.edit(postId),
+    queryFn: () => getPostEdit(postId),
+    gcTime: 0,
+  });
+}
+
+type NewMedia = Extract<EditMediaItem, { kind: 'new' }>;
+
+function toUploadSlot(media: NewMedia): MediaUploadSlot {
+  const file = {
+    fileName: media.fileName,
+    contentType: media.contentType,
+    contentLength: media.contentLength,
+  };
+  return media.type === 'PHOTO'
+    ? { slotId: media.key, type: media.type, file }
+    : { slotId: media.key, type: media.type, video: file };
+}
+
+/** 새 미디어를 presigned 주소로 올리고 slotId(= key)별 tmpUrl을 돌려준다 */
+async function uploadNewMedia(media: NewMedia[]): Promise<Record<string, string>> {
+  if (media.length === 0) return {};
+  const { media: urls } = await requestMediaUploadUrls(media.map(toUploadSlot));
+  const tmpUrls: Record<string, string> = {};
+  await Promise.all(
+    media.map(async (item) => {
+      const slot = urls.find((url) => url.slotId === item.key);
+      const target = slot?.file ?? slot?.video;
+      if (!target) throw new Error(`No presigned URL for media slot ${item.key}`);
+      await uploadFileToUrl(target.presignedUrl, { uri: item.uri, contentType: item.contentType });
+      tmpUrls[item.key] = target.tmpUrl;
+    }),
+  );
+  return tmpUrls;
+}
+
+/**
+ * 저장: 새 미디어를 먼저 올리고(하나라도 실패하면 저장하지 않는다) 수정 요청을 보낸다.
+ * 새 미디어가 있으면 서버가 처리하는 동안 글이 PROCESSING이라, 처리 중으로 기억해 두고
+ * 끝나면 목록이 다시 받는다(shared/api/post-processing). 없으면 바로 글이 바뀌었다고 알린다.
+ */
+export function useSavePostEdit(postId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (form: PostEditFormValues) => {
+      const newMedia = form.media.filter((item): item is NewMedia => item.kind === 'new');
+      const tmpUrls = await uploadNewMedia(newMedia);
+      await savePostEdit(postId, toEditRequest(form, tmpUrls));
+      return { hasNewMedia: newMedia.length > 0 };
+    },
+    onSuccess: ({ hasNewMedia }) => {
+      queryClient.removeQueries({ queryKey: postEditKeys.edit(postId) });
+      if (hasNewMedia) trackPostProcessing(postId);
+      else notifyPostEdited(postId);
+    },
+  });
+}
