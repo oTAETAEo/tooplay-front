@@ -1,0 +1,209 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  render as rntlRender,
+  screen,
+  userEvent,
+  within,
+} from '@testing-library/react-native';
+import { router } from 'expo-router';
+import type { ReactElement, ReactNode } from 'react';
+
+import { api } from '@/shared/api/client';
+import type { MyProfile } from '@/shared/api/me';
+import { setupI18n } from '@/shared/i18n';
+import { ToastProvider } from '@/shared/ui';
+
+import { getMyProfileGrid } from './api';
+import { ProfileScreen } from './profile-screen';
+import type { ProfileGridItem } from './types';
+
+jest.mock('./api', () => ({
+  PROFILE_GRID_PAGE_SIZE: 30,
+  getMyProfileGrid: jest.fn(),
+}));
+// 내 프로필(useMyProfile)은 shared/api/me가 같은 모듈 안의 함수를 불러서 그 함수만 바꿀 수 없다.
+// 이 화면에서 클라이언트로 가는 요청은 /users/me뿐이라(격자는 ./api 목) 클라이언트를 바꾼다.
+jest.mock('@/shared/api/client', () => ({
+  ...jest.requireActual('@/shared/api/client'),
+  api: { get: jest.fn() },
+}));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+const mockGetMyProfile = jest.mocked(api.get);
+const mockGetMyProfileGrid = jest.mocked(getMyProfileGrid);
+
+const profile: MyProfile = {
+  nickName: 'TaeTae',
+  statusMsg: '안녕하세요',
+  profileImage: null,
+  followerCount: 3,
+  followingCount: 7,
+  friendCount: 2,
+  galleryCount: 1,
+  activityCount: 81,
+};
+
+const gridItem = (over: Partial<ProfileGridItem>): ProfileGridItem => ({
+  postId: 1,
+  title: '오늘의 라이딩',
+  thumbnail: 'https://cdn.test/thumb.jpg',
+  contentType: 'PHOTO',
+  mediaCount: 1,
+  isShok: false,
+  ...over,
+});
+
+const gridPage = (items: ProfileGridItem[]) => ({ items, nextCursor: null, hasNext: false });
+
+const clients: QueryClient[] = [];
+
+function Providers({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+}
+
+const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGetMyProfile.mockResolvedValue(profile);
+  mockGetMyProfileGrid.mockResolvedValue(gridPage([]));
+});
+afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+
+describe('ProfileScreen', () => {
+  test('닉네임, 상태 메시지와 숫자 네 개를 보여 준다', async () => {
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByText('TaeTae')).toBeOnTheScreen();
+    expect(screen.getByText('안녕하세요')).toBeOnTheScreen();
+    const stats = [
+      ['운동기록', '81'],
+      ['팔로워', '3'],
+      ['팔로잉', '7'],
+      ['친구', '2'],
+    ];
+    for (const [label, count] of stats) {
+      expect(
+        within(screen.getByTestId(`profile-stat-${label}`)).getByText(count),
+      ).toBeOnTheScreen();
+    }
+  });
+
+  test('상태 메시지가 없으면 그 줄을 그리지 않는다', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...profile, statusMsg: null });
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByText('TaeTae')).toBeOnTheScreen();
+    expect(screen.queryByText('안녕하세요')).not.toBeOnTheScreen();
+  });
+
+  test('칸을 누르면 그 글 상세를 연다', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(gridPage([gridItem({ postId: 10 })]));
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    await user.press(await screen.findByTestId('profile-tile-10'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]',
+      params: { postId: '10' },
+    });
+  });
+
+  test('표시는 하나만: 쇽 글은 여러 장이어도 쇽 표시만, 쇽이 아닌 여러 장 글은 여러 장 표시, 한 장인 보통 글은 없음', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(
+      gridPage([
+        gridItem({ postId: 1 }),
+        gridItem({ postId: 2, isShok: true }),
+        gridItem({ postId: 3, mediaCount: 3 }),
+        gridItem({ postId: 4, isShok: true, mediaCount: 2, contentType: 'VIDEO' }),
+      ]),
+    );
+    await render(<ProfileScreen />);
+
+    const tile = async (postId: number) =>
+      within(await screen.findByTestId(`profile-tile-${postId}`));
+    expect((await tile(1)).queryByLabelText('쇽에 올린 글')).not.toBeOnTheScreen();
+    expect((await tile(1)).queryByLabelText('여러 장')).not.toBeOnTheScreen();
+    expect((await tile(2)).getByLabelText('쇽에 올린 글')).toBeOnTheScreen();
+    expect((await tile(2)).queryByLabelText('여러 장')).not.toBeOnTheScreen();
+    expect((await tile(3)).getByLabelText('여러 장')).toBeOnTheScreen();
+    expect((await tile(3)).queryByLabelText('쇽에 올린 글')).not.toBeOnTheScreen();
+    expect((await tile(4)).getByLabelText('쇽에 올린 글')).toBeOnTheScreen();
+    expect((await tile(4)).queryByLabelText('여러 장')).not.toBeOnTheScreen();
+  });
+
+  test('썸네일이 아직 없는 글은 제목을, 제목도 없으면 제목 없음을 보인다', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(
+      gridPage([
+        gridItem({ postId: 1, thumbnail: null, contentType: null, title: '처리 중인 글' }),
+        gridItem({ postId: 2, thumbnail: null, contentType: null, title: null }),
+      ]),
+    );
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByText('처리 중인 글')).toBeOnTheScreen();
+    expect(screen.getByText('제목 없음')).toBeOnTheScreen();
+  });
+
+  test('글이 없으면 빈 화면 문구를 보인다', async () => {
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByText('아직 올린 글이 없어요')).toBeOnTheScreen();
+  });
+
+  test('격자를 못 받으면 머리는 두고 격자 자리에 에러와 다시 시도를 보인다', async () => {
+    mockGetMyProfileGrid
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(gridPage([gridItem({ postId: 7 })]));
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    await user.press(await screen.findByRole('button', { name: '다시 시도' }));
+
+    expect(screen.getByText('TaeTae')).toBeOnTheScreen();
+    expect(await screen.findByTestId('profile-tile-7')).toBeOnTheScreen();
+  });
+
+  test('프로필을 못 받으면 에러를 보여 주고, 다시 시도하면 다시 부른다', async () => {
+    mockGetMyProfile.mockRejectedValueOnce(new Error('network'));
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    await user.press(await screen.findByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('TaeTae')).toBeOnTheScreen();
+    expect(mockGetMyProfile).toHaveBeenCalledTimes(2);
+  });
+
+  test('칸이 없을 때 당겨서 새로고침이 실패하면 에러 화면만 보이고 토스트는 띄우지 않는다', async () => {
+    mockGetMyProfileGrid.mockRejectedValue(new Error('network'));
+    await render(<ProfileScreen />);
+    await screen.findByRole('button', { name: '다시 시도' });
+
+    const { refreshControl } = screen.getByTestId('profile-grid').props;
+    await act(async () => {
+      refreshControl.props.onRefresh();
+    });
+
+    expect(screen.getAllByText('문제가 발생했어요. 잠시 후 다시 시도해 주세요.')).toHaveLength(1);
+  });
+
+  test('프로필 편집을 누르면 준비 중이라고 알린다', async () => {
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    await user.press(await screen.findByRole('button', { name: '프로필 편집' }));
+
+    expect(await screen.findByText('준비 중이에요')).toBeOnTheScreen();
+  });
+});

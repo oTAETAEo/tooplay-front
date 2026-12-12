@@ -1,0 +1,16 @@
+{
+  "title": "プロフィール",
+  "photo": "プロフィール写真",
+  "stats": {
+    "activity": "運動記録",
+    "follower": "フォロワー",
+    "following": "フォロー中",
+    "friend": "友達"
+  },
+  "editProfile": "プロフィールを編集",
+  "openPost": "投稿を見る",
+  "untitled": "タイトルなし",
+  "shokBadge": "SHOKに投稿した投稿",
+  "multipleBadge": "複数枚",
+  "gridEmpty": "まだ投稿がありません"
+}

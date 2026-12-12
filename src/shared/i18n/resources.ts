@@ -4,6 +4,7 @@ import jaCommon from './locales/ja/common.json';
 import jaErrors from './locales/ja/errors.json';
 import jaHome from './locales/ja/home.json';
 import jaPostDetail from './locales/ja/postDetail.json';
+import jaProfile from './locales/ja/profile.json';
 import jaProfileSetup from './locales/ja/profileSetup.json';
 import jaShok from './locales/ja/shok.json';
 import jaTerms from './locales/ja/terms.json';
@@ -13,6 +14,7 @@ import koCommon from './locales/ko/common.json';
 import koErrors from './locales/ko/errors.json';
 import koHome from './locales/ko/home.json';
 import koPostDetail from './locales/ko/postDetail.json';
+import koProfile from './locales/ko/profile.json';
 import koProfileSetup from './locales/ko/profileSetup.json';
 import koShok from './locales/ko/shok.json';
 import koTerms from './locales/ko/terms.json';
@@ -32,6 +34,7 @@ export const resources = {
       profileSetup: koProfileSetup,
       postDetail: koPostDetail,
       shok: koShok,
+      profile: koProfile,
       errors: koErrors,
     },
   },
@@ -45,6 +48,7 @@ export const resources = {
       profileSetup: jaProfileSetup,
       postDetail: jaPostDetail,
       shok: jaShok,
+      profile: jaProfile,
       errors: jaErrors,
     },
   },

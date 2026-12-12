@@ -1,0 +1,16 @@
+{
+  "title": "프로필",
+  "photo": "프로필 사진",
+  "stats": {
+    "activity": "운동기록",
+    "follower": "팔로워",
+    "following": "팔로잉",
+    "friend": "친구"
+  },
+  "editProfile": "프로필 편집",
+  "openPost": "글 보기",
+  "untitled": "제목 없음",
+  "shokBadge": "쇽에 올린 글",
+  "multipleBadge": "여러 장",
+  "gridEmpty": "아직 올린 글이 없어요"
+}
