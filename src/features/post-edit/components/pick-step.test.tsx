@@ -272,7 +272,7 @@ test('일부 사진만 허용했으면 알리고, 관리로 시스템 선택 창
   await screen.findAllByRole('button', { name: '사진' });
   expect(
     screen.getByText(
-      '선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을 TOOPLAY 앱에 부여했습니다.',
+      '선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을\nTOOPLAY 앱에 부여했습니다.',
     ),
   ).toBeOnTheScreen();
   await user.press(screen.getByRole('button', { name: '관리' }));

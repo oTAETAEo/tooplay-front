@@ -63,7 +63,7 @@
     "listTitle": "선택 목록",
     "selectedCount": "{{n}}/{{max}}",
     "limit": "{{max}}개까지 고를 수 있어요.",
-    "limited": "선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을 TOOPLAY 앱에 부여했습니다.",
+    "limited": "선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을\nTOOPLAY 앱에 부여했습니다.",
     "manage": "관리",
     "empty": "사진이나 영상이 없어요.",
     "noAccess": "사진과 영상을 고르려면 설정에서 TOOPLAY의 사진 접근을 허용해 주세요.",

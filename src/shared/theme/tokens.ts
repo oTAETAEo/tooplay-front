@@ -125,6 +125,8 @@ const mediaColors = {
   mediaSheetBackdrop: palette.blackClear,
   /** 미디어 위 동그란 버튼 배경 */
   mediaControl: palette.grayGlass,
+  /** 미디어 위 흰 동그라미 안 글자(고르기 화면 격자의 고른 순서) */
+  mediaBadgeText: palette.black,
   /** 미디어 위 흰 아이콘, 글자 아래 그림자 */
   mediaShadow: palette.blackShadow,
   /** 미디어 화면(어두운 바탕)의 구분선 */
