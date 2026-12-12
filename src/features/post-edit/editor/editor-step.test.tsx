@@ -206,3 +206,30 @@ test('결과 사진을 만들지 못하면 알리고 머문다', async () => {
   expect(onDone).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
 });
+
+test('도구를 누르면 시트가 열려 도구 줄을 가리고, 고르면 지금 사진의 편집을 바꾼다', async () => {
+  const a = photo('a');
+  await renderEditor([a]);
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '비율' }));
+  expect(screen.queryByRole('button', { name: '텍스트' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: '1:1' }));
+
+  expect(onEditsChange).toHaveBeenLastCalledWith({ [a.uri]: { ...INITIAL_EDIT, ratio: '1:1' } });
+  await user.press(screen.getByRole('button', { name: '완료' }));
+  expect(screen.getByRole('button', { name: '텍스트' })).toBeOnTheScreen();
+});
+
+test('시트의 취소는 시트를 연 때 편집으로 되돌린다', async () => {
+  const a = photo('a');
+  await renderEditor([a], { [a.uri]: mono });
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '필터' }));
+  await user.press(screen.getByRole('button', { name: 'Vivid' }));
+  await user.press(screen.getByRole('button', { name: '취소' }));
+
+  expect(onEditsChange).toHaveBeenLastCalledWith({ [a.uri]: mono });
+  expect(screen.getByRole('button', { name: '필터' })).toBeOnTheScreen();
+});
