@@ -57,7 +57,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 
 ## 다크 모드와 다국어 ([ADR-0005](docs/adr/0005-dark-mode-and-i18n.md))
 
-- 화면과 컴포넌트에 색 값(`#FFFFFF`)을 쓰지 않는다. `useTheme()`의 이름 있는 색만 쓴다. 다크 값은 디자인이 나오면 `tokens.ts`에서만 채운다. 그때까지 `app.json`은 `userInterfaceStyle: "light"`다.
+- 화면과 컴포넌트에 색 값(`#FFFFFF`)을 쓰지 않는다. `useTheme()`의 이름 있는 색만 쓴다. 다크 값은 `tokens.ts`의 `darkColors`에서만 채운다. 다크 디자인이 나오기 전까지는 인스타그램 다크 화면에서 잰 값(`palette`의 `dark*`)을 쓰고, `app.json`은 `userInterfaceStyle: "automatic"`이다. 가입 흐름(스플래시, 로그인, 약관, 프로필 등록과 그 시트)은 그림이 밝은 바탕용이라 라우트 파일에서 `ColorSchemeOverride scheme="light"`로 감싸 라이트로 고정한다. 감싸개 밖(루트 레이아웃의 시트 옵션 등)에서 가입 화면 색을 정할 때는 `colors.light`를 쓴다.
 - 화면에 보이는 문구는 직접 쓰지 않고 i18next 키로 쓴다(`t(...)`). 언어는 한국어(`ko`)와 일본어(`ja`), 문구 파일은 `shared/i18n/locales/{ko,ja}/<기능>.json`.
 - 새 문구 파일은 `shared/i18n/resources.ts`에 ko, ja 둘 다 등록한다. 키는 파일 이름으로 시작한다(`t('auth.continueWithGoogle')`). 한쪽 언어만 추가하면 테스트가 실패한다.
 - 에러를 화면에 보여줄 때는 `getErrorMessage(error)`를 쓴다(`shared/i18n`). 화면에서 쓸 새 에러 코드는 `errors.json`에 추가한다.

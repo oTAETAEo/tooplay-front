@@ -12,7 +12,7 @@ import { decodePolyline, encodePolyline, type LatLng } from '@/shared/lib/polyli
 // Google polyline 문서의 예제
 const GOOGLE_SAMPLE = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
 const SIZE = { width: 360, height: 360 };
-const config = { token: 'pk.test', style: 'mapbox/streets-v12' };
+const config = { token: 'pk.test', style: 'mapbox/streets-v12', darkStyle: 'mapbox/dark-v11' };
 
 describe('fitViewport', () => {
   const a = { lat: 37.5, lng: 127.0 };
@@ -67,6 +67,7 @@ describe('buildStaticMapUrl', () => {
 
     const url = buildStaticMapUrl({
       config,
+      scheme: 'light',
       encodedPolyline: GOOGLE_SAMPLE,
       viewport,
       size: SIZE,
@@ -80,6 +81,19 @@ describe('buildStaticMapUrl', () => {
     );
   });
 
+  test('다크 모드면 어두운 지도 스타일을 쓴다', () => {
+    const url = buildStaticMapUrl({
+      config,
+      scheme: 'dark',
+      encodedPolyline: GOOGLE_SAMPLE,
+      viewport: { center: { lat: 37.55, lng: 127.05 }, zoom: 12.5 },
+      size: SIZE,
+      strokeColor: '#FF5917',
+    });
+
+    expect(url.startsWith('https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/')).toBe(true);
+  });
+
   test('주소가 너무 길면 점을 솎아 길이 제한 안으로 만들고, 처음과 끝 점은 남긴다', () => {
     const points: LatLng[] = Array.from({ length: 3000 }, (_, i) => ({
       lat: 37.5 + Math.sin(i / 7) * 0.05 + i * 0.00003,
@@ -90,6 +104,7 @@ describe('buildStaticMapUrl', () => {
 
     const url = buildStaticMapUrl({
       config,
+      scheme: 'light',
       encodedPolyline: encoded,
       viewport,
       size: SIZE,

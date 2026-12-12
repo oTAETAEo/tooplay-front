@@ -116,7 +116,7 @@ export function PostDetailScreen({
             StyleSheet.absoluteFill,
             styles.backBg,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.floatingControl,
               borderColor: colors.border,
               shadowColor: colors.shadow,
             },

@@ -9,7 +9,7 @@ import { fitViewport, projectToImage } from '../map-image';
 import { MAP_PADDING, RouteMapImage } from './route-map-image';
 
 const SIZE = 360;
-const config = { token: 'pk.test', style: 'mapbox/streets-v12' };
+const config = { token: 'pk.test', style: 'mapbox/streets-v12', darkStyle: 'mapbox/dark-v11' };
 const map = {
   encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
   start: { lat: 38.5, lng: -120.2 },

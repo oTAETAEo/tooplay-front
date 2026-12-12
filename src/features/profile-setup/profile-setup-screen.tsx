@@ -70,7 +70,7 @@ export function ProfileSetupScreen({ credentials, onSignupComplete }: ProfileSet
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { colors, radius, typography } = useTheme();
+  const { colors, radius, typography, scheme } = useTheme();
   const completeSignup = useCompleteSignup();
 
   const { control, handleSubmit, setValue, setError, clearErrors } = useForm<
@@ -201,6 +201,8 @@ export function ProfileSetupScreen({ credentials, onSignupComplete }: ProfileSet
                   maxLength={NICKNAME_MAX_LENGTH}
                   placeholder={t('profileSetup.nickNamePlaceholder')}
                   placeholderTextColor={colors.textDisabled}
+                  // 키보드도 화면 모드(가입 흐름은 라이트 고정)에 맞춘다
+                  keyboardAppearance={scheme}
                   accessibilityLabel={t('profileSetup.nickName')}
                   returnKeyType="next"
                   style={[inputStyle, fieldState.error && { borderColor: colors.danger }]}
@@ -227,6 +229,8 @@ export function ProfileSetupScreen({ credentials, onSignupComplete }: ProfileSet
                   maxLength={STATUS_MESSAGE_MAX_LENGTH}
                   placeholder={t('profileSetup.statusMsgPlaceholder')}
                   placeholderTextColor={colors.textDisabled}
+                  // 키보드도 화면 모드(가입 흐름은 라이트 고정)에 맞춘다
+                  keyboardAppearance={scheme}
                   accessibilityLabel={t('profileSetup.statusMsg')}
                   style={[inputStyle, fieldState.error && { borderColor: colors.danger }]}
                 />

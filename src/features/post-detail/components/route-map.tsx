@@ -3,7 +3,7 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { MapboxConfig } from '@/shared/lib/mapbox';
+import { mapStyleFor, type MapboxConfig } from '@/shared/lib/mapbox';
 import { decodePolyline, type LatLng } from '@/shared/lib/polyline';
 import { useTheme } from '@/shared/theme';
 import { ROUTE_MARKER_DOT_SIZE as DOT_SIZE, RouteMarkerDot, RouteMarkerLabel } from '@/shared/ui';
@@ -49,7 +49,7 @@ type RouteMapProps = {
 /** 움직이는 경로 지도. 확대와 이동은 되고 회전과 기울이기는 막는다. */
 export function RouteMap({ map, width, height, config, onTouchingChange }: RouteMapProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   ensureAccessToken(config.token);
 
@@ -100,7 +100,7 @@ export function RouteMap({ map, width, height, config, onTouchingChange }: Route
     >
       <MapView
         style={StyleSheet.absoluteFill}
-        styleURL={`mapbox://styles/${config.style}`}
+        styleURL={`mapbox://styles/${mapStyleFor(config, scheme)}`}
         rotateEnabled={false}
         pitchEnabled={false}
         // 축척 막대는 왼쪽 위에 그려져 뒤로 가기 버튼과 겹친다. 로고와 저작권 표시는 끄지 않는다

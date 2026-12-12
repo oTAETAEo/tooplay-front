@@ -22,7 +22,11 @@ const WIDTH = 360;
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
-  mockGetMapboxConfig.mockReturnValue({ token: 'pk.test', style: 'mapbox/streets-v12' });
+  mockGetMapboxConfig.mockReturnValue({
+    token: 'pk.test',
+    style: 'mapbox/streets-v12',
+    darkStyle: 'mapbox/dark-v11',
+  });
 });
 
 async function renderPost(

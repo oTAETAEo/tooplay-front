@@ -6,7 +6,7 @@ import { encodePolyline } from '@/shared/lib/polyline';
 
 import { RouteMap } from './route-map';
 
-const CONFIG = { token: 'pk.test', style: 'mapbox/streets-v12' };
+const CONFIG = { token: 'pk.test', style: 'mapbox/streets-v12', darkStyle: 'mapbox/dark-v11' };
 const route = [
   { lat: 37.5, lng: 126.9 },
   { lat: 37.7, lng: 127.3 },

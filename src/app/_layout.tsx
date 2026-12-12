@@ -13,7 +13,7 @@ import { connectShokToFollowChanges } from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
 import { setupI18n } from '@/shared/i18n';
-import { fontAssets, radius, useTheme } from '@/shared/theme';
+import { colors, fontAssets, radius } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
@@ -31,7 +31,6 @@ LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const status = useSessionStore((state) => state.status);
-  const { colors } = useTheme();
   const [splashDone, setSplashDone] = useState(false);
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
@@ -115,8 +114,9 @@ export default function RootLayout() {
                     sheetAllowedDetents: 'fitToContents',
                     sheetGrabberVisible: true,
                     sheetCornerRadius: radius.lg,
-                    // 시트가 내용 아래에 더하는 안전 영역도 흰색으로 칠한다
-                    contentStyle: { backgroundColor: colors.surface },
+                    // 시트가 내용 아래에 더하는 안전 영역도 흰색으로 칠한다.
+                    // 가입 흐름은 라이트로 고정이라 기기 설정과 상관없이 라이트 색을 쓴다(ADR-0005)
+                    contentStyle: { backgroundColor: colors.light.surface },
                   }}
                 />
               </Stack.Protected>

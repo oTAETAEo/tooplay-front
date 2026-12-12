@@ -306,13 +306,13 @@ export function CommentsSheetScreen({
       style={[
         styles.footer,
         {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.surfaceElevated,
           borderTopColor: colors.border,
         },
       ]}
     >
       {/* 아래 영역은 홈 인디케이터나 키보드 위에 떠 있다. 그 아래로 목록이 비치지 않게 바탕을 이어 칠한다 */}
-      <View style={[styles.footerUnderlay, { backgroundColor: colors.surface }]} />
+      <View style={[styles.footerUnderlay, { backgroundColor: colors.surfaceElevated }]} />
       <EmojiBar onPick={(emoji) => setText((value) => value + emoji)} />
       <CommentInput
         value={text}
@@ -350,7 +350,7 @@ export function CommentsSheetScreen({
           backdropComponent={renderBackdrop}
           handleComponent={renderHeader}
           footerComponent={renderFooter}
-          backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radius.lg }}
+          backgroundStyle={{ backgroundColor: colors.surfaceElevated, borderRadius: radius.lg }}
         >
           {body}
         </BottomSheet>

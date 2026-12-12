@@ -6,9 +6,12 @@ import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { makePostDetail } from '../test-utils/post-detail-fixture';
 import { hasHero, PostHero } from './post-hero';
 
-jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn() }));
+jest.mock('@/shared/lib/mapbox', () => ({
+  ...jest.requireActual('@/shared/lib/mapbox'),
+  getMapboxConfig: jest.fn(),
+}));
 
-const CONFIG = { token: 'pk.test', style: 'mapbox/streets-v12' };
+const CONFIG = { token: 'pk.test', style: 'mapbox/streets-v12', darkStyle: 'mapbox/dark-v11' };
 /** 가려 둔 쪽(투명, 스크린 리더 숨김)도 찾는다 */
 const HIDDEN = { includeHiddenElements: true };
 
