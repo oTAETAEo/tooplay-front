@@ -23,7 +23,11 @@ jest.mock('./api', () => ({
   getUserProfile: jest.fn(),
   getUserProfileGrid: jest.fn(),
 }));
-jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
+jest.mock('@/shared/api/follow', () => ({
+  ...jest.requireActual('@/shared/api/follow'),
+  followUser: jest.fn(),
+  unfollowUser: jest.fn(),
+}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const mockGetUserProfile = jest.mocked(getUserProfile);
 const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);

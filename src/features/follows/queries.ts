@@ -8,6 +8,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 
+import { followListKeys } from '@/shared/api/follow';
 import { getMyProfile, meKeys, type MyProfile } from '@/shared/api/me';
 import { getUserProfile, userKeys } from '@/shared/api/user';
 
@@ -17,7 +18,7 @@ import type { FollowCursor, FollowOwner, FollowPage, FollowTab } from './types';
 type FollowListData = InfiniteData<FollowPage, FollowCursor | undefined>;
 
 export const followKeys = {
-  all: ['follows'] as const,
+  all: followListKeys.all,
   tab: (owner: FollowOwner, tab: FollowTab) => [...followKeys.all, owner, tab] as const,
   list: (owner: FollowOwner, tab: FollowTab, keyword: string) =>
     [...followKeys.tab(owner, tab), keyword] as const,
@@ -51,7 +52,7 @@ export function useFollowList(owner: FollowOwner, tab: FollowTab, keyword: strin
 /**
  * 내 목록에서만 쓴다. 팔로워 탭은 나를 팔로우하는 사람을 지우고(removeFollower), 팔로잉 탭은 언팔로우한다.
  * 그 줄을 그 탭의 모든 검색어 목록에서 먼저 빼고, 실패하면 되돌린다.
- * 끝나면 세 탭 목록과 내 프로필 숫자를 다시 받는다(맞팔이었다면 친구 목록도 바뀐다).
+ * 끝나면 세 탭 목록, 내 프로필 숫자, 그 사람의 프로필 머리를 다시 받는다(맞팔이었다면 친구 목록도 바뀐다).
  */
 export function useRemoveFollow(
   tab: 'followers' | 'followings',
@@ -83,9 +84,11 @@ export function useRemoveFollow(
       context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
       onError?.(error);
     },
-    onSettled: () => {
+    onSettled: (_data, _error, userId) => {
       queryClient.invalidateQueries({ queryKey: followKeys.all });
       queryClient.invalidateQueries({ queryKey: meKeys.me() });
+      // 그 사람의 프로필이 아래에 쌓여 있으면 돌아갔을 때 팔로우 버튼과 팔로워 수가 맞게
+      queryClient.invalidateQueries({ queryKey: userKeys.profile(userId) });
     },
   });
 }

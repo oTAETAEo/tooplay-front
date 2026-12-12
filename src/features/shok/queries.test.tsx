@@ -21,7 +21,11 @@ jest.mock('./api', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
 }));
-jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
+jest.mock('@/shared/api/follow', () => ({
+  ...jest.requireActual('@/shared/api/follow'),
+  followUser: jest.fn(),
+  unfollowUser: jest.fn(),
+}));
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockLikePost = jest.mocked(likePost);
 const mockFollowUser = jest.mocked(followUser);

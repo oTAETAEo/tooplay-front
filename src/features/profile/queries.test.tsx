@@ -18,7 +18,11 @@ jest.mock('./api', () => ({
   getUserProfile: jest.fn(),
   getUserProfileGrid: jest.fn(),
 }));
-jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
+jest.mock('@/shared/api/follow', () => ({
+  ...jest.requireActual('@/shared/api/follow'),
+  followUser: jest.fn(),
+  unfollowUser: jest.fn(),
+}));
 const mockGetMyProfileGrid = jest.mocked(getMyProfileGrid);
 const mockGetUserProfile = jest.mocked(getUserProfile);
 const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);
@@ -183,4 +187,25 @@ describe('useToggleUserFollow', () => {
       followerCount: 10,
     });
   });
+
+  test.each([
+    ['팔로우', true],
+    ['언팔로우', false],
+  ])(
+    '%s가 끝나면 내 숫자와 팔로우 목록도 다시 받게 한다(목록에서 연 프로필이면 돌아갔을 때 맞는다)',
+    async (_label, follow) => {
+      const client = createClient();
+      const invalidate = jest.spyOn(client, 'invalidateQueries');
+      mockGetUserProfile.mockResolvedValue(makeUserProfile());
+      mockFollowUser.mockResolvedValue({ targetUserId: 7 });
+      mockUnfollowUser.mockResolvedValue({ targetUserId: 7 });
+      const { result } = await renderToggle(client);
+      await waitFor(() => expect(result.current.profile.isSuccess).toBe(true));
+
+      await act(async () => result.current.toggle.mutate(follow));
+
+      await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me'] }));
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['follows'] });
+    },
+  );
 });

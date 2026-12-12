@@ -32,13 +32,80 @@ jest.mock('@/features/auth/social-sign-in', () => ({
   getAppleIdentityToken: jest.fn(),
 }));
 
+// 프로필, 팔로우 목록 라우트가 그리는 화면의 서버 데이터. 실제 서버를 부르지 않는다.
+jest.mock('@/shared/api/user', () => ({
+  ...jest.requireActual('@/shared/api/user'),
+  getUserProfile: jest.fn(async (userId: number) => ({
+    nickName: `회원${userId}`,
+    statusMsg: null,
+    profileImage: null,
+    followerCount: 1,
+    followingCount: 1,
+    friendCount: 0,
+    galleryCount: 0,
+    activityCount: 0,
+    profileScope: 'PUBLIC',
+    canViewProfileContents: true,
+    relationshipStatus: 'NONE',
+  })),
+}));
+// 내 정보는 아래에 깔린 홈 탭도 같은 키로 받는다. shared/api/me 안에서 부르는 함수는 목으로 바꿀 수 없어
+// 클라이언트에서 그 경로만 답한다. 나머지 요청은 실제 클라이언트로 보낸다(지금까지처럼 실패한다).
+jest.mock('@/shared/api/client', () => {
+  const actual = jest.requireActual('@/shared/api/client');
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      get: jest.fn((path: string, ...rest: unknown[]) =>
+        path === '/api/v1/users/me'
+          ? Promise.resolve({
+              nickName: 'TaeTae',
+              statusMsg: null,
+              profileImage: null,
+              followerCount: 1,
+              followingCount: 1,
+              friendCount: 0,
+              galleryCount: 0,
+              activityCount: 0,
+            })
+          : actual.api.get(path, ...rest),
+      ),
+    },
+  };
+});
+jest.mock('@/features/profile/api', () => ({
+  ...jest.requireActual('@/features/profile/api'),
+  getUserProfileGrid: jest.fn(async () => ({ items: [], nextCursor: null, hasNext: false })),
+}));
+jest.mock('@/features/follows/api', () => ({
+  FOLLOW_PAGE_SIZE: 20,
+  getFollowList: jest.fn(async () => ({
+    items: [
+      { userId: 9, nickName: '민지', profileImage: null, statusMsg: null, followStatus: 'NONE' },
+    ],
+    nextCursor: null,
+    hasNext: false,
+  })),
+  removeFollower: jest.fn(),
+  unfollow: jest.fn(),
+}));
+
+/** 내 회원 id. 라우트 파일이 이 id와 비교해 내 화면인지 고른다 */
+const MY_USER_ID = 1;
+
 /** 세션 복구가 끝나 _layout이 Stack을 그린 뒤 경로를 확인한다 */
 async function expectPathname(pathname: string) {
   await waitFor(() => expect(screen).toHavePathname(pathname));
 }
 
 beforeEach(() => {
-  useSessionStore.setState({ status: 'restoring', accessToken: null, signup: null });
+  useSessionStore.setState({
+    status: 'restoring',
+    accessToken: null,
+    signup: null,
+    userId: MY_USER_ID,
+  });
 });
 
 describe('앱을 열었을 때 나오는 화면', () => {
@@ -67,5 +134,35 @@ describe('앱을 열었을 때 나오는 화면', () => {
 
     await expectPathname('/search');
     expect(screen.getByRole('tab', { name: '검색' })).toBeSelected();
+  });
+});
+
+describe('프로필과 팔로우 목록 라우트', () => {
+  test('/user/{id}는 그 회원의 프로필을 연다', async () => {
+    mockRestoredStatus = 'signedIn';
+    await renderRouter('./src/app', { initialUrl: '/user/42' });
+
+    await expectPathname('/user/42');
+    expect(await screen.findByText('회원42')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '팔로우' })).toBeOnTheScreen();
+  });
+
+  test('/user/{남의 id}/follows는 그 회원의 목록이고 X가 없다', async () => {
+    mockRestoredStatus = 'signedIn';
+    await renderRouter('./src/app', { initialUrl: '/user/42/follows?tab=followings' });
+
+    expect(await screen.findByText('회원42')).toBeOnTheScreen();
+    expect(await screen.findAllByText('민지')).not.toHaveLength(0);
+    expect(screen.queryByLabelText('팔로우 취소')).toBeNull();
+  });
+
+  test('/user/{내 id}/follows는 내 목록이고 X로 정리할 수 있다', async () => {
+    mockRestoredStatus = 'signedIn';
+    await renderRouter('./src/app', {
+      initialUrl: `/user/${MY_USER_ID}/follows?tab=followings`,
+    });
+
+    expect(await screen.findByText('TaeTae')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('팔로우 취소')).toBeOnTheScreen();
   });
 });

@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { followUser, unfollowUser } from '@/shared/api/follow';
+import { followListKeys, followUser, unfollowUser } from '@/shared/api/follow';
+import { meKeys } from '@/shared/api/me';
 import { userKeys } from '@/shared/api/user';
 
 import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
@@ -82,6 +83,11 @@ export function useToggleUserFollow(
       if (context?.previous) queryClient.setQueryData(key, context.previous);
       onError?.(error);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: key });
+      // 팔로우 목록에서 연 프로필이면 돌아갔을 때 목록과 내 숫자(팔로잉, 친구)가 맞게
+      queryClient.invalidateQueries({ queryKey: meKeys.me() });
+      queryClient.invalidateQueries({ queryKey: followListKeys.all });
+    },
   });
 }
