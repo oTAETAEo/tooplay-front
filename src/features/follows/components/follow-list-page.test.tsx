@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   render as rntlRender,
   screen,
   userEvent,
@@ -128,6 +129,23 @@ describe('FollowListPage', () => {
     await userEvent.setup().type(screen.getByPlaceholderText('닉네임 검색'), 'zz');
 
     expect(await screen.findByText('검색 결과가 없어요')).toBeOnTheScreen();
+  });
+
+  test('X로 지운 뒤 목록을 다시 받아도 당겨서 새로고침 표시는 켜지지 않는다', async () => {
+    mockGetFollowList.mockResolvedValue(page([user({})]));
+    await render(<FollowListPage tab="followers" width={360} />);
+    await screen.findByText('민지');
+    mockGetFollowList.mockReturnValue(new Promise(() => {}));
+
+    await act(async () => {
+      clients[0].invalidateQueries({ queryKey: ['follows'] });
+      // TanStack Query는 상태 변화를 모아서 다음 틱에 알린다
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(screen.getByTestId('follow-list-followers').props.refreshControl.props.refreshing).toBe(
+      false,
+    );
   });
 
   test('불러오기 실패는 에러 화면, 다시 시도를 누르면 다시 부른다', async () => {

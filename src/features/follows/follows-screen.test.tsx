@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, type AlertButton, Keyboard } from 'react-native';
 
 import { api, ApiError } from '@/shared/api/client';
 import type { MyProfile } from '@/shared/api/me';
@@ -174,7 +174,8 @@ describe('FollowsScreen', () => {
     expect(within(friends).queryByRole('button')).toBeNull();
   });
 
-  test('지우기에 실패하면 줄을 되돌리고 토스트로 알린다', async () => {
+  test('지우기에 실패하면 줄을 되돌리고 키보드를 내린 뒤 토스트로 알린다', async () => {
+    jest.spyOn(Keyboard, 'dismiss');
     listsBy({ followers: [minji] });
     mockRemoveFollower.mockRejectedValue(new ApiError(500, 'G001', 'boom'));
     await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
@@ -191,6 +192,8 @@ describe('FollowsScreen', () => {
       await screen.findByText('요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'),
     ).toBeOnTheScreen();
     expect(within(followers).getByText('민지')).toBeOnTheScreen();
+    // 토스트가 키보드에 가리지 않게 내린다
+    expect(Keyboard.dismiss).toHaveBeenCalled();
   });
 
   test('뒤로 가기를 누르면 onBack', async () => {
