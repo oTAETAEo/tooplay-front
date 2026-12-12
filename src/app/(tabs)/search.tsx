@@ -1,13 +1,9 @@
-import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 
-import { EmptyView, Screen } from '@/shared/ui';
+import { SearchScreen } from '@/features/search/search-screen';
 
-// 시안이 나오면 기능 폴더를 만들어 바꾼다(홈 다음에 탭 하나씩).
-export default function ComingSoonRoute() {
-  const { t } = useTranslation();
-  return (
-    <Screen>
-      <EmptyView title={t('common.comingSoon')} />
-    </Screen>
-  );
+export default function SearchRoute() {
+  // 최근 검색 모두 보기에서 검색어 줄을 누르면 dismissTo로 keyword를 넘겨 돌아온다
+  const { keyword } = useLocalSearchParams<{ keyword?: string }>();
+  return <SearchScreen initialKeyword={keyword} />;
 }

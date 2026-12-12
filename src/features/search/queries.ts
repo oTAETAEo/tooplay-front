@@ -41,11 +41,12 @@ export function useUserSearch(keyword: string, enabled: boolean) {
   });
 }
 
-/** 검색 첫 화면에 보이는 최근 검색 10개 */
-export function useRecentSearchPreview() {
+/** 검색 첫 화면에 보이는 최근 검색 10개. 검색 화면은 최근 검색 상태일 때만 켠다 */
+export function useRecentSearchPreview(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: searchKeys.recent('preview'),
     queryFn: () => getRecentSearches(undefined, PREVIEW_SIZE),
+    enabled: options?.enabled ?? true,
   });
 }
 
