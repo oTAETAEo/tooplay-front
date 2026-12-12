@@ -35,6 +35,8 @@ const PHOTO_TO_FORM = 24;
 const FIELD_GAP = 16;
 /** 입력칸 높이 */
 const INPUT_HEIGHT = 44;
+/** 입력칸 밑줄 두께. 입력칸은 테두리 상자 없이 밑줄만 둔다(시안의 상자 모양에서 바꿈) */
+const UNDERLINE_WIDTH = 1;
 /** 국가설정과 구분선, 구분선과 공개 설정 카드 사이 */
 const SECTION_GAP = 25;
 /** 공개 설정 카드와 GPS 카드 사이 */
@@ -76,7 +78,7 @@ export function ProfileForm<T extends ProfileFormInput>({
 }: ProfileFormProps<T>) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { colors, radius, typography, scheme } = useTheme();
+  const { colors, typography, scheme } = useTheme();
   const form = control as unknown as Control<ProfileFormInput>;
   const values = useWatch({ control: form });
 
@@ -89,7 +91,7 @@ export function ProfileForm<T extends ProfileFormInput>({
   const inputStyle = [
     typography.s,
     styles.input,
-    { color: colors.text, borderColor: colors.border, borderRadius: radius.md },
+    { color: colors.text, borderColor: colors.border },
   ];
 
   return (
@@ -184,16 +186,7 @@ export function ProfileForm<T extends ProfileFormInput>({
               ) : undefined
             }
           >
-            <View
-              style={[
-                styles.readonly,
-                {
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                },
-              ]}
-            >
+            <View style={[styles.readonly, { borderColor: colors.border }]}>
               <AppText variant="s" tone="secondary" numberOfLines={1}>
                 {email.address}
               </AppText>
@@ -214,15 +207,7 @@ export function ProfileForm<T extends ProfileFormInput>({
             onPress={() => onOpenOption('country')}
             accessibilityRole="button"
             accessibilityLabel={`${t('profileSetup.country')}, ${optionLabel('country')}`}
-            style={[
-              styles.readonly,
-              styles.select,
-              {
-                backgroundColor: colors.surfaceSubtle,
-                borderColor: colors.border,
-                borderRadius: radius.md,
-              },
-            ]}
+            style={[styles.readonly, styles.select, { borderColor: colors.border }]}
           >
             <AppText variant="s">{optionLabel('country')}</AppText>
             <Icon name="keyboardArrowDown" color={colors.textSecondary} />
@@ -287,21 +272,18 @@ const styles = StyleSheet.create({
   },
   input: {
     height: INPUT_HEIGHT,
-    borderWidth: 1,
-    paddingHorizontal: 14,
+    borderBottomWidth: UNDERLINE_WIDTH,
     fontFamily: fontFamily.medium,
   },
   readonly: {
     height: INPUT_HEIGHT,
-    borderWidth: 1,
-    paddingHorizontal: 14,
+    borderBottomWidth: UNDERLINE_WIDTH,
     justifyContent: 'center',
   },
   select: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: 10,
   },
   verified: {
     flexDirection: 'row',
