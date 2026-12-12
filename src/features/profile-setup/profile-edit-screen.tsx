@@ -26,12 +26,14 @@ import { useProfilePhotoPicker } from './use-profile-photo-picker';
 
 /** 프로필 편집. 내 정보를 받아 오는 동안과 실패는 여기서, 폼은 받은 뒤에 그린다 */
 export function ProfileEditScreen() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const info = useProfileEditInfo();
 
   if (info.data) return <EditForm info={info.data} />;
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
+      <ProfileFormHeader title={t('profileSetup.edit.title')} />
       {info.isError ? <ErrorView error={info.error} onRetry={info.refetch} /> : <LoadingView />}
     </View>
   );
@@ -120,7 +122,8 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
         style: 'destructive',
         onPress: () => {
           setValue('photo', null);
-          setValue('removePhoto', true);
+          // 서버에 사진이 있었을 때만 내린다. 없던 사진이면 새로 고른 것만 버리고 바뀐 것이 없다
+          setValue('removePhoto', info.profileImage !== null);
           clearErrors('photo');
         },
       },

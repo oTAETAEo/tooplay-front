@@ -49,4 +49,17 @@ describe('useSaveProfileEdit', () => {
     await waitFor(() => expect(client.getQueryData(profileEditKeys.info())).toEqual(info2));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me'] });
   });
+
+  it('저장이 실패하면 편집 정보와 내 정보를 다시 부른다(사진 삭제만 서버에 반영됐을 수 있다)', async () => {
+    jest.mocked(saveProfileEdit).mockRejectedValueOnce(new Error('boom'));
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const initial = toEditFormValues(info);
+
+    const { result } = await renderHook(() => useSaveProfileEdit(), { wrapper });
+    result.current.mutate({ initial, form: { ...initial, nickName: '새이름' }, hadImage: true });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileEditKeys.info() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me'] });
+  });
 });

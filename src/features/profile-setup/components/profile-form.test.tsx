@@ -47,6 +47,7 @@ describe('ProfileForm', () => {
     expect(screen.getByDisplayValue('달리기')).toBeOnTheScreen();
     expect(screen.getByText('footer-slot')).toBeOnTheScreen();
     expect(screen.queryByText('연동완료')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/연동하여 가입한 이메일/)).not.toBeOnTheScreen();
 
     await userEvent.setup().press(screen.getByRole('button', { name: /국가/ }));
     expect(onOpenOption).toHaveBeenCalledWith('country');
@@ -55,5 +56,6 @@ describe('ProfileForm', () => {
   test('이메일 칸의 연동완료는 verified일 때만 보인다', async () => {
     await render(<EditHarness verified />);
     expect(screen.getByText('연동완료')).toBeOnTheScreen();
+    expect(screen.getByText(/연동하여 가입한 이메일/)).toBeOnTheScreen();
   });
 });

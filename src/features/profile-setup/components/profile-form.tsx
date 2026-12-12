@@ -172,7 +172,7 @@ export function ProfileForm<T extends ProfileFormInput>({
           <FormField
             label={t('profileSetup.email')}
             icon="mail"
-            hint={t('profileSetup.emailHint')}
+            hint={email.verified ? t('profileSetup.emailHint') : undefined}
             accessory={
               email.verified ? (
                 <View style={[styles.verified, { backgroundColor: colors.successSubtle }]}>

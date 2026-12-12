@@ -46,5 +46,11 @@ export function useSaveProfileEdit() {
       if (info) client.setQueryData(profileEditKeys.info(), info);
       return client.invalidateQueries({ queryKey: meKeys.me() });
     },
+    // 사진 삭제는 됐는데 이어진 수정이 실패하면 서버만 바뀐 상태라, 두 캐시를 서버 값으로 다시 맞춘다
+    onError: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: profileEditKeys.info() }),
+        client.invalidateQueries({ queryKey: meKeys.me() }),
+      ]),
   });
 }
