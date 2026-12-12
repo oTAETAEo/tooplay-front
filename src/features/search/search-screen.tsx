@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,10 +17,10 @@ import { PersonRow } from './components/person-row';
 import { SearchBar } from './components/search-bar';
 import { ShokTileGrid } from './components/shok-tile-grid';
 import {
-  searchKeys,
   useAddRecentSearch,
   useDeleteRecentSearch,
   useRecentSearchPreview,
+  useRefreshSearchRelations,
   useUserSearch,
 } from './queries';
 import type { RecentSearch, SearchUser } from './types';
@@ -45,7 +44,7 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
   const { t } = useTranslation();
   const { colors, spacing, layout } = useTheme();
   const toast = useToast();
-  const queryClient = useQueryClient();
+  const refreshRelations = useRefreshSearchRelations();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   // 검색어를 들고 열리면 처음부터 쇽 결과로 그린다. 둘러보기를 한 번 그렸다 바꾸면 둘러보기 요청이 헛나간다
@@ -103,10 +102,8 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
         focusedBefore.current = true;
         return;
       }
-      // 지금 보이는 목록은 바로 다시 받고, 안 보이는 목록은 다음에 보일 때 받는다
-      queryClient.invalidateQueries({ queryKey: [...searchKeys.all, 'recent'] });
-      queryClient.invalidateQueries({ queryKey: [...searchKeys.all, 'users'] });
-    }, [queryClient]),
+      refreshRelations();
+    }, [refreshRelations]),
   );
 
   const onFocus = () => setMode(text.trim() === '' ? 'recent' : 'accounts');

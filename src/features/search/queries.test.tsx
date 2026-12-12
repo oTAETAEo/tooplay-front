@@ -15,6 +15,7 @@ import {
   useClearRecentSearches,
   useDeleteRecentSearch,
   useRecentSearchPreview,
+  useRefreshSearchRelations,
   useUserSearch,
 } from './queries';
 import type { RecentSearch, RecentSearchPage } from './types';
@@ -144,4 +145,29 @@ test('useClearRecentSearches는 성공하면 두 캐시를 빈 목록으로 만�
   expect(
     client.getQueryData<InfiniteData<RecentSearchPage>>(searchKeys.recent('all'))?.pages[0]?.items,
   ).toEqual([]);
+});
+
+test('useRefreshSearchRelations는 최근 검색과 사람 검색만 무효화하고, 같은 함수를 돌려준다', async () => {
+  const { client, wrapper } = setup();
+  client.setQueryData(searchKeys.recent('preview'), page([1]));
+  client.setQueryData(searchKeys.recent('all'), allData([1]));
+  client.setQueryData(searchKeys.users('mi'), {
+    pages: [{ users: [], nextCursor: null, hasNext: false }],
+    pageParams: [undefined],
+  });
+  const otherKey = ['shokTiles', 'explore'];
+  client.setQueryData(otherKey, { pages: [], pageParams: [] });
+
+  const { result, rerender } = await renderHook(() => useRefreshSearchRelations(), { wrapper });
+  const first = result.current;
+  await rerender({});
+  expect(result.current).toBe(first);
+
+  await act(async () => result.current());
+
+  const invalidated = (key: readonly unknown[]) => client.getQueryState(key)?.isInvalidated;
+  expect(invalidated(searchKeys.recent('preview'))).toBe(true);
+  expect(invalidated(searchKeys.recent('all'))).toBe(true);
+  expect(invalidated(searchKeys.users('mi'))).toBe(true);
+  expect(invalidated(otherKey)).toBe(false);
 });
