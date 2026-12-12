@@ -5,6 +5,7 @@ import { queryClient } from '@/shared/api/query-client';
 
 import { issueDevToken, logout, reissueTokens } from './api';
 import { getDevUserId } from './dev-user';
+import { signOutFromSocialProviders } from './social-sign-in';
 import { useSessionStore } from './session-store';
 import {
   REFRESH_TOKEN_KEY,
@@ -22,6 +23,7 @@ jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
   return {
     AFTER_FIRST_UNLOCK: 0,
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
     getItemAsync: jest.fn(async (key: string) => store.get(key) ?? null),
     setItemAsync: jest.fn(async (key: string, value: string) => {
       store.set(key, value);
@@ -35,6 +37,10 @@ jest.mock('expo-secure-store', () => {
 jest.mock('./api');
 // 기본은 개발 회원 id가 없는 상태(지금까지의 동작). 개발 자동 로그인 테스트에서만 값을 준다.
 jest.mock('./dev-user', () => ({ getDevUserId: jest.fn(() => null) }));
+// 기기의 Google 로그인(네이티브)은 쓸 수 없어 가짜로 바꾼다.
+jest.mock('./social-sign-in', () => ({
+  signOutFromSocialProviders: jest.fn(async () => undefined),
+}));
 
 const keychain = (jest.requireMock('expo-secure-store') as { __store: Map<string, string> })
   .__store;
@@ -42,6 +48,16 @@ const mockedReissue = jest.mocked(reissueTokens);
 const mockedLogout = jest.mocked(logout);
 const mockedIssueDevToken = jest.mocked(issueDevToken);
 const mockedDevUserId = jest.mocked(getDevUserId);
+const mockedSocialSignOut = jest.mocked(signOutFromSocialProviders);
+
+/** 나중에 직접 끝낼 수 있는 Promise. 재발급이 진행 중인 사이에 로그아웃하는 경우를 만든다 */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
 
 beforeEach(() => {
   keychain.clear();
@@ -62,11 +78,23 @@ describe('saveSession', () => {
     });
   });
 
-  test('키체인은 기기를 한 번 잠금 해제한 뒤부터 읽을 수 있게 저장한다(백그라운드 재발급용)', async () => {
+  test('키체인은 한 번 잠금 해제한 뒤부터 읽을 수 있고(백그라운드 재발급용) 백업으로 다른 기기에 옮겨지지 않게 저장한다', async () => {
     await saveSession({ accessToken: 'a', refreshToken: 'r' });
 
     expect(SecureStore.setItemAsync).toHaveBeenCalledWith(REFRESH_TOKEN_KEY, 'r', {
-      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+    });
+  });
+
+  test('재발급 때 예전 보관 범위로 저장된 회원 id도 이 기기 전용으로 다시 저장한다', async () => {
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    keychain.set(USER_ID_KEY, '42');
+    mockedReissue.mockResolvedValue({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await restoreSession();
+
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(USER_ID_KEY, '42', {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
     });
   });
 
@@ -184,6 +212,51 @@ describe('로그아웃', () => {
     expect(mockedLogout).toHaveBeenCalledWith('r');
     expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
     expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+
+  test('signOut은 기기의 Google 로그인도 끊는다(다음 로그인 때 계정을 다시 고르게)', async () => {
+    await saveSession({ accessToken: 'a', refreshToken: 'r' });
+
+    await signOut();
+
+    expect(mockedSocialSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  test('기기의 Google 로그아웃이 실패해도 앱 세션은 지운다', async () => {
+    await saveSession({ accessToken: 'a', refreshToken: 'r' });
+    mockedSocialSignOut.mockRejectedValueOnce(new Error('native failure'));
+
+    await signOut();
+
+    expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+
+  test('재발급이 끝나기 전에 로그아웃하면, 늦게 온 재발급 결과로 세션을 되살리지 않는다', async () => {
+    await saveSession({ accessToken: 'old', refreshToken: 'refresh-1' });
+    const reissue = deferred<{ accessToken: string; refreshToken: string }>();
+    mockedReissue.mockReturnValueOnce(reissue.promise);
+
+    const refreshing = refreshAccessToken();
+    await signOut();
+    reissue.resolve({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await expect(refreshing).resolves.toBeNull();
+    expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', accessToken: null });
+  });
+
+  test('개발 임시 토큰을 받는 사이에 세션을 지우면 그 토큰으로 로그인하지 않는다', async () => {
+    mockedDevUserId.mockReturnValue(42);
+    const issued = deferred<{ accessToken: string }>();
+    mockedIssueDevToken.mockReturnValueOnce(issued.promise);
+
+    const refreshing = refreshAccessToken();
+    await clearSession();
+    issued.resolve({ accessToken: 'dev-access' });
+
+    await expect(refreshing).resolves.toBeNull();
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', accessToken: null });
   });
 });
 
