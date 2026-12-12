@@ -175,6 +175,18 @@ describe('ShokScreen', () => {
     });
   });
 
+  test('⋮ 버튼은 글 메뉴 시트를 연다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ id: 5 })]));
+    await renderLaidOut();
+
+    await userEvent.press(await screen.findByRole('button', { name: '더 보기 메뉴' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/menu',
+      params: { postId: '5', authorId: '7' },
+    });
+  });
+
   test('댓글 시트가 없으면 미디어를 화면 가득 그린다', async () => {
     mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
     await renderLaidOut();

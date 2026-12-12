@@ -1,0 +1,12 @@
+{
+  "title": "投稿メニュー",
+  "edit": "編集する",
+  "archive": "アーカイブ",
+  "deletePermanently": "完全に削除する",
+  "report": "報告する",
+  "deleteConfirmTitle": "投稿を完全に削除しますか？",
+  "deleteConfirmMessage": "削除した投稿は元に戻せません。",
+  "deleteConfirm": "削除",
+  "archived": "投稿をアーカイブしました。",
+  "deleted": "投稿を削除しました。"
+}

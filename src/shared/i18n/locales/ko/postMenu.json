@@ -1,0 +1,12 @@
+{
+  "title": "글 메뉴",
+  "edit": "수정하기",
+  "archive": "아카이브",
+  "deletePermanently": "영구 삭제하기",
+  "report": "신고하기",
+  "deleteConfirmTitle": "글을 영구 삭제할까요?",
+  "deleteConfirmMessage": "삭제한 글은 되돌릴 수 없어요.",
+  "deleteConfirm": "삭제",
+  "archived": "글을 아카이브했어요.",
+  "deleted": "글을 삭제했어요."
+}

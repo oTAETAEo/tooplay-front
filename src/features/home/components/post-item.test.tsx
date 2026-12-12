@@ -238,6 +238,17 @@ describe('PostItem', () => {
     });
   });
 
+  test('⋮ 버튼을 누르면 글 번호와 글쓴이를 넘겨 메뉴 시트를 연다', async () => {
+    await renderPost();
+
+    await userEvent.press(screen.getByRole('button', { name: '더 보기 메뉴' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/menu',
+      params: { postId: '1', authorId: '7' },
+    });
+  });
+
   describe('글 상세 열기', () => {
     test('본문을 누르면 글 번호로 연다', async () => {
       const { onOpen } = await renderPost();

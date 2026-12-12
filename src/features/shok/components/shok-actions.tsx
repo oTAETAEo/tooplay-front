@@ -2,7 +2,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
-import { openPostComments } from '@/shared/lib/post-routes';
+import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
 import { useTheme } from '@/shared/theme';
 import { AppText, ICON_SHADOW_RADIUS, Icon, iconShadow, type IconName } from '@/shared/ui';
 
@@ -18,7 +18,10 @@ type ShokActionsProps = {
   onToggleLike: (postId: number, liked: boolean) => void;
 };
 
-/** 오른쪽 세로 버튼: 좋아요, 댓글, 공유, 더 보기. 댓글은 바텀시트(app/post/[postId]/comments)로 연다. */
+/**
+ * 오른쪽 세로 버튼: 좋아요, 댓글, 공유, 더 보기. 댓글은 바텀시트(app/post/[postId]/comments),
+ * 더 보기는 메뉴 시트(app/post/[postId]/menu)로 연다.
+ */
 export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -55,8 +58,11 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
           onPress={() => Share.share({ message: shareUrl })}
         />
       ) : null}
-      {/* 메뉴(신고 등)는 홈처럼 아직 없다 */}
-      <ActionButton icon="moreVert" label={t('common.moreOptions')} />
+      <ActionButton
+        icon="moreVert"
+        label={t('common.moreOptions')}
+        onPress={() => openPostMenu({ postId: post.id, authorId: post.author?.userId })}
+      />
     </View>
   );
 }

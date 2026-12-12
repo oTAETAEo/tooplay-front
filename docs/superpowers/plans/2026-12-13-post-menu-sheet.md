@@ -30,10 +30,12 @@
 ### Task 1: 글이 빠졌다 알림과 캐시 정리
 
 **Files:**
+
 - Create: `src/shared/api/post-removal.ts`, `src/shared/api/post-removal.test.ts`
 - Modify: `src/shared/api/shok-tiles.ts`(격자에서 빼기), `src/features/home/queries.ts`, `src/features/shok/queries.ts`, `src/features/profile/queries.ts`, 각 `queries.test.tsx`, `src/app/_layout.tsx`
 
 **Interfaces:**
+
 - Produces: `subscribePostRemovals(listener: (postId: number) => void): () => void`, `notifyPostRemoved(postId: number): void`; `connectShokTilesToPostRemovals(qc)`, `connectHomeToPostRemovals(qc)`, `connectShokToPostRemovals(qc)`, `connectProfileToPostRemovals(qc)` — 모두 `(queryClient: QueryClient) => () => void`.
 
 - [ ] 테스트: 구독하면 `notifyPostRemoved(7)`에 7을 받고, 해지하면 받지 않는다.
@@ -44,10 +46,12 @@
 ### Task 2: post-menu API와 뮤테이션
 
 **Files:**
+
 - Create: `src/features/post-menu/api.ts`, `api.test.ts`, `queries.ts`, `queries.test.tsx`
 - Modify: `src/shared/i18n/locales/{ko,ja}/errors.json`(`POST_003`, `POST_005`, `POST_026`)
 
 **Interfaces:**
+
 - Produces: `archivePost(postId)`, `deletePost(postId)` (api); `useArchivePost()`, `useDeletePostPermanently()` — `useMutation<void, unknown, number>`. 성공 또는 아카이브까지 된 뒤 실패면 `notifyPostRemoved(postId)`.
 
 - [ ] 테스트(api): 경로와 메서드가 `POST /api/v1/post/5/archive`, `DELETE /api/v1/post/5`.
@@ -57,10 +61,12 @@
 ### Task 3: 메뉴 시트 화면과 라우트
 
 **Files:**
+
 - Create: `src/features/post-menu/post-menu-sheet-screen.tsx`, `post-menu-sheet-screen.test.tsx`, `src/app/post/[postId]/menu.tsx`, `src/shared/i18n/locales/{ko,ja}/postMenu.json`
 - Modify: `src/shared/i18n/resources.ts`, `src/shared/ui/icon.tsx`(`borderColor`, `archive`, `delete`, `report`), `src/app/_layout.tsx`(menu 화면 옵션), `src/shared/lib/post-routes.ts`(`openPostMenu({ postId, authorId })`)
 
 **Interfaces:**
+
 - Produces: `PostMenuSheetScreen({ postId, isMine, onClose })`, `openPostMenu({ postId: number; authorId?: number | null })`.
 
 - [ ] 테스트: `isMine`이면 수정하기·아카이브·영구 삭제하기, 아니면 신고하기만; 수정·신고는 `onClose`; 아카이브는 요청 후 토스트 `postMenu.archived`와 `onClose`; 영구 삭제는 Alert 확인 뒤에만 요청, 끝나면 토스트 `postMenu.deleted`; 처리 중 다시 눌러도 요청 1회; 실패는 `getErrorMessage` 토스트.
@@ -70,10 +76,12 @@
 ### Task 4: ⋮ 버튼 연결과 상세 닫기
 
 **Files:**
+
 - Modify: `src/shared/ui/post-author-row.tsx`(`onMorePress`), `src/features/home/components/post-item.tsx`, `src/features/post-detail/post-detail-screen.tsx`, `src/features/shok/components/shok-actions.tsx`
 - Create: `src/shared/lib/use-leave-when-post-removed.ts` + 테스트
 
 **Interfaces:**
+
 - Consumes: `openPostMenu`, `subscribePostRemovals`.
 - Produces: `useLeaveWhenPostRemoved(postId: number, leave: () => void)` — 글이 빠지면, 화면이 보일 때(focus) `leave`를 한 번 부른다.
 

@@ -3,19 +3,19 @@ import { useEffect, useState } from 'react';
 
 import { useAppActive } from '@/shared/lib/use-app-active';
 
-/** 댓글 시트 경로. 시트는 쇽 위에 반쯤 겹쳐 떠서, 열려 있어도 뒤의 쇽은 보인다 */
-const COMMENTS_SHEET_PATH = /^\/post\/[^/]+\/comments$/;
+/** 댓글 시트와 글 메뉴 시트 경로. 시트는 쇽 위에 겹쳐 떠서, 열려 있어도 뒤의 쇽은 보인다 */
+const SHEET_PATH = /^\/post\/[^/]+\/(comments|menu)$/;
 
 /**
- * 쇽이 사람에게 보이는지. 쇽 탭이 맨 위에 있거나, 쇽 위에 댓글 시트만 반쯤 겹쳐 있을 때 true다.
+ * 쇽이 사람에게 보이는지. 쇽 탭이 맨 위에 있거나, 쇽 위에 댓글·메뉴 시트만 겹쳐 있을 때 true다.
  * 다른 탭, 글 상세가 덮거나 앱이 백그라운드에 있으면 false
  */
 export function useShokVisible() {
   const focused = useIsFocused();
   const pathname = usePathname();
   const appActive = useAppActive();
-  const overSheet = COMMENTS_SHEET_PATH.test(pathname);
-  // 쇽이 보이던 중에 댓글 시트가 열렸는지. 다른 탭에서 연 시트 뒤에서는 재생하지 않는다.
+  const overSheet = SHEET_PATH.test(pathname);
+  // 쇽이 보이던 중에 시트가 열렸는지. 다른 탭에서 연 시트 뒤에서는 재생하지 않는다.
   const [coveredBySheet, setCoveredBySheet] = useState(false);
   const [wasFocused, setWasFocused] = useState(focused);
   if (wasFocused !== focused) {

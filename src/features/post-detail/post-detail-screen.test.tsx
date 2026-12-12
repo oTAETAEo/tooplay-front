@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
 import { ApiError } from '@/shared/api/client';
+import { notifyPostRemoved } from '@/shared/api/post-removal';
 import { colors } from '@/shared/theme';
 import { setupI18n } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
@@ -266,6 +267,28 @@ describe('PostDetailScreen', () => {
       pathname: '/post/[postId]/comments',
       params: { postId: '1', authorId: '7', authorName: '제동은옵션' },
     });
+  });
+
+  test('⋮ 버튼은 글 번호와 글쓴이를 넘겨 메뉴 시트를 연다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+
+    await userEvent.press(await screen.findByRole('button', { name: '더 보기 메뉴' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/menu',
+      params: { postId: '1', authorId: '7' },
+    });
+  });
+
+  test('메뉴에서 이 글을 아카이브하거나 지우면 화면을 닫는다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    const { onBack } = await renderScreen();
+    await screen.findByText('Great Ride!');
+
+    await act(() => notifyPostRemoved(1));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   describe('상태 표시줄 배경 띠', () => {

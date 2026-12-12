@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { openPostComments } from '@/shared/lib/post-routes';
+import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
 import { layout } from '@/shared/theme';
 import { PostActionBar, PostAuthorRow, WorkoutStats } from '@/shared/ui';
 
@@ -56,6 +56,7 @@ export function PostItem({
         onAuthorPress={
           authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
         }
+        onMorePress={() => openPostMenu({ postId: post.id, authorId })}
       />
       <MediaCarousel
         post={post}

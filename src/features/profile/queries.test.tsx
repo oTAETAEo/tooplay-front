@@ -236,9 +236,7 @@ describe('connectProfileToPostRemovals', () => {
     notifyPostRemoved(1);
     disconnect();
 
-    const data = client.getQueryData<{ pages: { items: ProfileGridItem[] }[] }>(
-      profileKeys.grid(),
-    );
+    const data = client.getQueryData<{ pages: { items: ProfileGridItem[] }[] }>(profileKeys.grid());
     expect(data?.pages[0]?.items.map((i) => i.postId)).toEqual([2]);
     expect(client.getQueryState(meKeys.me())?.isInvalidated).toBe(true);
   });
