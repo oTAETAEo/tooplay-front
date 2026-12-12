@@ -1,7 +1,7 @@
 import { i18n, setupI18n } from '@/shared/i18n';
 
 import type { PostWorkout } from '../types';
-import { availableStickers, fitRoute, stickerLines } from './sticker-text';
+import { availableStickers, fitRoute, fitScale, stickerLines } from './sticker-text';
 
 beforeAll(() => setupI18n('ko'));
 
@@ -105,5 +105,17 @@ describe('fitRoute', () => {
       { width: 80, height: 40 },
     );
     expect(points[0]).toEqual({ x: 40, y: 20 });
+  });
+});
+
+describe('fitScale', () => {
+  test('칸에 들어가면 줄이지 않는다', () => {
+    expect(fitScale(60, 80)).toBe(1);
+  });
+  test('넘치면 칸 너비에 맞게 줄인다', () => {
+    expect(fitScale(100, 80)).toBeCloseTo(0.8);
+  });
+  test('빈 글자는 그대로 둔다', () => {
+    expect(fitScale(0, 80)).toBe(1);
   });
 });

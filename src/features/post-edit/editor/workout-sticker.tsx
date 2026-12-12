@@ -1,16 +1,19 @@
-import { Group, Path, Shadow, Skia, Text } from '@shopify/react-native-skia';
+import { Group, Path, Shadow, Skia, Text, type SkFont } from '@shopify/react-native-skia';
 
 import type { StickerStyle } from './edit-state';
 import type { EditorFonts, EditorLook } from './edited-photo';
 import type { Size } from './geometry';
-import { fitRoute, type StickerContent } from './sticker-text';
+import { fitRoute, fitScale, type StickerContent } from './sticker-text';
+
+/** 기록 카드 칸 사이 간격(기준 너비 360) */
+const COLUMN_GAP = 10;
 
 /**
  * 스티커 크기는 모두 틀 너비에 대한 비율이다(화면과 결과 파일이 같은 그림).
- * 기준 너비 360에서 기록 카드는 약 216×58, 경로는 162×190, 큰 거리는 180×72.
+ * 기준 너비 360에서 기록 카드는 약 288×58, 경로는 162×190, 큰 거리는 180×72.
  */
 const SIZES: Record<StickerStyle, { width: number; height: number }> = {
-  card: { width: 0.6, height: 0.16 },
+  card: { width: 0.8, height: 0.16 },
   route: { width: 0.45, height: 0.53 },
   distance: { width: 0.5, height: 0.2 },
 };
@@ -42,16 +45,23 @@ export function WorkoutSticker({ style, content, frameWidth, fonts, look }: Work
 
   if (style === 'card') {
     const label = Skia.Font(fonts.regular, 11 * unit);
-    const value = Skia.Font(fonts.bold, 20 * unit);
-    const small = Skia.Font(fonts.regular, 12 * unit);
     const column = size.width / Math.max(1, content.card.length);
+    // 칸 사이를 띄우고, 값이 칸보다 넓으면(긴 시간 등) 그 칸 글자만 줄인다
+    const available = column - COLUMN_GAP * unit;
     return (
       <Group>
         {content.card.map((line, index) => {
           const cx = left + column * index + column / 2;
-          const unitWidth = line.unit ? small.measureText(line.unit).width + 2 * unit : 0;
+          const full = Skia.Font(fonts.bold, 20 * unit);
+          const fullSmall = Skia.Font(fonts.regular, 12 * unit);
+          const measure = (v: SkFont, u: SkFont) =>
+            v.measureText(line.value).width +
+            (line.unit ? u.measureText(line.unit).width + 2 * unit : 0);
+          const scale = fitScale(measure(full, fullSmall), available);
+          const value = scale < 1 ? Skia.Font(fonts.bold, 20 * unit * scale) : full;
+          const small = scale < 1 ? Skia.Font(fonts.regular, 12 * unit * scale) : fullSmall;
           const valueWidth = value.measureText(line.value).width;
-          const valueX = cx - (valueWidth + unitWidth) / 2;
+          const valueX = cx - measure(value, small) / 2;
           const baseline = top + 46 * unit;
           return (
             <Group key={line.label}>
