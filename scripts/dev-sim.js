@@ -25,6 +25,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
+  PRODUCTS_RELATIVE_PATH,
+  appBinaryFiles,
   devClientLaunchArgs,
   devClientScheme,
   findInspectorPage,
@@ -240,18 +242,46 @@ function ensureSimulator(name, deviceType, open) {
 
 // ── 앱 ──
 
+/**
+ * 이 앱의 Bundle ID. 앱 이름(.app, DerivedData 폴더 이름)은 `ios/`를 만들 때의 expo.name을 따라
+ * worktree마다 다를 수 있지만(tooplayfront, TOOPLAY) Bundle ID는 바뀌지 않는다.
+ */
+const BUNDLE_ID = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8')).expo
+  .ios.bundleIdentifier;
+
+function plistValue(appPath, key) {
+  return run('plutil', ['-extract', key, 'raw', path.join(appPath, 'Info.plist')], {
+    allowFail: true,
+  }).stdout;
+}
+
+/** 빌드 폴더(…/Debug-iphonesimulator)에서 이 앱(Bundle ID가 같은 .app)을 찾는다. 여럿이면 가장 최근 것. */
+function appIn(productsDir) {
+  let names = [];
+  try {
+    names = fs.readdirSync(productsDir).filter((name) => name.endsWith('.app'));
+  } catch {
+    return null;
+  }
+  const apps = names
+    .map((name) => path.join(productsDir, name))
+    .filter((appPath) => isApp(appPath) && plistValue(appPath, 'CFBundleIdentifier') === BUNDLE_ID);
+  return apps.sort((a, b) => appMtime(b) - appMtime(a))[0] ?? null;
+}
+
+/** Xcode DerivedData에 있는 이 앱의 빌드. 폴더 이름(<프로젝트 이름>-<해시>)에 기대지 않고 Bundle ID로 고른다. */
 function derivedDataBuilds() {
   const root = path.join(os.homedir(), 'Library/Developer/Xcode/DerivedData');
   let entries = [];
   try {
-    entries = fs.readdirSync(root).filter((name) => name.startsWith('tooplayfront-'));
+    entries = fs.readdirSync(root);
   } catch {
     return [];
   }
   return entries.flatMap((name) => {
     const dir = path.join(root, name);
-    const appPath = path.join(dir, 'Build/Products/Debug-iphonesimulator/tooplayfront.app');
-    if (!isApp(appPath)) return [];
+    const appPath = appIn(path.join(dir, 'Build/Products/Debug-iphonesimulator'));
+    if (!appPath) return [];
     const workspacePath = run(
       'plutil',
       ['-extract', 'WorkspacePath', 'raw', path.join(dir, 'info.plist')],
@@ -275,9 +305,7 @@ function appBundleId(appPath) {
 
 /** 다시 빌드하면 바뀌는 파일(실행 파일, 디버그 dylib)의 수정 시각. 폴더 시각은 빌드해도 그대로일 수 있다. */
 function appMtime(appPath) {
-  const files = ['tooplayfront', 'tooplayfront.debug.dylib', 'Info.plist'].map((name) =>
-    path.join(appPath, name),
-  );
+  const files = appBinaryFiles(appPath, plistValue(appPath, 'CFBundleExecutable'));
   return Math.max(
     ...files.filter((file) => fs.existsSync(file)).map((file) => fs.statSync(file).mtimeMs),
   );
@@ -361,12 +389,12 @@ async function up(options) {
     topLevel,
     mainTopLevel,
     derivedData: derivedDataBuilds(),
-    exists: isApp,
+    appIn,
     mtimeOf: appMtime,
   });
   if (!appPath || !isApp(appPath)) {
     fail(
-      '설치할 개발 빌드(tooplayfront.app)를 찾지 못했다. 메인 체크아웃에서 `LANG=en_US.UTF-8 npx expo run:ios`로 한 번 빌드하거나 --app으로 경로를 준다.',
+      `설치할 개발 빌드(${BUNDLE_ID})를 ${PRODUCTS_RELATIVE_PATH}와 Xcode DerivedData에서 찾지 못했다. 메인 체크아웃에서 \`LANG=en_US.UTF-8 npx expo run:ios\`로 한 번 빌드하거나 --app으로 경로를 준다.`,
     );
   }
 
