@@ -24,7 +24,8 @@ export type ProfileFollowStat = 'followers' | 'followings' | 'friends';
 
 type ProfileHeaderProps = {
   profile: MyProfile;
-  action: ProfileAction;
+  /** 없으면 버튼을 그리지 않는다(팔로우할 수 없는 비공개 계정, ADR-0012) */
+  action?: ProfileAction;
   /** 팔로워·팔로잉·친구 숫자를 누르면 부른다. 없으면 숫자를 누를 수 없다(남의 목록 화면은 아직 없다) */
   onStatPress?: (stat: ProfileFollowStat) => void;
 };
@@ -36,7 +37,7 @@ type ProfileHeaderProps = {
 export function ProfileHeader({ profile, action, onStatPress }: ProfileHeaderProps) {
   const { t } = useTranslation();
   const { colors, spacing, radius, layout } = useTheme();
-  const primary = action.tone === 'primary';
+  const primary = action?.tone === 'primary';
 
   // 운동기록은 아직 열 화면이 없어 누를 수 없다
   const stats: { label: string; count: number; opens?: ProfileFollowStat }[] = [
@@ -111,29 +112,31 @@ export function ProfileHeader({ profile, action, onStatPress }: ProfileHeaderPro
         </View>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={action.onPress}
-        style={({ pressed }) => [
-          styles.actionButton,
-          {
-            marginTop: spacing.lg,
-            borderRadius: radius.sm,
-            backgroundColor: primary ? colors.accent : colors.secondaryButton,
-            opacity: pressed ? 0.7 : 1,
-          },
-        ]}
-      >
-        <AppText
-          variant="s"
-          style={{
-            fontFamily: fontFamily.semiBold,
-            color: primary ? colors.onPrimary : colors.text,
-          }}
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={action.onPress}
+          style={({ pressed }) => [
+            styles.actionButton,
+            {
+              marginTop: spacing.lg,
+              borderRadius: radius.sm,
+              backgroundColor: primary ? colors.accent : colors.secondaryButton,
+              opacity: pressed ? 0.7 : 1,
+            },
+          ]}
         >
-          {action.label}
-        </AppText>
-      </Pressable>
+          <AppText
+            variant="s"
+            style={{
+              fontFamily: fontFamily.semiBold,
+              color: primary ? colors.onPrimary : colors.text,
+            }}
+          >
+            {action.label}
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
