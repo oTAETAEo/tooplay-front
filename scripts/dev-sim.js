@@ -243,8 +243,8 @@ function ensureSimulator(name, deviceType, open) {
 // ── 앱 ──
 
 /**
- * 이 앱의 Bundle ID. 앱 이름(.app, DerivedData 폴더 이름)은 `ios/`를 만들 때의 expo.name을 따라
- * worktree마다 다를 수 있지만(tooplayfront, TOOPLAY) Bundle ID는 바뀌지 않는다.
+ * 이 앱의 Bundle ID. .app과 DerivedData 폴더 이름은 빌드한 때와 `ios/`를 만든 때에 따라
+ * 다를 수 있지만(tooplayfront, TOOPLAY) Bundle ID는 바뀌지 않는다.
  */
 const BUNDLE_ID = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8')).expo
   .ios.bundleIdentifier;
