@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/shared/theme';
-import { InlineVideo, MUTE_BUTTON_SIZE, PageDots, usePageIndex, VideoBadge } from '@/shared/ui';
+import { InlineVideo, MUTE_BUTTON_SIZE, PageDots, usePageIndex } from '@/shared/ui';
 
 import type { DetailMedia } from '../types';
 
@@ -65,25 +65,24 @@ export function PhotoPager({ images, width, height, active = false }: PhotoPager
           const isVideo = item.type === 'VIDEO';
           return (
             <View style={{ width, height, backgroundColor: colors.surfaceSubtle }}>
-              {isVideo && Math.abs(slideIndex - index) <= 1 ? (
+              {/* 미리 받기를 켜고 꺼도 같은 InlineVideo를 그려 썸네일을 다시 만들지 않는다(흰 깜빡임 방지) */}
+              {isVideo ? (
                 <InlineVideo
                   url={item.url}
                   thumbnailUrl={item.thumbnail_url}
+                  preload={Math.abs(slideIndex - index) <= 1}
                   active={active && slideIndex === index}
                   muted={muted}
                   onToggleMuted={() => setMuted((value) => !value)}
                   muteButtonStyle={MUTE_BUTTON_POSITION}
                 />
               ) : (
-                <>
-                  <Image
-                    source={{ uri: (isVideo && item.thumbnail_url) || item.url }}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
-                    transition={150}
-                  />
-                  {isVideo && <VideoBadge />}
-                </>
+                <Image
+                  source={{ uri: item.url }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  transition={150}
+                />
               )}
             </View>
           );

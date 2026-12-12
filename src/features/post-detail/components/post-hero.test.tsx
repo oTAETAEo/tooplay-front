@@ -9,6 +9,8 @@ import { hasHero, PostHero } from './post-hero';
 jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn() }));
 
 const CONFIG = { token: 'pk.test', style: 'mapbox/streets-v12' };
+/** 가려 둔 쪽(투명, 스크린 리더 숨김)도 찾는다 */
+const HIDDEN = { includeHiddenElements: true };
 
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
@@ -21,15 +23,59 @@ describe('PostHero', () => {
     const post = makePostDetail();
     await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
 
-    expect(screen.getByTestId('map-view')).toBeOnTheScreen();
-    expect(screen.queryByTestId('photo-pager')).toBeNull();
+    expect(screen.getByTestId('map-view', HIDDEN)).toBeVisible();
+    expect(screen.getByTestId('photo-pager', HIDDEN)).not.toBeVisible();
 
     await user.press(screen.getByRole('button', { name: '사진 보기' }));
-    expect(screen.getByTestId('photo-pager')).toBeOnTheScreen();
-    expect(screen.queryByTestId('map-view')).toBeNull();
+    expect(screen.getByTestId('photo-pager', HIDDEN)).toBeVisible();
+    expect(screen.getByTestId('map-view', HIDDEN)).not.toBeVisible();
 
     await user.press(screen.getByRole('button', { name: '지도 보기' }));
-    expect(screen.getByTestId('map-view')).toBeOnTheScreen();
+    expect(screen.getByTestId('map-view', HIDDEN)).toBeVisible();
+    expect(screen.getByTestId('photo-pager', HIDDEN)).not.toBeVisible();
+  });
+
+  test('지도와 사진을 바꿔도 둘 다 지우지 않고 가리기만 한다(새로 그리며 하얗게 깜빡이지 않게)', async () => {
+    const user = userEvent.setup();
+    const post = makePostDetail();
+    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
+    const map = screen.getByTestId('map-view', HIDDEN);
+    const pager = screen.getByTestId('photo-pager', HIDDEN);
+
+    await user.press(screen.getByRole('button', { name: '사진 보기' }));
+    await user.press(screen.getByRole('button', { name: '지도 보기' }));
+
+    expect(screen.getByTestId('map-view', HIDDEN)).toBe(map);
+    expect(screen.getByTestId('photo-pager', HIDDEN)).toBe(pager);
+  });
+
+  test('지도가 보이는 동안은 사진 칸의 동영상을 틀지 않는다', async () => {
+    const user = userEvent.setup();
+    const players: { play: jest.Mock; pause: jest.Mock }[] =
+      jest.requireMock('expo-video').__players;
+    players.splice(0);
+    const post = makePostDetail({
+      images: [
+        {
+          type: 'VIDEO',
+          url: 'https://example.com/v.mp4',
+          thumbnail_url: 'https://example.com/t.jpg',
+          order: 0,
+        },
+      ],
+    });
+    await render(
+      <PostHero map={post.map} images={post.images} width={360} height={360} videoActive />,
+    );
+    const player = players[0]!;
+    expect(player.play).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole('button', { name: '사진 보기' }));
+    expect(player.play).toHaveBeenCalledTimes(1);
+
+    player.pause.mockClear();
+    await user.press(screen.getByRole('button', { name: '지도 보기' }));
+    expect(player.pause).toHaveBeenCalled();
   });
 
   test('지도만 있으면 버튼이 없다', async () => {

@@ -25,8 +25,10 @@ function setPlayerMuted(player: VideoPlayer, muted: boolean) {
 
 type InlineVideoProps = {
   url: string;
-  /** 첫 장면이 나오기 전에 덮어 둘 그림 */
+  /** 영상 밑에 늘 깔아 두는 그림. 플레이어가 없거나 첫 장면이 나오기 전에 보인다 */
   thumbnailUrl: string | null;
+  /** 지금 장이나 바로 앞뒤 장이면 true. 이때만 플레이어를 만들어 미리 받아 둔다 */
+  preload: boolean;
   /** 화면에 보이는 지금 장일 때만 true. 그때만 재생한다 */
   active: boolean;
   /** 소리 꺼짐 상태. 화면이 들고 있다가 같은 화면의 다른 영상에도 넘긴다 */
@@ -39,24 +41,37 @@ type InlineVideoProps = {
 /**
  * 홈 피드와 글 상세에 끼워 넣는 동영상 한 개(ADR-0013). 인스타그램 피드처럼 보이는 동안 반복 재생하고,
  * 오른쪽 아래 버튼으로 소리를 켜고 끈다. 영상을 누르면 멈추고 다시 누르면 이어서 튼다. 부모 크기를 꽉 채운다.
- * 플레이어는 이 컴포넌트가 있는 동안만 있으니, 목록에서는 지금 글과 앞뒤 글만 이 컴포넌트를 그린다.
- * 첫 장면이 그려지기 전까지는 썸네일을 덮어 검은 화면이 보이지 않게 한다.
+ *
+ * 썸네일은 늘 맨 밑에 그대로 두고, 플레이어만 preload일 때 그 위에 얹는다. 영상 뷰는 첫 장면 전까지 투명해서
+ * 썸네일이 비친다. 썸네일을 지웠다 다시 만들면 그림을 다시 읽는 동안 칸 배경이 하얗게 비쳐 깜빡이기 때문이다.
  */
-export function InlineVideo({
-  url,
-  thumbnailUrl,
-  active,
-  muted,
-  onToggleMuted,
-  muteButtonStyle,
-}: InlineVideoProps) {
+export function InlineVideo({ thumbnailUrl, preload, ...playerProps }: InlineVideoProps) {
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      {thumbnailUrl ? (
+        <Image
+          testID="inline-video-thumbnail"
+          source={{ uri: thumbnailUrl }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+        />
+      ) : null}
+      {preload ? <InlinePlayer {...playerProps} /> : <VideoBadge />}
+    </View>
+  );
+}
+
+type InlinePlayerProps = Omit<InlineVideoProps, 'thumbnailUrl' | 'preload'>;
+
+/** 플레이어와 영상 뷰, 누르기, 소리 버튼. 이 컴포넌트가 있는 동안만 플레이어가 있다(useVideoPlayer가 빠질 때 해제). */
+function InlinePlayer({ url, active, muted, onToggleMuted, muteButtonStyle }: InlinePlayerProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const player = useVideoPlayer(url, (created) => {
     created.loop = true;
     created.muted = muted;
   });
-  const [firstFrameShown, setFirstFrameShown] = useState(false);
   const [pausedByUser, setPausedByUser] = useState(false);
   const [wasActive, setWasActive] = useState(active);
 
@@ -76,7 +91,7 @@ export function InlineVideo({
   }, [player, active, pausedByUser]);
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(pausedByUser || !active ? 'common.play' : 'common.pause')}
@@ -92,18 +107,9 @@ export function InlineVideo({
           allowsVideoFrameAnalysis={false}
           // Android에서 cover 뷰가 겹치면 밖으로 삐져나오는 문제가 있어 textureView를 쓴다(expo-video 문서)
           surfaceType="textureView"
-          onFirstFrameRender={() => setFirstFrameShown(true)}
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
         />
-        {!firstFrameShown && thumbnailUrl ? (
-          <Image
-            testID="inline-video-thumbnail"
-            source={{ uri: thumbnailUrl }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-          />
-        ) : null}
         {/* 사용자가 멈췄거나 재생하지 않는(미리 받아 둔) 영상은 썸네일처럼 재생 표시를 겹친다 */}
         {!active || pausedByUser ? <VideoBadge /> : null}
       </Pressable>
@@ -122,7 +128,7 @@ export function InlineVideo({
           />
         </Pressable>
       ) : null}
-    </View>
+    </>
   );
 }
 
