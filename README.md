@@ -10,11 +10,17 @@ cp .env.example .env   # 서버 주소 채우기
 npm start              # 터미널에서 i(iOS) 또는 a(Android)
 ```
 
+개발 빌드(`npx expo run:ios`)에는 `expo-dev-client`가 있다. 실기기는 `npm start`가 보여 주는 QR을 폰 카메라로 찍어 붙는다. 폰과 맥이 같은 와이파이에 없으면(핫스팟 없이) 터널로 띄운다.
+
+```bash
+npx expo start --tunnel   # 폰은 인터넷만 되면 된다. LAN보다 느리다
+```
+
 ## 명령어
 
 | 명령                              | 하는 일                                                  |
 | --------------------------------- | -------------------------------------------------------- |
-| `npm start`                       | 개발 서버 실행                                           |
+| `npm start`                       | 개발 서버 실행 (`npx expo start --tunnel`은 터널로)      |
 | `npm run ios` / `npm run android` | 시뮬레이터/에뮬레이터에서 바로 실행                      |
 | `npm run lint`                    | ESLint 검사                                              |
 | `npm run typecheck`               | TypeScript 타입 검사                                     |

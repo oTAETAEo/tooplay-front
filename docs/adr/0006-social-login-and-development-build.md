@@ -19,7 +19,7 @@
    - Google: `@react-native-google-signin/google-signin`(무료 "original" API). `GoogleSignin.signIn()` 뒤 `getTokens().accessToken`을 보낸다. iOS는 백엔드 허용 목록의 iOS 클라이언트 ID를 `iosClientId`로 쓰고, app.json `iosUrlScheme`에 그 역방향 ID를 넣는다. Firebase 설정 파일은 쓰지 않는다.
    - Apple: `expo-apple-authentication`. 이메일만 요청하고 `identityToken`을 `accessToken` 자리에 보낸다. iOS에서만 버튼을 보인다.
 2. **개발 빌드**: `npx expo run:ios`로 만든 디버그 빌드에서 개발한다. Expo Go는 더 쓰지 않는다. `ios/`, `android/`는 app.json에서 만들어지므로(CNG) 커밋하지 않는다(`.gitignore`).
-   - `expo-dev-client`(개발 서버를 고르는 화면)는 지금 넣지 않는다. 2026-12-11 기준 `expo-dev-launcher` 58.1.0(과 58.0.21)이 Xcode 27.0(iOS 27.0 SDK)에서 빌드되지 않는다(`axisBehavior`는 iOS 27.1 SDK에 있는데 컴파일러 버전만 보고 쓴다). 디버그 빌드도 개발 서버(`localhost:8081`)에서 코드를 받으므로 시뮬레이터 개발에는 지장이 없다. Xcode 27.1로 올리거나 Expo가 고치면 다시 넣는다.
+   - `expo-dev-client`(개발 서버를 고르는 화면)는 지금 넣지 않는다. 2026-12-11 기준 `expo-dev-launcher` 58.1.0(과 58.0.21)이 Xcode 27.0(iOS 27.0 SDK)에서 빌드되지 않는다(`axisBehavior`는 iOS 27.1 SDK에 있는데 컴파일러 버전만 보고 쓴다). 디버그 빌드도 개발 서버(`localhost:8081`)에서 코드를 받으므로 시뮬레이터 개발에는 지장이 없다. Xcode 27.1로 올리거나 Expo가 고치면 다시 넣는다. → 2026-12-12 Xcode 27.2로 올려 넣었다([ADR-0011](0011-dev-client-and-tunnel.md)).
    - CocoaPods는 UTF-8 로케일이 필요하다. 터미널이 UTF-8이 아니면 `export LANG=en_US.UTF-8` 뒤에 빌드한다.
 3. **가입 중 정보**: 신규 회원의 `userId`, `signupTempToken`, `email`은 세션 스토어(`signup`)의 메모리에만 둔다. 바꾸는 것은 `token-store.ts`만 한다. 라우트 파일이 읽어 약관 화면과 프로필 등록 화면에 props로 넘긴다(기능끼리 import하지 않기 위해서다). 가입을 마치거나 로그아웃하면 지운다.
 

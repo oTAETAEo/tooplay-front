@@ -2,6 +2,8 @@ const { describe, expect, it } = require('@jest/globals');
 
 const {
   APP_RELATIVE_PATH,
+  devClientLaunchArgs,
+  devClientScheme,
   findInspectorPage,
   pickAppPath,
   pickPort,
@@ -97,5 +99,27 @@ describe('findInspectorPage', () => {
     expect(findInspectorPage([page], 'iPhone 17 Pro', 'com.tooplay.front')).toBeUndefined();
     expect(findInspectorPage([page], 'tooplay-a', 'com.other')).toBeUndefined();
     expect(findInspectorPage(null, 'tooplay-a', 'com.tooplay.front')).toBeUndefined();
+  });
+});
+
+describe('devClientScheme', () => {
+  it('Info.plist URL 스킴 중 expo-dev-client가 만든 exp+ 스킴을 고른다', () => {
+    expect(
+      devClientScheme([
+        { CFBundleURLSchemes: ['tooplay', 'com.tooplay.front'] },
+        { CFBundleURLSchemes: ['exp+tooplay-front'] },
+      ]),
+    ).toBe('exp+tooplay-front');
+  });
+
+  it('dev-client 없이 만든 빌드면 null을 돌려준다', () => {
+    expect(devClientScheme([{ CFBundleURLSchemes: ['tooplay'] }])).toBeNull();
+    expect(devClientScheme(undefined)).toBeNull();
+  });
+});
+
+describe('devClientLaunchArgs', () => {
+  it('앱 실행 인자 --initialUrl로 이 포트의 개발 서버를 넘긴다', () => {
+    expect(devClientLaunchArgs(8083)).toEqual(['--initialUrl', 'http://localhost:8083']);
   });
 });
