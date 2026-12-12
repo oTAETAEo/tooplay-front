@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
@@ -35,6 +36,7 @@ export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProp
   const { t } = useTranslation();
   const { colors, spacing, radius, layout, typography } = useTheme();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
 
   const [text, setText] = useState('');
   const keyword = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
@@ -84,6 +86,8 @@ export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProp
         onEndReachedThreshold={0.5}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        // 탭 바가 없는 화면이라 목록 끝이 홈 인디케이터에 겹치지 않게 띄운다
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
         refreshControl={
           <RefreshControl
             refreshing={pulling}

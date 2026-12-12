@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { Alert, type AlertButton, Keyboard } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '@/shared/api/client';
 import type { MyProfile } from '@/shared/api/me';
@@ -194,6 +195,29 @@ describe('FollowsScreen', () => {
     expect(within(followers).getByText('민지')).toBeOnTheScreen();
     // 토스트가 키보드에 가리지 않게 내린다
     expect(Keyboard.dismiss).toHaveBeenCalled();
+  });
+
+  test('탭을 바꾸면 키보드를 내린다(숨은 탭 검색창에 글자가 들어가지 않게)', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
+
+    await userEvent.setup().press(await screen.findByRole('tab', { name: '7 팔로잉' }));
+
+    expect(dismiss).toHaveBeenCalled();
+    // 옆으로 밀어 넘길 때도 키보드를 내린다
+    expect(screen.getByTestId('follows-pager').props.keyboardDismissMode).toBe('on-drag');
+  });
+
+  test('목록 끝은 홈 인디케이터만큼 띄운다', async () => {
+    jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, bottom: 34, left: 0, right: 0 });
+    listsBy({ followers: [minji] });
+    await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
+
+    const list = await screen.findByTestId('follow-list-followers');
+
+    expect(list.props.contentContainerStyle).toEqual(
+      expect.objectContaining({ paddingBottom: 34 }),
+    );
   });
 
   test('뒤로 가기를 누르면 onBack', async () => {
