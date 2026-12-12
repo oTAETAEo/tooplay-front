@@ -42,12 +42,12 @@
 
 이미 있는 것(테스트 서버 `/v3/api-docs`에서 확인):
 
-| API                                                    | 쓰는 곳                                                                                                                                         |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/users/search?keyword&cursor&size`         | 계정 결과. 줄마다 `userId, nickName, profileImage, statusMsg, followStatus(NONE/FOLLOWING/FRIEND)`. 커서는 숫자(회원 uid), `nextCursor/hasNext` |
-| `GET /api/v1/post/shok/search?keyword&cursor&size`     | 쇽 결과 격자. 공개 쇽의 제목·태그 검색, 최신순, 칸마다 `postId`와 대표 미디어 1개(`mediaId, type, previewUrl, videoUrl`). 커서는 Base64 문자열 |
-| `GET /api/v1/post/shok/{postId}`                       | 넘겨 보기의 글 한 장. 쇽 피드 글(`ShokPost`)과 같은 모양                                                                                       |
-| `POST /api/v1/post/{postId}/view`                      | 조회수 올리기(글 상세가 이미 쓴다)                                                                                                              |
+| API                                                | 쓰는 곳                                                                                                                                         |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/users/search?keyword&cursor&size`     | 계정 결과. 줄마다 `userId, nickName, profileImage, statusMsg, followStatus(NONE/FOLLOWING/FRIEND)`. 커서는 숫자(회원 uid), `nextCursor/hasNext` |
+| `GET /api/v1/post/shok/search?keyword&cursor&size` | 쇽 결과 격자. 공개 쇽의 제목·태그 검색, 최신순, 칸마다 `postId`와 대표 미디어 1개(`mediaId, type, previewUrl, videoUrl`). 커서는 Base64 문자열  |
+| `GET /api/v1/post/shok/{postId}`                   | 넘겨 보기의 글 한 장. 쇽 피드 글(`ShokPost`)과 같은 모양                                                                                        |
+| `POST /api/v1/post/{postId}/view`                  | 조회수 올리기(글 상세가 이미 쓴다)                                                                                                              |
 
 새로 요청하는 것(백엔드가 만들 때까지 화면은 에러를 보인다. 아래 "백엔드보다 먼저 만들기" 참고):
 
