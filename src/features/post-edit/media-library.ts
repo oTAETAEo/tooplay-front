@@ -1,6 +1,5 @@
 import {
   addListener,
-  getAlbumsAsync,
   getAssetInfoAsync,
   getAssetsAsync,
   getPermissionsAsync,
@@ -30,8 +29,6 @@ export type LibraryAsset = {
 
 export type LibraryPage = { assets: LibraryAsset[]; endCursor: string; hasNextPage: boolean };
 
-export type LibraryAlbum = { id: string; title: string; count: number };
-
 /** 올릴 파일. toPickedMedia가 형식과 크기를 확인한다. uri가 null이면 기기에서 파일을 꺼내지 못한 것이다 */
 export type LibraryFile = { uri: string | null; fileName: string; type: 'image' | 'video' };
 
@@ -42,12 +39,11 @@ const MEDIA_TYPES = ['photo', 'video'] as const;
 /** 안드로이드 13 이상에서 사진·영상 권한만 묻는다(오디오는 묻지 않는다, app.json 플러그인과 같다) */
 const GRANULAR = ['photo', 'video'] as const;
 
-/** 최신순 한 페이지. albumId가 없으면 보관함 전체(최근 항목) */
-export async function getLibraryPage(albumId: string | null, after?: string): Promise<LibraryPage> {
+/** 보관함 전체에서 최신순 한 페이지(일부만 허용했으면 허용한 것만 온다) */
+export async function getLibraryPage(after?: string): Promise<LibraryPage> {
   const page = await getAssetsAsync({
     first: LIBRARY_PAGE_SIZE,
     after,
-    album: albumId ?? undefined,
     mediaType: [...MEDIA_TYPES],
     sortBy: [['creationTime', false]],
   });
@@ -62,14 +58,6 @@ export async function getLibraryPage(albumId: string | null, after?: string): Pr
     endCursor: page.endCursor,
     hasNextPage: page.hasNextPage,
   };
-}
-
-/** 사진·영상이 하나라도 있는 앨범(iOS는 즐겨찾기 같은 스마트 앨범 포함) */
-export async function getLibraryAlbums(): Promise<LibraryAlbum[]> {
-  const albums = await getAlbumsAsync({ includeSmartAlbums: true });
-  return albums
-    .filter((album) => album.assetCount > 0)
-    .map((album) => ({ id: album.id, title: album.title, count: album.assetCount }));
 }
 
 /**

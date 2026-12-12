@@ -39,9 +39,8 @@ import {
   type LibraryAccess,
   type LibraryAsset,
 } from '../media-library';
-import { useLibraryAlbums, useLibraryAssets, useLibraryChangeRefresh } from '../queries';
+import { useLibraryAssets, useLibraryChangeRefresh } from '../queries';
 import type { PickedMedia } from '../types';
-import { AlbumList } from './album-list';
 import { LibraryTile } from './library-tile';
 
 /** 상단 바 높이와 닫기 터치 영역(글 수정 화면 머리와 같다) */
@@ -79,7 +78,7 @@ type PickStepProps = {
 };
 
 /**
- * 글에 넣을 사진·영상 고르기(인스타그램 새 게시물 화면처럼): 위 큰 미리보기, 앨범 줄, 4열 격자.
+ * 글에 넣을 사진·영상 고르기(인스타그램 새 게시물 화면처럼): 위 큰 미리보기, 목록 제목 줄, 4열 격자.
  * 평소에는 한 장, "선택"을 켜면 여러 장을 고른 순서대로 고른다. 격자를 올리면 미리보기가 접힌다.
  * 다음을 누르면 실제 파일을 꺼내 서버 조건을 확인하고, 통과한 것으로 편집 화면에 간다.
  */
@@ -97,8 +96,6 @@ export function PickStep({
   const toast = useToast();
 
   const [access, setAccess] = useState<LibraryAccess | null>(null);
-  const [album, setAlbum] = useState<{ id: string | null; title: string } | null>(null);
-  const [showAlbums, setShowAlbums] = useState(false);
   const [multiple, setMultiple] = useState(
     initialMultiple ?? (initialSelection?.selected.length ?? 0) > 1,
   );
@@ -121,8 +118,7 @@ export function PickStep({
   }, []);
 
   const granted = access === 'all' || access === 'limited';
-  const assets = useLibraryAssets(album?.id ?? null, granted);
-  const albums = useLibraryAlbums(granted);
+  const assets = useLibraryAssets(granted);
   useLibraryChangeRefresh(granted);
 
   const items = useMemo(
@@ -229,51 +225,38 @@ export function PickStep({
     </View>
   );
 
-  const albumRow = (
-    <View style={styles.albumRow}>
-      <Pressable
-        onPress={() => setShowAlbums((open) => !open)}
-        accessibilityRole="button"
-        accessibilityLabel={t('postEdit.picker.chooseAlbum')}
-        accessibilityValue={{ text: album?.title ?? t('postEdit.picker.recent') }}
-        accessibilityState={{ expanded: showAlbums }}
-        style={styles.albumButton}
-      >
-        <AppText variant="m" numberOfLines={1} style={styles.albumTitle}>
-          {album?.title ?? t('postEdit.picker.recent')}
-        </AppText>
-        <View style={showAlbums ? styles.flipped : undefined}>
-          <Icon name="keyboardArrowDown" color={colors.text} size={20} />
-        </View>
-      </Pressable>
-      {!showAlbums && (
-        <View style={styles.albumRight}>
-          {multiple && (
-            <AppText variant="xs" tone="secondary">
-              {t('postEdit.picker.selectedCount', { n: count, max: remaining })}
-            </AppText>
-          )}
-          <Pressable
-            onPress={toggleMultiple}
-            accessibilityRole="button"
-            accessibilityLabel={t('postEdit.picker.multiSelect')}
-            accessibilityState={{ selected: multiple }}
-            hitSlop={6}
-            style={[
-              styles.multiButton,
-              {
-                borderRadius: radius.full,
-                backgroundColor: multiple ? colors.primary : colors.surfaceSubtle,
-              },
-            ]}
-          >
-            <Icon name="filterNone" size={16} color={multiple ? colors.onPrimary : colors.text} />
-            <AppText variant="xs" style={{ color: multiple ? colors.onPrimary : colors.text }}>
-              {t('postEdit.picker.multiSelectShort')}
-            </AppText>
-          </Pressable>
-        </View>
-      )}
+  // 목록 제목(앨범은 고르지 않는다. 보관함 전체, 일부만 허용했으면 허용한 것만 보인다)
+  const listRow = (
+    <View style={styles.listRow}>
+      <AppText variant="m" numberOfLines={1} accessibilityRole="header" style={styles.listTitle}>
+        {t('postEdit.picker.listTitle')}
+      </AppText>
+      <View style={styles.listRight}>
+        {multiple && (
+          <AppText variant="xs" tone="secondary">
+            {t('postEdit.picker.selectedCount', { n: count, max: remaining })}
+          </AppText>
+        )}
+        <Pressable
+          onPress={toggleMultiple}
+          accessibilityRole="button"
+          accessibilityLabel={t('postEdit.picker.multiSelect')}
+          accessibilityState={{ selected: multiple }}
+          hitSlop={6}
+          style={[
+            styles.multiButton,
+            {
+              borderRadius: radius.full,
+              backgroundColor: multiple ? colors.primary : colors.surfaceSubtle,
+            },
+          ]}
+        >
+          <Icon name="filterNone" size={16} color={multiple ? colors.onPrimary : colors.text} />
+          <AppText variant="xs" style={{ color: multiple ? colors.onPrimary : colors.text }}>
+            {t('postEdit.picker.multiSelectShort')}
+          </AppText>
+        </Pressable>
+      </View>
     </View>
   );
 
@@ -300,7 +283,7 @@ export function PickStep({
         },
       ]}
     >
-      {albumRow}
+      {listRow}
       {limitedBanner}
     </View>
   );
@@ -326,21 +309,6 @@ export function PickStep({
   };
 
   const body = () => {
-    if (granted && showAlbums) {
-      return (
-        <>
-          {albumRow}
-          <AlbumList
-            albums={albums.data ?? []}
-            selectedId={album?.id ?? null}
-            onSelect={(nextAlbum) => {
-              setAlbum(nextAlbum.id === null ? null : nextAlbum);
-              setShowAlbums(false);
-            }}
-          />
-        </>
-      );
-    }
     const state = stateView();
     if (state) {
       return (
@@ -491,19 +459,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  albumRow: {
+  listRow: {
     height: ALBUM_ROW_HEIGHT,
     paddingHorizontal: layout.screenMargin,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  albumButton: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
   title: { fontFamily: fontFamily.semiBold },
-  albumTitle: { flexShrink: 1, fontFamily: fontFamily.semiBold },
+  listTitle: { flexShrink: 1, fontFamily: fontFamily.semiBold },
   // 윗모서리만큼 미리보기를 덮고 그만큼 위를 비워, 앨범 줄 자리는 그대로 둔다(접혔을 때 잘리지 않게)
   sheetHead: { marginTop: -SHEET_RADIUS, paddingTop: SHEET_RADIUS },
-  albumRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  listRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   multiButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -511,7 +478,6 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 12,
   },
-  flipped: { transform: [{ rotate: '180deg' }] },
   limited: {
     flexDirection: 'row',
     alignItems: 'center',
