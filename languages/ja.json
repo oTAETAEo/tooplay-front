@@ -1,5 +1,8 @@
 {
   "ios": {
     "NSPhotoLibraryUsageDescription": "プロフィール写真を登録するには、写真ライブラリへのアクセスが必要です。"
+  },
+  "android": {
+    "app_name": "TOOPLAY"
   }
 }

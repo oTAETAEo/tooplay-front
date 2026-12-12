@@ -31,7 +31,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 토큰 저장, 재발급, 삭제는 `features/auth/token-store.ts` 한 곳에서만 한다. 401(`A004`)은 클라이언트가 한 번만 재발급하고 재시도한다.
 - 개발 빌드는 `.env`의 `EXPO_PUBLIC_DEV_USER_ID`가 있으면 소셜 로그인 없이 그 회원으로 들어간다. 키체인에 리프레시 토큰이 없을 때 개발 서버의 임시 토큰(`POST /api/v1/users/temp-token`, 액세스 토큰만 60분)을 받고, 만료되면 다시 받는다(`features/auth/dev-user.ts`, `token-store.ts`). `__DEV__`가 아니면 쓰지 않는다.
 - 날짜는 UTC 문자열로 받아 그대로 두고, 화면에 보여줄 때만 기기 시간대로 바꾼다. 목록 커서는 해석하지 않고 받은 `nextCursor`를 그대로 넘긴다. v2가 있는 API는 v2를 쓴다([ADR-0003](docs/adr/0003-app-identity-and-backend-contract.md)).
-- 이 앱은 출시된 앱을 교체한다. `app.json`의 Bundle ID(`com.tooplay.front`), 패키지(`com.tooplay.app`), 스킴(`tooplay`)은 백엔드와 출시된 앱에 묶여 있으니 바꾸지 않는다.
+- 이 앱은 출시된 앱을 교체한다. `app.json`의 Bundle ID(`com.tooplay.front`), 패키지(`com.tooplay.app`), 스킴(`tooplay`)은 백엔드와 출시된 앱에 묶여 있으니 바꾸지 않는다. 앱 표시 이름은 `TOOPLAY`로, iOS는 `ios.infoPlist.CFBundleDisplayName`, Android는 `languages/{ko,ja}.json`의 `android.app_name`에 둔다. `expo.name`(`tooplay-front`)은 바꾸지 않는다. 바꾸면 만들어지는 Xcode 프로젝트와 `.app` 이름이 바뀌어 `dev:sim`이 개발 빌드를 찾지 못한다.
 
 ## 기능 폴더와 공통 도구 ([ADR-0004](docs/adr/0004-frontend-libraries-and-conventions.md))
 
