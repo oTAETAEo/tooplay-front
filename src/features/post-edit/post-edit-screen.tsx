@@ -3,24 +3,17 @@ import { usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
-import {
-  AppText,
-  ErrorView,
-  LoadingView,
-  PrimaryButton,
-  ToastProvider,
-  useToast,
-} from '@/shared/ui';
+import { AppText, ErrorView, LoadingView, PrimaryButton, useToast } from '@/shared/ui';
 
 import { EditField } from './components/edit-field';
 import { EditHeader } from './components/edit-header';
 import { MediaStrip } from './components/media-strip';
-import { PickStep } from './components/pick-step';
+import { MediaFlow } from './components/media-flow';
 import { ScopeSelector } from './components/scope-selector';
 import { TagInput } from './components/tag-input';
 import { ToggleRow } from './components/toggle-row';
@@ -33,7 +26,7 @@ import {
   type PostEditFormInput,
   type PostEditFormValues,
 } from './edit-form';
-import { MAX_POST_MEDIA, type MediaRejectReason } from './media-file';
+import { MAX_POST_MEDIA } from './media-file';
 import { usePostEdit, useSavePostEdit } from './queries';
 import {
   GRAPH_KEYS,
@@ -127,7 +120,7 @@ function EditForm({
   };
 
   const [pickerOpen, setPickerOpen] = useState(false);
-  const addPicked = (picked: PickedMedia[], rejected: MediaRejectReason | null) => {
+  const addPicked = (picked: PickedMedia[]) => {
     setPickerOpen(false);
     const added = picked.map((item): EditMediaItem => ({
       kind: 'new',
@@ -135,7 +128,6 @@ function EditForm({
       ...item,
     }));
     if (added.length > 0) setMedia([...getValues('media'), ...added].slice(0, MAX_POST_MEDIA));
-    if (rejected) toast.show(t(`postEdit.media.${rejected}`));
   };
 
   const moveMedia = (from: number, to: number) => {
@@ -338,20 +330,13 @@ function EditForm({
         />
       </ScrollView>
 
-      <Modal
+      <MediaFlow
         visible={pickerOpen}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setPickerOpen(false)}
-      >
-        <ToastProvider>
-          <PickStep
-            remaining={MAX_POST_MEDIA - media.length}
-            onClose={() => setPickerOpen(false)}
-            onNext={(picked) => addPicked(picked, null)}
-          />
-        </ToastProvider>
-      </Modal>
+        remaining={MAX_POST_MEDIA - media.length}
+        postId={postId}
+        onClose={() => setPickerOpen(false)}
+        onDone={addPicked}
+      />
     </View>
   );
 }

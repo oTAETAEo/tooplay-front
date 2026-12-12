@@ -13,7 +13,6 @@ import { EditorStep } from './editor-step';
 import { renderEditedPhoto } from './render-photo';
 import { loadWorkingImage, readSkiaImage } from './skia-photo';
 
-jest.mock('@shopify/react-native-skia', () => ({}));
 jest.mock('./editor-canvas', () => {
   const { View } = jest.requireActual('react-native');
   return { EditorCanvas: () => <View testID="editor-canvas" /> };

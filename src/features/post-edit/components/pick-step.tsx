@@ -63,8 +63,10 @@ const EMPTY: LibrarySelection = { selected: [], previewId: null };
 type PickStepProps = {
   /** 더 고를 수 있는 개수(4 − 글에 이미 있는 미디어 수) */
   remaining: number;
-  /** 편집 화면의 +로 돌아왔을 때 앞서 고른 것 */
+  /** 편집 화면에서 돌아왔을 때 앞서 고른 것 */
   initialSelection?: LibrarySelection;
+  /** 편집 화면의 +로 돌아왔으면 여러 장 고르기로 연다 */
+  initialMultiple?: boolean;
   onClose: () => void;
   /** 다음: 조건을 통과한 파일(고른 순서)과 그 칸들 */
   onNext: (picked: PickedMedia[], selection: LibrarySelection) => void;
@@ -75,7 +77,13 @@ type PickStepProps = {
  * 평소에는 한 장, "선택"을 켜면 여러 장을 고른 순서대로 고른다. 격자를 올리면 미리보기가 접힌다.
  * 다음을 누르면 실제 파일을 꺼내 서버 조건을 확인하고, 통과한 것으로 편집 화면에 간다.
  */
-export function PickStep({ remaining, initialSelection, onClose, onNext }: PickStepProps) {
+export function PickStep({
+  remaining,
+  initialSelection,
+  initialMultiple,
+  onClose,
+  onNext,
+}: PickStepProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
@@ -85,7 +93,9 @@ export function PickStep({ remaining, initialSelection, onClose, onNext }: PickS
   const [access, setAccess] = useState<LibraryAccess | null>(null);
   const [album, setAlbum] = useState<{ id: string | null; title: string } | null>(null);
   const [showAlbums, setShowAlbums] = useState(false);
-  const [multiple, setMultiple] = useState((initialSelection?.selected.length ?? 0) > 1);
+  const [multiple, setMultiple] = useState(
+    initialMultiple ?? (initialSelection?.selected.length ?? 0) > 1,
+  );
   const [selection, setSelection] = useState<LibrarySelection>(initialSelection ?? EMPTY);
   const [fill, setFill] = useState(false);
   const [preparing, setPreparing] = useState(false);
