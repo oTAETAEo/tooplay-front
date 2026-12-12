@@ -5,6 +5,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import {
   addRecentSearch,
@@ -22,11 +23,15 @@ const ALL_PAGE_SIZE = 20;
 
 export const searchKeys = {
   all: ['search'] as const,
+  /** 모든 검색어의 사람 검색(무효화할 때 쓴다) */
+  usersAll: () => ['search', 'users'] as const,
   users: (keyword: string) => ['search', 'users', keyword] as const,
+  /** 최근 검색 미리보기와 전체 보기(무효화할 때 쓴다) */
+  recentAll: () => ['search', 'recent'] as const,
   recent: (scope: 'preview' | 'all') => ['search', 'recent', scope] as const,
 };
 
-const recentRootKey = ['search', 'recent'] as const;
+const recentRootKey = searchKeys.recentAll();
 const emptyPage: RecentSearchPage = { items: [], nextCursor: null, hasNext: false };
 
 /** 호출하는 쪽이 이미 다듬고 디바운스한 검색어를 넘긴다. 빈 검색어는 부르지 않는다. */
@@ -39,6 +44,18 @@ export function useUserSearch(keyword: string, enabled: boolean) {
       last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
     enabled: enabled && keyword !== '',
   });
+}
+
+/**
+ * 최근 검색과 사람 검색을 무효화하는 함수(한 번만 만든다). 다른 화면에서 팔로우를 바꾸고 돌아오면
+ * 관계 표시(팔로잉, 친구)를 맞추려고 부른다. 보이는 목록은 바로, 안 보이는 목록은 다음에 보일 때 다시 받는다.
+ */
+export function useRefreshSearchRelations() {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: searchKeys.recentAll() });
+    queryClient.invalidateQueries({ queryKey: searchKeys.usersAll() });
+  }, [queryClient]);
 }
 
 /** 검색 첫 화면에 보이는 최근 검색 10개. 검색 화면은 최근 검색 상태일 때만 켠다 */
