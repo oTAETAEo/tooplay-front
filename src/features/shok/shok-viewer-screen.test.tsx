@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react-native';
 import { useIsFocused, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { api } from '@/shared/api/client';
 import { shokTileKeysFor, type ShokTile, type ShokTilePage } from '@/shared/api/shok-tiles';
@@ -99,11 +100,15 @@ const shokPost = (id: number): ShokPost =>
 async function renderViewer(
   client: QueryClient,
   props: { postId: number; keyword?: string; onBack?: () => void },
+  bottomInset = 0,
 ) {
+  const insets = { top: 0, left: 0, right: 0, bottom: bottomInset };
   const Wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>
-      <ToastProvider>{children}</ToastProvider>
-    </QueryClientProvider>
+    <SafeAreaInsetsContext.Provider value={insets}>
+      <QueryClientProvider client={client}>
+        <ToastProvider>{children}</ToastProvider>
+      </QueryClientProvider>
+    </SafeAreaInsetsContext.Provider>
   );
   await rntlRender(<ShokViewerScreen myUserId={1} onBack={jest.fn()} {...props} />, {
     wrapper: Wrapper,
@@ -151,6 +156,18 @@ beforeEach(() => {
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 describe('ShokViewerScreen', () => {
+  test('탭 바 없이 화면 끝까지 그리므로, 아래 글자와 버튼을 아래 안전 영역만큼 올린다', async () => {
+    const client = createClient();
+    seedTiles(client, [1, 2, 3]);
+    await renderViewer(client, { postId: 2 }, 34);
+
+    await layOut();
+    await scrollTo(1);
+    // 쇽 탭의 아래 여백 24에 홈 막대 영역 34를 더한다
+    const overlays = await screen.findAllByTestId('shok-item-overlay');
+    overlays.forEach((overlay) => expect(overlay).toHaveStyle({ bottom: 24 + 34 }));
+  });
+
   test('격자 목록에서 누른 글부터 보이고, 앞뒤 글을 미리 받는다', async () => {
     const client = createClient();
     seedTiles(client, [1, 2, 3]);
