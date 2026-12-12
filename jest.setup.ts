@@ -151,3 +151,9 @@ jest.mock('@shopify/react-native-skia', () => {
     ImageFormat: { JPEG: 3, PNG: 4, WEBP: 6 },
   };
 });
+
+// 제스처는 네이티브가 있어야 돈다. 테스트는 자식만 그리고, 값 바꾸기는 스크린 리더 동작으로 확인한다.
+jest.mock('react-native-gesture-handler', () => ({
+  ...jest.requireActual('react-native-gesture-handler'),
+  GestureDetector: ({ children }: { children: unknown }) => children,
+}));

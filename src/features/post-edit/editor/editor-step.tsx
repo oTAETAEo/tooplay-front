@@ -10,11 +10,14 @@ import { AppText, Icon, useToast } from '@/shared/ui';
 import { usePostWorkout } from '../queries';
 import type { PickedMedia } from '../types';
 import { INITIAL_EDIT, isEdited, type EditState } from './edit-state';
+import { AdjustSheet } from './adjust-sheet';
 import { EditorCanvas } from './editor-canvas';
 import { EditorThumbnails } from './editor-thumbnails';
 import { EditorToolbar, type EditorTool } from './editor-toolbar';
+import { FilterSheet } from './filter-sheet';
 import { finishEditing } from './finish-editing';
 import type { Size } from './geometry';
+import { RatioSheet } from './ratio-sheet';
 import { renderEditedPhoto } from './render-photo';
 import { readSkiaImage } from './skia-photo';
 import { availableStickers } from './sticker-text';
@@ -119,9 +122,29 @@ export function EditorStep({
     }
   };
 
-  const openTool = (tool: EditorTool) => {
-    // 도구 시트는 다음 작업에서 붙인다
-    void tool;
+  // 열린 도구 시트와 시트를 연 때의 편집(취소하면 되돌린다)
+  const [sheet, setSheet] = useState<{ tool: EditorTool; start: EditState } | null>(null);
+  const openTool = (tool: EditorTool) => setSheet({ tool, start: state });
+  const sheetProps = {
+    state,
+    onChange: setState,
+    onCancel: () => {
+      if (sheet) setState(sheet.start);
+      setSheet(null);
+    },
+    onDone: () => setSheet(null),
+  };
+  const sheetView = () => {
+    switch (sheet?.tool) {
+      case 'ratio':
+        return <RatioSheet {...sheetProps} />;
+      case 'adjust':
+        return <AdjustSheet {...sheetProps} />;
+      case 'filter':
+        return <FilterSheet {...sheetProps} image={working.image} />;
+      default:
+        return null;
+    }
   };
 
   return (
@@ -169,45 +192,51 @@ export function EditorStep({
         )}
       </View>
 
-      <EditorToolbar
-        disabled={isVideo || working.isError}
-        overlayDisabled={stickers.length === 0}
-        onPress={openTool}
-      />
-
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + SECTION_GAP / 2 }]}>
-        <View style={styles.thumbs}>
-          <EditorThumbnails
-            items={items}
-            current={index}
-            edited={edited}
-            canAdd={canAddMore}
-            onSelect={setIndex}
-            onAdd={onAddMore}
+      {sheet ? (
+        sheetView()
+      ) : (
+        <>
+          <EditorToolbar
+            disabled={isVideo || working.isError}
+            overlayDisabled={stickers.length === 0}
+            onPress={openTool}
           />
-        </View>
-        <Pressable
-          onPress={next}
-          disabled={finishing || !fonts}
-          accessibilityRole="button"
-          accessibilityLabel={
-            finishing ? t('postEdit.editor.rendering') : t('postEdit.editor.next')
-          }
-          accessibilityState={{ disabled: finishing || !fonts, busy: finishing }}
-          style={[styles.next, { borderRadius: radius.full, backgroundColor: colors.primary }]}
-        >
-          {finishing ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <>
-              <AppText variant="m" style={{ color: colors.onPrimary }}>
-                {t('postEdit.editor.next')}
-              </AppText>
-              <Icon name="arrowForward" size={18} color={colors.onPrimary} />
-            </>
-          )}
-        </Pressable>
-      </View>
+
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + SECTION_GAP / 2 }]}>
+            <View style={styles.thumbs}>
+              <EditorThumbnails
+                items={items}
+                current={index}
+                edited={edited}
+                canAdd={canAddMore}
+                onSelect={setIndex}
+                onAdd={onAddMore}
+              />
+            </View>
+            <Pressable
+              onPress={next}
+              disabled={finishing || !fonts}
+              accessibilityRole="button"
+              accessibilityLabel={
+                finishing ? t('postEdit.editor.rendering') : t('postEdit.editor.next')
+              }
+              accessibilityState={{ disabled: finishing || !fonts, busy: finishing }}
+              style={[styles.next, { borderRadius: radius.full, backgroundColor: colors.primary }]}
+            >
+              {finishing ? (
+                <ActivityIndicator color={colors.onPrimary} />
+              ) : (
+                <>
+                  <AppText variant="m" style={{ color: colors.onPrimary }}>
+                    {t('postEdit.editor.next')}
+                  </AppText>
+                  <Icon name="arrowForward" size={18} color={colors.onPrimary} />
+                </>
+              )}
+            </Pressable>
+          </View>
+        </>
+      )}
     </View>
   );
 }
