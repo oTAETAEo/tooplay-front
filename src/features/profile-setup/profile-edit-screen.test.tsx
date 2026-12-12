@@ -208,6 +208,23 @@ describe('ProfileEditScreen', () => {
     expect(lastPrevent()[0]).toBe(false);
   });
 
+  test('저장 직후 막기가 아직 남아 있어도 확인 창 없이 나간다', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderScreen();
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('닉네임'), '2');
+    await user.press(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+
+    const action = { type: 'GO_BACK' };
+    (lastPrevent()[1] as (e: unknown) => void)({ data: { action } });
+
+    expect(mockDispatch).toHaveBeenCalledWith(action);
+    expect(alert).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
   test('선택 시트에서 돌아온 값을 폼에 넣는다', async () => {
     mockParams = { field: 'country', value: 'JP' };
     await renderScreen();
