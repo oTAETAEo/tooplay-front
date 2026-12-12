@@ -88,6 +88,9 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 브랜치 하나에는 기능이나 수정 하나만 담고, 며칠 안에 머지한다.
 - 머지 전에 `git fetch && git rebase origin/main`으로 최신 `main` 위에 올리고, 위의 확인 절차(typecheck, lint, format:check, test)를 다시 통과시킨다.
 - 머지는 PR로 한다. `git push -u origin <브랜치>`, `gh pr create`로 PR을 열고, `gh pr merge --rebase --delete-branch`로 합쳐서 기록을 한 줄로 둔다. 그다음 `git switch main && git pull --ff-only`, `git branch -d <브랜치>`로 정리한다.
+- PR 본문은 `.github/pull_request_template.md`를 따른다. 화면 파일(`src/app/`, `src/features/`, `src/shared/ui|theme|i18n/`, `assets/`, `app.json`. 테스트 파일은 빼고)을 바꾼 PR은 "시뮬레이터 화면"에 시뮬레이터 사진이나 영상을 넣는다. 없으면 "PR 화면 확인" 체크(`.github/workflows/pr-media.yml`)가 실패한다. 화면이 바뀌지 않는 PR은 `no-ui` 라벨을 붙인다.
+  - `gh`로는 PR 본문에 파일을 올릴 수 없다. Claude는 시뮬레이터 스크린샷(`xcrun simctl io booted screenshot`)이나 영상(`xcrun simctl io booted recordVideo`)을 만들어 사용자에게 보내고, PR 본문에 끌어다 놓아 달라고 한다. 사진을 저장소에 커밋하지 않는다.
+  - 비공개 저장소의 GitHub Free에서는 체크로 머지를 막을 수 없다. "PR 화면 확인"이 실패한 PR은 머지하지 않는다.
 - 여러 작업을 동시에 하면 브랜치마다 `git worktree`로 폴더를 따로 둔다. 같은 파일(`app/_layout.tsx`, `shared/ui/index.ts` 등)을 크게 고치는 작업은 하나를 먼저 머지한 뒤 시작한다.
 
 ## 구조를 바꿀 때

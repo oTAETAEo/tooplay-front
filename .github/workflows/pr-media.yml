@@ -1,0 +1,38 @@
+# 화면을 바꾼 PR이 본문에 시뮬레이터 사진이나 영상을 담았는지 확인한다.
+# 확인 내용은 .github/scripts/check-pr-media.sh에 있다.
+# - 본문을 고치거나 라벨을 바꿔도 다시 돈다. 의존성 설치 없이 몇 초면 끝난다.
+# - 화면이 바뀌지 않는 PR은 no-ui 라벨을 붙이면 통과한다.
+# - GitHub Free의 비공개 저장소라 이 체크로 머지를 막을 수는 없다. 실패하면 머지하지 않는다(CLAUDE.md).
+name: PR 화면 확인
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: 시뮬레이터 사진이나 영상 확인
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          NO_UI_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no-ui') }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename' |
+            bash .github/scripts/check-pr-media.sh
