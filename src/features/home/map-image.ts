@@ -4,7 +4,8 @@
  * Mapbox 정적 이미지는 512px 타일 기준의 Web Mercator다.
  */
 import { decodePolyline, encodePolyline, type LatLng } from '@/shared/lib/polyline';
-import type { MapboxConfig } from '@/shared/lib/mapbox';
+import { mapStyleFor, type MapboxConfig } from '@/shared/lib/mapbox';
+import type { ColorSchemeName } from '@/shared/theme';
 
 export type MapViewport = { center: LatLng; zoom: number };
 export type MapSize = { width: number; height: number };
@@ -154,12 +155,15 @@ function thin(points: LatLng[], every: number): LatLng[] {
 
 export function buildStaticMapUrl({
   config,
+  scheme,
   encodedPolyline,
   viewport,
   size,
   strokeColor,
 }: {
   config: MapboxConfig;
+  /** 라이트/다크 모드. 다크면 어두운 지도 스타일을 쓴다 */
+  scheme: ColorSchemeName;
   encodedPolyline: string;
   viewport: MapViewport;
   size: MapSize;
@@ -168,7 +172,7 @@ export function buildStaticMapUrl({
   const color = strokeColor.replace('#', '');
   const position = `${viewport.center.lng},${viewport.center.lat},${viewport.zoom}`;
   const build = (polyline: string) =>
-    `https://api.mapbox.com/styles/v1/${config.style}/static/` +
+    `https://api.mapbox.com/styles/v1/${mapStyleFor(config, scheme)}/static/` +
     `path-${STROKE_WIDTH}+${color}-${STROKE_OPACITY}(${encodeURIComponent(polyline)})` +
     `/${position}/${Math.round(size.width)}x${Math.round(size.height)}@2x` +
     `?access_token=${config.token}`;

@@ -64,6 +64,42 @@ export const palette = {
   blackShadow: 'rgba(18, 18, 18, 0.4)',
   /** 쇽 아래 어두운 탭 바의 위쪽 가는 선 */
   whiteHairline: 'rgba(255, 255, 255, 0.15)',
+  /**
+   * 쇽처럼 화면 가득 미디어를 보여 주는 화면의 바탕. 다크 화면 배경(darkBackground)과 같게 두어
+   * 다크 모드에서 쇽 탭과 다른 탭을 오갈 때 탭 바 색이 바뀌지 않게 한다
+   */
+  mediaBlack: '#0C1013',
+
+  /**
+   * 다크 모드 색. 다크 디자인이 아직 없어 인스타그램 다크 화면(프로필 탭) 스크린샷에서 잰 값이다.
+   * 원본이 손실 압축이라 ±2~3 차이가 날 수 있다. 1px 선은 배경과 섞여 찍혀 섞인 양을 되돌려 어림했다.
+   * 회색이 모두 살짝 푸른 쪽이다(라이트의 무채색 회색과 다르다).
+   */
+  /** 화면 배경. 헤더, 탭 바도 같은 색이고 그림자 없이 선으로만 나눈다 */
+  darkBackground: '#0C1013',
+  /** 시트처럼 배경 위에 떠 있는 면. 배경과 겨우 구분될 만큼만 밝다(쇽 위 댓글 시트의 윗변이 보이게) */
+  darkSurfaceElevated: '#181C20',
+  /** 배경보다 한 단계 밝은 면(빈 프로필 사진 원) */
+  darkSurfaceRaised: '#242A2F',
+  /** 보조 버튼 배경(프로필 편집, 프로필 공유), 말풍선 */
+  darkSurfaceButton: '#2A2F37',
+  /** 본문 글자, 아이콘. 순백보다 조금 누그러진 흰색 */
+  darkText: '#F8FAFB',
+  /** 보조 글자(설명 문구, 고르지 않은 탭 아이콘) */
+  darkTextSecondary: '#A6ADB8',
+  /** 비활성 글자. 스크린샷에 없어 보조 글자보다 한 단계 어둡게 정한 제안값 */
+  darkTextDisabled: '#6B7178',
+  /** 구분선(탭 바 위 hairline) */
+  darkBorder: '#262A2E',
+  /** 테두리(배너 추가 칩 테두리). 구분선보다 한 단계 밝다 */
+  darkBorderStrong: '#33373B',
+  /** 대표색(빨강), 주황, 초록의 옅은 배경을 다크 배경 위에 어둡게 섞은 제안값 */
+  darkMainSubtle: '#3A1A1C',
+  darkMainFaint: '#2A1517',
+  darkMainTint: '#1C1416',
+  /** 주황의 옅은 면(프로필 사진 테두리). 더 어두우면 진흙색으로 보인다 */
+  darkSubOSubtle: '#5A2A14',
+  darkSubGSubtle: '#12291F',
 } as const;
 
 /**
@@ -72,7 +108,7 @@ export const palette = {
  */
 const mediaColors = {
   /** 쇽처럼 화면 가득 미디어를 보여 주는 화면의 바탕 */
-  mediaBackground: palette.black,
+  mediaBackground: palette.mediaBlack,
   /** 미디어(사진, 영상, 미디어 바탕) 위 흰 글자와 아이콘 */
   mediaText: palette.pureWhite,
   /** 미디어 위 글자 아래에 까는 그라데이션 끝(반투명 검정)과 시작(투명) */
@@ -91,7 +127,7 @@ const mediaColors = {
 /**
  * 2층: 용도별 색. 화면은 이 이름만 쓴다.
  * 어떤 팔레트 색을 어떤 용도에 쓸지는 시안을 보며 정한 제안값이다. 화면을 만들며 맞지 않으면 여기서 고친다.
- * 다크 모드 디자인이 나오면 `dark`의 값만 바꾼다. 그전까지는 `light`와 같다.
+ * 다크 모드 디자인이 나오면 `darkColors`의 값만 바꾼다.
  */
 const lightColors = {
   /** 본문 글자 */
@@ -104,6 +140,10 @@ const lightColors = {
   background: palette.background,
   /** 카드, 시트처럼 배경 위에 올라오는 면 */
   surface: palette.pureWhite,
+  /** 시트(댓글 시트)처럼 화면 위에 떠 있는 면. 라이트는 surface와 같고, 다크는 배경보다 조금 밝다 */
+  surfaceElevated: palette.pureWhite,
+  /** 지도나 본문 위에 떠 있는 동그란 버튼(글 상세 뒤로 가기)의 바탕. 다크에서 본문에 묻히지 않게 밝은 회색이다 */
+  floatingControl: palette.pureWhite,
   /** 옅은 구획 배경 */
   surfaceSubtle: palette.etc1,
   /** 스플래시, 로그인처럼 브랜드 화면 배경 */
@@ -148,9 +188,37 @@ const lightColors = {
   ...mediaColors,
 } as const;
 
+/**
+ * 다크 디자인이 나오기 전까지 인스타그램 다크 화면에서 잰 값(palette의 dark*)을 쓴다.
+ * 대표색(빨강), 주황, 초록, 그래프 색은 브랜드 색이라 라이트와 같다.
+ */
+const darkColors = {
+  ...lightColors,
+  text: palette.darkText,
+  textSecondary: palette.darkTextSecondary,
+  textDisabled: palette.darkTextDisabled,
+  background: palette.darkBackground,
+  surface: palette.darkBackground,
+  surfaceElevated: palette.darkSurfaceElevated,
+  floatingControl: palette.darkSurfaceButton,
+  surfaceSubtle: palette.darkSurfaceRaised,
+  /** 스플래시, 로그인 그림이 크림색 바탕에 맞춰 그려져 있어 다크에서도 그대로 둔다 */
+  brandBackground: palette.brandCream,
+  border: palette.darkBorder,
+  borderStrong: palette.darkBorderStrong,
+  primarySubtle: palette.darkMainSubtle,
+  primaryFaint: palette.darkMainFaint,
+  primaryTint: palette.darkMainTint,
+  secondaryButton: palette.darkSurfaceButton,
+  accentSubtle: palette.darkSubOSubtle,
+  successSubtle: palette.darkSubGSubtle,
+  surfaceInverse: palette.darkText,
+  textInverse: palette.darkBackground,
+} as const satisfies ThemeColors;
+
 export const colors = {
   light: lightColors,
-  dark: lightColors,
+  dark: darkColors,
 } as const;
 
 export type ColorSchemeName = keyof typeof colors;

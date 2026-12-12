@@ -41,7 +41,7 @@ type RouteMapImageProps = {
 /** Mapbox 정적 지도 위에 출발·도착 표시를 겹친다(ADR-0007). */
 export function RouteMapImage({ map, size, config }: RouteMapImageProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   // 꼬리표 크기는 글자(언어)에 따라 달라서 그려진 뒤에 잰다
   const [labelSizes, setLabelSizes] = useState<Partial<Record<RouteMarkerKind, LabelSize>>>({});
   const imageSize = { width: size, height: size };
@@ -51,6 +51,7 @@ export function RouteMapImage({ map, size, config }: RouteMapImageProps) {
   const viewport = fitViewport(points.length > 0 ? points : ends, imageSize, MAP_PADDING);
   const uri = buildStaticMapUrl({
     config,
+    scheme,
     encodedPolyline: map.encodedPolyline ?? '',
     viewport,
     size: imageSize,

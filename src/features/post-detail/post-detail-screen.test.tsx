@@ -44,7 +44,10 @@ jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light' },
 }));
-jest.mock('@/shared/lib/mapbox', () => ({ getMapboxConfig: jest.fn(() => null) }));
+jest.mock('@/shared/lib/mapbox', () => ({
+  ...jest.requireActual('@/shared/lib/mapbox'),
+  getMapboxConfig: jest.fn(() => null),
+}));
 
 const mockGetPostDetail = jest.mocked(getPostDetail);
 const mockRecordPostView = jest.mocked(recordPostView);
@@ -208,7 +211,7 @@ describe('PostDetailScreen', () => {
 
     await screen.findByText('Great Ride!');
     expect(screen.getByTestId('back-button-bg')).toHaveStyle({
-      backgroundColor: colors.light.surface,
+      backgroundColor: colors.light.floatingControl,
       borderWidth: 1,
       borderColor: colors.light.border,
       shadowColor: colors.light.shadow,
@@ -296,7 +299,11 @@ describe('PostDetailScreen', () => {
   });
 
   test('상세에 지도가 없는 옛 글은 넘겨받은 피드 지도를 맨 위에 그린다', async () => {
-    jest.mocked(getMapboxConfig).mockReturnValue({ token: 'pk.test', style: 'mapbox/streets-v12' });
+    jest.mocked(getMapboxConfig).mockReturnValue({
+      token: 'pk.test',
+      style: 'mapbox/streets-v12',
+      darkStyle: 'mapbox/dark-v11',
+    });
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail({ map: null, images: [] }) });
     const fallbackMap = {
       encoded_polyline: '_p~iF~ps|U_ulLnnqC',
@@ -313,7 +320,11 @@ describe('PostDetailScreen', () => {
   });
 
   test('지도에 손가락이 닿아 있는 동안은 화면이 위아래로 스크롤되지 않는다', async () => {
-    jest.mocked(getMapboxConfig).mockReturnValue({ token: 'pk.test', style: 'mapbox/streets-v12' });
+    jest.mocked(getMapboxConfig).mockReturnValue({
+      token: 'pk.test',
+      style: 'mapbox/streets-v12',
+      darkStyle: 'mapbox/dark-v11',
+    });
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
     await renderScreen();
     await screen.findByText('Great Ride!');
