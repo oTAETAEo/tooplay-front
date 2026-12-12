@@ -58,7 +58,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 ## 다크 모드와 다국어 ([ADR-0005](docs/adr/0005-dark-mode-and-i18n.md))
 
 - 화면과 컴포넌트에 색 값(`#FFFFFF`)을 쓰지 않는다. `useTheme()`의 이름 있는 색만 쓴다. 다크 값은 `tokens.ts`의 `darkColors`에서만 채운다. 다크 디자인이 나오기 전까지는 인스타그램 다크 화면에서 잰 값(`palette`의 `dark*`)을 쓰고, `app.json`은 `userInterfaceStyle: "automatic"`이다. 가입 흐름(스플래시, 로그인, 약관, 프로필 등록과 그 시트)은 그림이 밝은 바탕용이라 라우트 파일에서 `ColorSchemeOverride scheme="light"`로 감싸 라이트로 고정한다. 감싸개 밖(루트 레이아웃의 시트 옵션 등)에서 가입 화면 색을 정할 때는 `colors.light`를 쓴다.
-- `eslint.config.js`의 다크 모드 규칙이 화면(`src/app`, `src/features`, `src/shared/ui`)의 색 값(`'#fff'`, `rgb(…)`, `color: 'white'` 같은 색 이름)과 `palette` import를 막는다. `transparent`는 된다. 걸리면 `tokens.ts`에 용도 이름을 만들고 다크 값도 채운다. `tokens.test.ts`가 두 테마의 글자 대비(본문 4.5, 보조 3)와 다크의 그래프·강조색(4), 비활성 글자(3), 장 위치 점(2), 떠 있는 면·구분선이 바탕과 구분되는지를 잰다. 실패하면 기준을 낮추지 말고 다크 값을 고친다.
+- `eslint.config.js`의 다크 모드 규칙이 화면(`src/app`, `src/features`, `src/shared/ui`)의 색 값(`'#fff'`, `rgb(…)`, `color: 'white'` 같은 색 이름)과 `palette` import를 막는다. `transparent`는 된다. 상태 표시줄 색 고정(`StatusBar style="dark"`/`"light"`)과 `colors.light`·`colors.dark` 직접 읽기도 막고, 가입 흐름 파일(`eslint.config.js`의 `signupThemeLockFiles`)에서만 허용한다. 다른 화면은 루트 레이아웃의 `style="auto"`와 `useTheme()`을 따른다. 걸리면 `tokens.ts`에 용도 이름을 만들고 다크 값도 채운다. `tokens.test.ts`가 두 테마의 글자 대비(본문 4.5, 보조 3)와 다크의 그래프·강조색(4), 비활성 글자(3), 장 위치 점(2), 떠 있는 면·구분선이 바탕과 구분되는지를 잰다. 실패하면 기준을 낮추지 말고 다크 값을 고친다.
 - 화면에 보이는 문구는 직접 쓰지 않고 i18next 키로 쓴다(`t(...)`). 언어는 한국어(`ko`)와 일본어(`ja`), 문구 파일은 `shared/i18n/locales/{ko,ja}/<기능>.json`.
 - 새 문구 파일은 `shared/i18n/resources.ts`에 ko, ja 둘 다 등록한다. 키는 파일 이름으로 시작한다(`t('auth.continueWithGoogle')`). 한쪽 언어만 추가하면 테스트가 실패한다.
 - 에러를 화면에 보여줄 때는 `getErrorMessage(error)`를 쓴다(`shared/i18n`). 화면에서 쓸 새 에러 코드는 `errors.json`에 추가한다.
