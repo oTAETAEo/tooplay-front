@@ -35,6 +35,11 @@ const HERO_RATIO = 1.25;
 /** 뒤로 가기 원형 버튼 지름(pt) */
 const BACK_SIZE = 40;
 const BACK_TOP_GAP = 8;
+/**
+ * 작성자 줄 위(지도·사진 아래 끝)와 아래(제목) 간격(pt). 작성자 줄의 위아래 여백(10)에 더해지니
+ * 지도에서 프로필 사진까지, 작성자 줄에서 제목까지가 같은 거리가 된다
+ */
+const HEADER_GAP = 6;
 
 type PostDetailScreenProps = {
   postId: number;
@@ -170,27 +175,32 @@ export function PostDetailScreen({
         // 맨 위 영역이 상태 표시줄 밑까지 올라가야 하니 자동 여백을 끈다
         contentInsetAdjustmentBehavior="never"
       >
-        {showHero ? (
-          <PostHero
-            map={post.map}
-            images={post.images}
-            width={width}
-            height={heroHeight}
-            onMapTouchingChange={handleMapTouching}
-          />
-        ) : (
-          <View
-            testID="hero-spacer"
-            style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
-          />
-        )}
-        <DetailHeader post={post} />
-        {post.title || post.content ? (
-          <View style={styles.texts}>
-            {post.title ? <AppText variant="l">{post.title}</AppText> : null}
-            {post.content ? <AppText variant="s">{post.content}</AppText> : null}
+        {/* 작성자 줄 위(지도·사진)와 아래(제목)는 다른 덩어리 사이(20)보다 좁게, 같은 간격으로 둔다 */}
+        <View>
+          <View style={showHero ? styles.heroTop : styles.top}>
+            {showHero ? (
+              <PostHero
+                map={post.map}
+                images={post.images}
+                width={width}
+                height={heroHeight}
+                onMapTouchingChange={handleMapTouching}
+              />
+            ) : (
+              <View
+                testID="hero-spacer"
+                style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
+              />
+            )}
+            <DetailHeader post={post} />
           </View>
-        ) : null}
+          {post.title || post.content ? (
+            <View style={[styles.texts, styles.afterHeader]}>
+              {post.title ? <AppText variant="l">{post.title}</AppText> : null}
+              {post.content ? <AppText variant="s">{post.content}</AppText> : null}
+            </View>
+          ) : null}
+        </View>
         <SocialBox
           post={post}
           onToggleLike={(liked) => toggleLike.mutate({ postId: post.id, liked })}
@@ -238,6 +248,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // 덩어리 사이 기본 간격. 선과 그래프 앞뒤는 아래 여백으로 더 띄운다
   content: { paddingBottom: 40, gap: 20 },
+  // 맨 위 영역이 없을 때는 뒤로 가기 자리와 작성자 줄 사이를 다른 덩어리처럼 띄운다
+  top: { gap: 20 },
+  heroTop: { gap: HEADER_GAP },
+  afterHeader: { marginTop: HEADER_GAP },
   texts: { paddingHorizontal: layout.screenMargin, gap: 8 },
   chart: { paddingHorizontal: layout.screenMargin, marginTop: 8 },
   // 상자 테두리 대신 가는 선 하나로 덩어리를 나눈다
