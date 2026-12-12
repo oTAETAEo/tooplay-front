@@ -27,7 +27,6 @@ jest.mock('./media-library', () => ({
   ...jest.requireActual('./media-library'),
   ensureLibraryAccess: jest.fn(async () => 'all'),
   getLibraryPage: jest.fn(),
-  getLibraryAlbums: jest.fn(async () => []),
   resolveLibraryAsset: jest.fn(),
   subscribeLibraryChanges: jest.fn(() => () => {}),
   openLibrarySelection: jest.fn(),

@@ -1,5 +1,4 @@
 import {
-  getAlbumsAsync,
   getAssetInfoAsync,
   getAssetsAsync,
   getPermissionsAsync,
@@ -9,14 +8,12 @@ import {
 import {
   ensureLibraryAccess,
   formatClipDuration,
-  getLibraryAlbums,
   getLibraryPage,
   resolveLibraryAsset,
 } from './media-library';
 
 jest.mock('expo-media-library/legacy', () => ({
   getAssetsAsync: jest.fn(),
-  getAlbumsAsync: jest.fn(),
   getAssetInfoAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
@@ -36,7 +33,7 @@ const permission = (over: object) =>
 beforeEach(() => jest.clearAllMocks());
 
 describe('getLibraryPage', () => {
-  test('사진과 영상을 최신순으로 60개씩, 앨범과 다음 페이지 커서를 넘겨 읽는다', async () => {
+  test('보관함 전체에서 사진과 영상을 최신순으로 60개씩, 다음 페이지 커서를 넘겨 읽는다', async () => {
     jest.mocked(getAssetsAsync).mockResolvedValueOnce({
       assets: [
         { id: 'a', uri: 'ph://a', mediaType: 'photo', duration: 0, creationTime: 1700000000000 },
@@ -47,12 +44,11 @@ describe('getLibraryPage', () => {
       totalCount: 100,
     } as never);
 
-    const page = await getLibraryPage('album-1', 'cursor');
+    const page = await getLibraryPage('cursor');
 
     expect(getAssetsAsync).toHaveBeenCalledWith({
       first: 60,
       after: 'cursor',
-      album: 'album-1',
       mediaType: ['photo', 'video'],
       sortBy: [['creationTime', false]],
     });
@@ -65,16 +61,6 @@ describe('getLibraryPage', () => {
       hasNextPage: true,
     });
   });
-});
-
-test('앨범은 비어 있지 않은 것만, 스마트 앨범을 포함해 읽는다', async () => {
-  jest.mocked(getAlbumsAsync).mockResolvedValueOnce([
-    { id: '1', title: '즐겨찾기', assetCount: 3 },
-    { id: '2', title: '빈 앨범', assetCount: 0 },
-  ] as never);
-
-  expect(await getLibraryAlbums()).toEqual([{ id: '1', title: '즐겨찾기', count: 3 }]);
-  expect(getAlbumsAsync).toHaveBeenCalledWith({ includeSmartAlbums: true });
 });
 
 test('고른 칸은 iCloud에서 내려받아 실제 파일 경로(뒤의 #… 뗌)와 이름을 돌려준다', async () => {

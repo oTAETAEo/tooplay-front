@@ -11,7 +11,6 @@ import { ToastProvider } from '@/shared/ui';
 import { MAX_POST_VIDEO_BYTES } from '../media-file';
 import {
   ensureLibraryAccess,
-  getLibraryAlbums,
   getLibraryPage,
   openLibrarySelection,
   resolveLibraryAsset,
@@ -23,7 +22,6 @@ jest.mock('../media-library', () => ({
   ...jest.requireActual('../media-library'),
   ensureLibraryAccess: jest.fn(),
   getLibraryPage: jest.fn(),
-  getLibraryAlbums: jest.fn(),
   resolveLibraryAsset: jest.fn(),
   subscribeLibraryChanges: jest.fn(() => () => {}),
   openLibrarySelection: jest.fn(),
@@ -71,7 +69,6 @@ beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(ensureLibraryAccess).mockResolvedValue('all');
-  jest.mocked(getLibraryAlbums).mockResolvedValue([{ id: 'fav', title: '즐겨찾기', count: 3 }]);
   jest.mocked(getLibraryPage).mockResolvedValue({
     assets: [photo('a'), video, photo('c')],
     endCursor: 'c',
@@ -246,16 +243,13 @@ test('채우기 버튼으로 미리보기를 꽉 채우기와 전체 보기 사�
   expect(screen.getByTestId('picker-preview-image')).toHaveProp('contentFit', 'cover');
 });
 
-test('앨범을 고르면 그 앨범을 읽는다', async () => {
+test('목록 제목은 선택 목록이고 앨범을 고르지 않는다(보관함 전체를 읽는다)', async () => {
   await renderPicker();
-  const user = userEvent.setup();
-
   await screen.findAllByRole('button', { name: '사진' });
-  await user.press(screen.getByRole('button', { name: '앨범 고르기' }));
-  await user.press(await screen.findByText('즐겨찾기'));
 
-  expect(getLibraryPage).toHaveBeenLastCalledWith('fav', undefined);
-  expect(screen.getAllByText('즐겨찾기').length).toBeGreaterThan(0);
+  expect(screen.getByText('선택 목록')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: '앨범 고르기' })).toBeNull();
+  expect(getLibraryPage).toHaveBeenLastCalledWith(undefined);
 });
 
 test('사진 접근을 막았으면 설정 열기를 보인다', async () => {

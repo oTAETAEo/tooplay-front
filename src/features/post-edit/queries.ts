@@ -7,7 +7,7 @@ import { uploadFileToUrl } from '@/shared/api/upload';
 
 import { getPostEdit, getPostWorkout, requestMediaUploadUrls, savePostEdit } from './api';
 import { toEditRequest, type PostEditFormValues } from './edit-form';
-import { getLibraryAlbums, getLibraryPage, subscribeLibraryChanges } from './media-library';
+import { getLibraryPage, subscribeLibraryChanges } from './media-library';
 import type { EditMediaItem, MediaUploadSlot } from './types';
 
 export const postEditKeys = {
@@ -15,9 +15,7 @@ export const postEditKeys = {
   edit: (postId: number) => [...postEditKeys.all, postId] as const,
   /** 기기 사진 보관함(고르기 화면). 서버 데이터가 아니지만 페이지 읽기와 다시 읽기를 같은 방식으로 한다 */
   library: () => [...postEditKeys.all, 'library'] as const,
-  libraryAssets: (albumId: string | null) =>
-    [...postEditKeys.library(), 'assets', albumId ?? 'recent'] as const,
-  libraryAlbums: () => [...postEditKeys.library(), 'albums'] as const,
+  libraryAssets: () => [...postEditKeys.library(), 'assets'] as const,
   workout: (postId: number) => [...postEditKeys.all, postId, 'workout'] as const,
   /** 사진 편집기 작업본(바로 선 방향, 긴 변 2160 JPEG). 파일 경로별 */
   workingImage: (uri: string) => [...postEditKeys.all, 'workingImage', uri] as const,
@@ -27,21 +25,12 @@ export const postEditKeys = {
  * 고르기 화면 격자: 최신순 60개씩. 보관함은 열 때마다 바뀌었을 수 있으니 닫으면 버린다(gcTime 0).
  * enabled는 권한을 받은 뒤에만 켠다.
  */
-export function useLibraryAssets(albumId: string | null, enabled: boolean) {
+export function useLibraryAssets(enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: postEditKeys.libraryAssets(albumId),
-    queryFn: ({ pageParam }) => getLibraryPage(albumId, pageParam),
+    queryKey: postEditKeys.libraryAssets(),
+    queryFn: ({ pageParam }) => getLibraryPage(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.hasNextPage ? last.endCursor : undefined),
-    enabled,
-    gcTime: 0,
-  });
-}
-
-export function useLibraryAlbums(enabled: boolean) {
-  return useQuery({
-    queryKey: postEditKeys.libraryAlbums(),
-    queryFn: getLibraryAlbums,
     enabled,
     gcTime: 0,
   });

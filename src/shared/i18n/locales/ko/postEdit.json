@@ -60,9 +60,7 @@
   },
   "picker": {
     "title": "사진·영상 선택",
-    "recent": "최근 항목",
-    "chooseAlbum": "앨범 고르기",
-    "albumCount": "{{n}}개",
+    "listTitle": "선택 목록",
     "selectedCount": "{{n}}/{{max}}",
     "limit": "{{max}}개까지 고를 수 있어요.",
     "limited": "선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을 TOOPLAY 앱에 부여했습니다.",
