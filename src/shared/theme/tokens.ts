@@ -54,6 +54,12 @@ export const palette = {
   chartOrange: '#FB7512',
   chartTeal: '#12B7A4',
   chartPurple: '#9234EE',
+
+  /** 쇽(shok-mockup.png) 미디어 위 겹침. 글자 아래 그라데이션 끝과 그 시작(같은 색, 투명) */
+  blackScrim: 'rgba(18, 18, 18, 0.6)',
+  blackClear: 'rgba(18, 18, 18, 0)',
+  /** 쇽 오른쪽 버튼 원, 소리 버튼 원 배경(시안의 반투명 회색, 어림값) */
+  grayGlass: 'rgba(128, 128, 128, 0.45)',
 } as const;
 
 /**
@@ -109,6 +115,13 @@ const lightColors = {
   surfaceInverse: palette.black,
   /** 어두운 바탕 위 글자 */
   textInverse: palette.pureWhite,
+  /** 쇽처럼 화면 가득 미디어를 보여 주는 화면의 바탕 */
+  mediaBackground: palette.black,
+  /** 미디어 위 글자 아래에 까는 그라데이션 끝(반투명 검정)과 시작(투명) */
+  mediaScrim: palette.blackScrim,
+  mediaScrimClear: palette.blackClear,
+  /** 미디어 위 동그란 버튼 배경 */
+  mediaControl: palette.grayGlass,
   /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
   shadow: palette.black,
 } as const;
