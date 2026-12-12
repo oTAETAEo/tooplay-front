@@ -100,7 +100,7 @@ export function PhotoPager({ images, width, height, active = false }: PhotoPager
         count={items.length}
         index={index}
         activeColor={colors.accent}
-        inactiveColor={colors.textInverse}
+        inactiveColor={colors.mediaText}
         // 밝은 사진 위에서도 흰 점이 보이게 옅은 그림자를 깐다
         shadowColor={colors.mediaShadow}
         style={styles.dots}

@@ -109,7 +109,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
               setActiveIndex(0);
               feed.refetch().then(showError);
             }}
-            tintColor={colors.textInverse}
+            tintColor={colors.mediaText}
             progressViewOffset={insets.top}
           />
         }
@@ -129,7 +129,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
         <ActivityIndicator
           testID="shok-next-page"
           style={styles.nextPage}
-          color={colors.textInverse}
+          color={colors.mediaText}
           pointerEvents="none"
         />
       ) : null}

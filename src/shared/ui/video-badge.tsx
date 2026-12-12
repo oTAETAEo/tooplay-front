@@ -12,7 +12,7 @@ export function VideoBadge() {
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.center]} accessibilityLabel={t('common.video')}>
-      <Icon name="playCircle" size={48} color={colors.textInverse} />
+      <Icon name="playCircle" size={48} color={colors.mediaText} />
     </View>
   );
 }

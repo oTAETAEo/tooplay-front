@@ -124,7 +124,7 @@ function InlinePlayer({ url, active, muted, onToggleMuted, muteButtonStyle }: In
           <Icon
             name={muted ? 'volumeOff' : 'volumeUp'}
             size={MUTE_ICON_SIZE}
-            color={colors.textInverse}
+            color={colors.mediaText}
           />
         </Pressable>
       ) : null}

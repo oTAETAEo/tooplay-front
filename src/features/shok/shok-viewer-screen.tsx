@@ -97,7 +97,7 @@ export function ShokViewerScreen({ postId, keyword, myUserId, onBack }: ShokView
           iconShadow(colors.mediaShadow),
         ]}
       >
-        <Icon name="chevronLeft" size={BACK_ICON_SIZE} color={colors.textInverse} />
+        <Icon name="chevronLeft" size={BACK_ICON_SIZE} color={colors.mediaText} />
       </Pressable>
     </View>
   );
@@ -173,7 +173,7 @@ function ShokViewerFeed({
         <ActivityIndicator
           testID="shok-viewer-next-page"
           style={[styles.nextPage, { bottom: 16 + insets.bottom }]}
-          color={colors.textInverse}
+          color={colors.mediaText}
           pointerEvents="none"
         />
       ) : null}

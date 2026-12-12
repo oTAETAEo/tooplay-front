@@ -56,7 +56,7 @@ export function GridTile({ item, size, onPress }: GridTileProps) {
           accessibilityLabel={t(badge.labelKey)}
           style={[styles.badge, iconShadow(colors.mediaShadow)]}
         >
-          <Icon name={badge.icon} size={BADGE_ICON_SIZE} color={colors.textInverse} />
+          <Icon name={badge.icon} size={BADGE_ICON_SIZE} color={colors.mediaText} />
         </View>
       )}
     </Pressable>

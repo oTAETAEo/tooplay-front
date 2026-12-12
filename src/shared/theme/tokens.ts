@@ -67,6 +67,26 @@ export const palette = {
 } as const;
 
 /**
+ * 사진, 영상, 쇽처럼 미디어 위나 미디어 화면에 쓰는 색. 미디어는 테마와 상관없이 그대로 보이므로
+ * 라이트, 다크 모두 이 값을 같이 쓴다. 다크 색을 채울 때 이 묶음은 건드리지 않는다.
+ */
+const mediaColors = {
+  /** 쇽처럼 화면 가득 미디어를 보여 주는 화면의 바탕 */
+  mediaBackground: palette.black,
+  /** 미디어(사진, 영상, 미디어 바탕) 위 흰 글자와 아이콘 */
+  mediaText: palette.pureWhite,
+  /** 미디어 위 글자 아래에 까는 그라데이션 끝(반투명 검정)과 시작(투명) */
+  mediaScrim: palette.blackScrim,
+  mediaScrimClear: palette.blackClear,
+  /** 미디어 위 동그란 버튼 배경 */
+  mediaControl: palette.grayGlass,
+  /** 미디어 위 흰 아이콘, 글자 아래 그림자 */
+  mediaShadow: palette.blackShadow,
+  /** 미디어 화면(어두운 바탕)의 구분선 */
+  mediaBorder: palette.whiteHairline,
+} as const;
+
+/**
  * 2층: 용도별 색. 화면은 이 이름만 쓴다.
  * 어떤 팔레트 색을 어떤 용도에 쓸지는 시안을 보며 정한 제안값이다. 화면을 만들며 맞지 않으면 여기서 고친다.
  * 다크 모드 디자인이 나오면 `dark`의 값만 바꾼다. 그전까지는 `light`와 같다.
@@ -117,23 +137,13 @@ const lightColors = {
   chartElevation: palette.chartPurple,
   /** 에러. 지금은 대표 색과 같다 */
   danger: palette.main,
-  /** 어두운 바탕(토스트) */
+  /** 화면 바탕과 반대인 면(토스트). 다크 모드에서는 밝은 면이 된다 */
   surfaceInverse: palette.black,
-  /** 어두운 바탕 위 글자 */
+  /** surfaceInverse 위 글자. 다크 모드에서는 어두운 글자가 된다. 사진·영상 위 흰 글자는 mediaText를 쓴다 */
   textInverse: palette.pureWhite,
-  /** 쇽처럼 화면 가득 미디어를 보여 주는 화면의 바탕 */
-  mediaBackground: palette.black,
-  /** 미디어 위 글자 아래에 까는 그라데이션 끝(반투명 검정)과 시작(투명) */
-  mediaScrim: palette.blackScrim,
-  mediaScrimClear: palette.blackClear,
-  /** 미디어 위 동그란 버튼 배경 */
-  mediaControl: palette.grayGlass,
-  /** 미디어 위 흰 아이콘, 글자 아래 그림자 */
-  mediaShadow: palette.blackShadow,
-  /** 미디어 화면(어두운 바탕)의 구분선 */
-  mediaBorder: palette.whiteHairline,
   /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
   shadow: palette.black,
+  ...mediaColors,
 } as const;
 
 export const colors = {
