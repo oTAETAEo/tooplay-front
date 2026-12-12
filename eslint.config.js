@@ -116,6 +116,38 @@ const errorMessageRule = {
     '에러의 message를 화면에 바로 쓰지 않는다. @/shared/i18n의 getErrorMessage(error)를 쓴다.',
 };
 
+/**
+ * 다크 모드 규칙(docs/adr/0005-dark-mode-and-i18n.md): 화면은 useTheme()의 이름 있는 색만 쓴다.
+ * 색 값을 직접 쓰면 라이트에서는 멀쩡해 보여 다크에서야 깨진 게 드러난다. 걸리면 tokens.ts에 이름을 만든다.
+ */
+const colorMessage =
+  '화면에 색 값을 직접 쓰지 않는다. useTheme()의 colors를 쓰고, 없으면 shared/theme/tokens.ts에 이름을 만든다(다크 값도 함께).';
+
+const colorSyntaxRules = [
+  // '#fff', '#FF5917', '#00000080'처럼 문자열 전체가 색 값인 것
+  {
+    selector: 'Literal[value=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+    message: colorMessage,
+  },
+  { selector: 'Literal[value=/^(rgb|hsl)a?\\(/]', message: colorMessage },
+  // color: 'white', tintColor: 'black'처럼 색 이름. 투명(transparent)은 테마와 상관없어 허용한다
+  {
+    selector:
+      'Property[key.name=/^(color|fill|stroke)$|Color$/] > Literal[value=/^(?!transparent$)[a-zA-Z]+$/]',
+    message: colorMessage,
+  },
+  {
+    selector:
+      'JSXAttribute[name.name=/^(color|fill|stroke)$|Color$/] > Literal[value=/^(?!transparent$|currentColor$)[a-zA-Z]+$/]',
+    message: colorMessage,
+  },
+  // palette는 Figma 색 이름 그대로라 라이트 값뿐이다. 화면은 용도별 이름(colors)만 쓴다
+  {
+    selector: "ImportSpecifier[imported.name='palette']",
+    message: 'palette는 화면에서 쓰지 않는다. useTheme()의 colors를 쓴다.',
+  },
+];
+
 const localeFormatMessage =
   '기기 지역 설정이 아니라 앱 언어로 보여 준다. @/shared/lib의 formatCount, formatDate 등을 쓴다.';
 
@@ -141,11 +173,11 @@ const i18nRules = [
     },
   },
   {
-    // 화면 쪽(라우트, 기능, 공용 UI)은 에러 message도 막는다. 같은 규칙이라 위 목록을 함께 넣는다.
+    // 화면 쪽(라우트, 기능, 공용 UI)은 에러 message와 색 값도 막는다. 같은 규칙이라 위 목록을 함께 넣는다.
     files: ['src/app/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}', 'src/shared/ui/**/*.{ts,tsx}'],
     ignores: i18nIgnores,
     rules: {
-      'no-restricted-syntax': ['error', ...i18nSyntaxRules, errorMessageRule],
+      'no-restricted-syntax': ['error', ...i18nSyntaxRules, errorMessageRule, ...colorSyntaxRules],
     },
   },
 ];
