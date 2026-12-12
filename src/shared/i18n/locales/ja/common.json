@@ -42,5 +42,6 @@
     "distance": "距離",
     "elevation": "獲得標高",
     "calories": "カロリー"
-  }
+  },
+  "postProcessingFailed": "投稿の写真や動画を処理できませんでした。もう一度編集してください。"
 }

@@ -11,6 +11,7 @@ export { LoadingView } from './loading-view';
 export { PageDots } from './page-dots';
 export { PostActionBar } from './post-action-bar';
 export { PostAuthorRow } from './post-author-row';
+export { PostProcessingWatcher } from './post-processing-watcher';
 export { PRIMARY_BUTTON_HEIGHT, PrimaryButton } from './primary-button';
 export {
   ROUTE_MARKER_DOT_SIZE,

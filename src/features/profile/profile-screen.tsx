@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useMyProfile } from '@/shared/api/me';
+import { usePostsInProcessing } from '@/shared/api/post-processing';
 
 import { ProfileView } from './components/profile-view';
 import { useMyProfileGrid } from './queries';
@@ -19,6 +20,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
   const { t } = useTranslation();
   const profile = useMyProfile();
   const grid = useMyProfileGrid();
+  const processingPostIds = usePostsInProcessing();
 
   return (
     <ProfileView
@@ -31,6 +33,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
       }}
       onStatPress={(tab) => router.push({ pathname: '/follows', params: { tab } })}
       onBack={onBack}
+      processingPostIds={processingPostIds}
     />
   );
 }
