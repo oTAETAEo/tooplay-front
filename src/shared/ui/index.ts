@@ -6,6 +6,7 @@ export { BottomTabBar, type BottomTabItem } from './bottom-tab-bar';
 export { ErrorView } from './error-view';
 export { Icon, type IconName } from './icon';
 export { ICON_SHADOW_RADIUS, iconShadow } from './icon-shadow';
+export { InlineVideo, MUTE_BUTTON_SIZE } from './inline-video';
 export { LoadingView } from './loading-view';
 export { PageDots } from './page-dots';
 export { PostActionBar } from './post-action-bar';

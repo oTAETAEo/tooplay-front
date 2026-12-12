@@ -34,7 +34,7 @@ jest.mock('./api', () => ({
   unlikePost: jest.fn(),
 }));
 const mockGetHomeFeed = jest.mocked(getHomeFeed);
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: () => true }));
 jest.mock('@/shared/api/me', () => ({
   ...jest.requireActual('@/shared/api/me'),
   getMyProfile: jest.fn(),
@@ -206,5 +206,56 @@ describe('HomeScreen', () => {
       pathname: '/user/[userId]',
       params: { userId: '7' },
     });
+  });
+
+  test('맨 위 글의 동영상만 소리 없이 재생하고, 소리를 켜면 피드 전체에 적용된다', async () => {
+    const players: { source: unknown; muted: boolean; play: jest.Mock }[] =
+      jest.requireMock('expo-video').__players;
+    players.splice(0);
+    const video = (id: number) => ({
+      id,
+      url: `https://cdn.test/${id}.mp4`,
+      thumbnailUrl: null,
+      type: 'VIDEO' as const,
+    });
+    mockGetHomeFeed.mockResolvedValueOnce(
+      makePage([makePost({ id: 1, media: [video(11)] }), makePost({ id: 2, media: [video(21)] })]),
+    );
+    await render(<HomeScreen />);
+
+    await screen.findByRole('button', { name: '소리 켜기' });
+    const first = players.find((player) => player.source === 'https://cdn.test/11.mp4')!;
+    const second = players.find((player) => player.source === 'https://cdn.test/21.mp4')!;
+    // 바로 다음 글은 플레이어만 만들어 미리 받아 두고 재생하지 않는다
+    expect(first.play).toHaveBeenCalled();
+    expect(second.play).not.toHaveBeenCalled();
+    expect(first.muted).toBe(true);
+
+    await userEvent.press(screen.getByRole('button', { name: '소리 켜기' }));
+
+    expect(first.muted).toBe(false);
+    expect(second.muted).toBe(false);
+    expect(screen.getByRole('button', { name: '소리 끄기' })).toBeOnTheScreen();
+  });
+
+  test('재생 중인 동영상을 누르면 글 상세로 가지 않고 멈춘다', async () => {
+    const players: { source: unknown; pause: jest.Mock }[] =
+      jest.requireMock('expo-video').__players;
+    players.splice(0);
+    mockGetHomeFeed.mockResolvedValueOnce(
+      makePage([
+        makePost({
+          id: 1,
+          media: [{ id: 11, url: 'https://cdn.test/11.mp4', thumbnailUrl: null, type: 'VIDEO' }],
+        }),
+      ]),
+    );
+    await render(<HomeScreen />);
+
+    await userEvent.press(await screen.findByRole('button', { name: '일시 정지' }));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(players[0]!.pause).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '재생' })).toBeOnTheScreen();
   });
 });

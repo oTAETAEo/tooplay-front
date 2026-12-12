@@ -18,13 +18,30 @@ type PostItemProps = {
   onOpen: (postId: number) => void;
   /** 작성자(사진, 닉네임)를 누르면 그 회원 id로 부른다. 작성자를 모르면 누를 수 없다 */
   onAuthorPress?: (userId: number) => void;
+  /** 화면에 가장 잘 보이는 글이고 홈 탭이 보일 때 true. 이때 동영상을 재생한다 */
+  active?: boolean;
+  /** 지금 글이나 바로 앞뒤 글이면 true. 이때만 동영상 플레이어를 만든다 */
+  preload?: boolean;
+  /** 피드 전체가 함께 쓰는 소리 꺼짐 상태 */
+  muted?: boolean;
+  onToggleMuted?: () => void;
 };
 
 /**
  * 홈 피드의 글 한 개. 인스타그램처럼 테두리 상자 없이 위에서 아래로 쌓는다
  * (docs/superpowers/specs/2026-12-11-home-feed-and-tab-bar-design.md의 배치 스케치).
  */
-export function PostItem({ post, width, onToggleLike, onOpen, onAuthorPress }: PostItemProps) {
+export function PostItem({
+  post,
+  width,
+  onToggleLike,
+  onOpen,
+  onAuthorPress,
+  active,
+  preload,
+  muted,
+  onToggleMuted,
+}: PostItemProps) {
   const authorId = post.author?.userId;
   const { t } = useTranslation();
   return (
@@ -40,7 +57,15 @@ export function PostItem({ post, width, onToggleLike, onOpen, onAuthorPress }: P
           authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
         }
       />
-      <MediaCarousel post={post} width={width} onOpen={() => onOpen(post.id)} />
+      <MediaCarousel
+        post={post}
+        width={width}
+        onOpen={() => onOpen(post.id)}
+        active={active}
+        preload={preload}
+        muted={muted}
+        onToggleMuted={onToggleMuted}
+      />
       {/* 댓글은 바텀시트(app/post/[postId]/comments)로 연다 */}
       <PostActionBar
         liked={post.social?.isLiked ?? false}

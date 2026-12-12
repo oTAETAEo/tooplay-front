@@ -29,6 +29,7 @@ let mockHoldTransition = false;
 let mockEndTransition: (() => void) | null = null;
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
+  useIsFocused: () => true,
   useNavigation: () => ({
     addListener: (_type: string, callback: () => void) => {
       if (mockHoldTransition) mockEndTransition = callback;
