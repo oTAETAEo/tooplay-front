@@ -76,5 +76,13 @@
     "video": "동영상, {{duration}}",
     "order": "{{n}}번째로 고름",
     "preview": "미리보기"
+  },
+  "editor": {
+    "sticker": {
+      "distance": "거리",
+      "movingTime": "운동 시간",
+      "elevation": "고도",
+      "avgPace": "평균 페이스"
+    }
   }
 }

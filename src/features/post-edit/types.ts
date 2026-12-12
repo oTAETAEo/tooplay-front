@@ -1,3 +1,5 @@
+import type { LatLng } from '@/shared/lib/polyline';
+
 export type MediaType = 'PHOTO' | 'VIDEO';
 
 export const ACTIVITY_SCOPES = ['PUBLIC', 'FOLLOWER', 'FRIEND', 'PRIVATE'] as const;
@@ -84,4 +86,24 @@ type PresignedFile = { presignedUrl: string; tmpUrl: string };
 
 export type MediaUploadUrls = {
   media: { slotId: string; type: MediaType; file?: PresignedFile; video?: PresignedFile }[];
+};
+
+/** 사진 편집기의 운동 기록 스티커에 쓰는 이 글의 기록. 글 상세 API에서 필요한 값만 꺼낸다 */
+export type PostWorkout = {
+  type: 'Cycling' | 'Running' | null;
+  distanceKm: number | null;
+  movingTimeSec: number | null;
+  elevGainM: number | null;
+  avgPaceMinPerKm: number | null;
+  /** 경로 점(2개 이상). 없으면 null */
+  route: LatLng[] | null;
+};
+
+/** 백엔드 `GET /api/v1/post/{postId}/detail`에서 스티커에 쓰는 부분만 */
+export type PostDetailForWorkout = {
+  activity: {
+    type: 'Cycling' | 'Running' | null;
+    stats: { key: string; value: number | null }[];
+    map: { encoded_polyline: string | null } | null;
+  } | null;
 };
