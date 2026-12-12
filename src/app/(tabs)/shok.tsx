@@ -1,13 +1,8 @@
-import { useTranslation } from 'react-i18next';
+import { useSessionStore } from '@/features/auth/session-store';
+import { ShokScreen } from '@/features/shok/shok-screen';
 
-import { EmptyView, Screen } from '@/shared/ui';
-
-// 시안이 나오면 기능 폴더를 만들어 바꾼다(홈 다음에 탭 하나씩).
-export default function ComingSoonRoute() {
-  const { t } = useTranslation();
-  return (
-    <Screen>
-      <EmptyView title={t('common.comingSoon')} />
-    </Screen>
-  );
+// 쇽 탭. 내 글에는 팔로우 버튼을 보이지 않도록 내 사용자 id를 넘긴다(기능끼리 import하지 않는다).
+export default function ShokRoute() {
+  const myUserId = useSessionStore((state) => state.userId);
+  return <ShokScreen myUserId={myUserId} />;
 }
