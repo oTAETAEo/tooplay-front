@@ -1,3 +1,4 @@
+import { Skia, type SkImage } from '@shopify/react-native-skia';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { MAX_OUTPUT_EDGE } from './geometry';
@@ -28,3 +29,11 @@ type ImageRefSave = (options: {
   format: SaveFormat;
   compress: number;
 }) => Promise<{ uri: string; width: number; height: number }>;
+
+/** 작업본 파일을 Skia 이미지로 읽는다(다음을 눌러 결과 파일을 만들 때). */
+export async function readSkiaImage(uri: string): Promise<SkImage> {
+  const data = await Skia.Data.fromURI(uri);
+  const image = Skia.Image.MakeImageFromEncoded(data);
+  if (!image) throw new Error(`Could not decode ${uri}`);
+  return image;
+}

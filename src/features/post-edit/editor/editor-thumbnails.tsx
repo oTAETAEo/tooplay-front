@@ -1,0 +1,99 @@
+import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useTheme } from '@/shared/theme';
+import { Icon } from '@/shared/ui';
+
+import type { PickedMedia } from '../types';
+
+/** 썸네일 크기(녹화 360×800 기준 약 36×46), 칸 사이 8 */
+const THUMB_WIDTH = 36;
+const THUMB_HEIGHT = 46;
+const GAP = 8;
+const EDITED_DOT = 6;
+
+type EditorThumbnailsProps = {
+  items: PickedMedia[];
+  current: number;
+  /** 편집한 사진(작은 점) */
+  edited: boolean[];
+  /** 더 고를 수 있으면 + */
+  canAdd: boolean;
+  onSelect: (index: number) => void;
+  onAdd: () => void;
+};
+
+/** 편집 화면 아래 왼쪽: 고른 사진·영상(지금 것에 흰 테두리)과 + */
+export function EditorThumbnails({
+  items,
+  current,
+  edited,
+  canAdd,
+  onSelect,
+  onAdd,
+}: EditorThumbnailsProps) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+    >
+      {items.map((item, index) => (
+        <Pressable
+          key={item.uri}
+          onPress={() => onSelect(index)}
+          accessibilityRole="button"
+          accessibilityLabel={t('postEdit.media.item', {
+            n: index + 1,
+            type: t(item.type === 'VIDEO' ? 'postEdit.media.video' : 'postEdit.media.photo'),
+          })}
+          accessibilityState={{ selected: index === current }}
+          accessibilityValue={edited[index] ? { text: t('postEdit.editor.edited') } : undefined}
+          style={[
+            styles.thumb,
+            {
+              borderRadius: radius.sm,
+              borderColor: index === current ? colors.mediaText : 'transparent',
+              backgroundColor: colors.mediaControl,
+            },
+          ]}
+        >
+          <Image
+            source={{ uri: item.previewUri ?? item.uri }}
+            contentFit="cover"
+            style={[StyleSheet.absoluteFill, { borderRadius: radius.sm - 2 }]}
+          />
+          {edited[index] && (
+            <View
+              style={[styles.dot, { borderRadius: radius.full, backgroundColor: colors.mediaText }]}
+            />
+          )}
+        </Pressable>
+      ))}
+      {canAdd && (
+        <Pressable
+          onPress={onAdd}
+          accessibilityRole="button"
+          accessibilityLabel={t('postEdit.editor.addMore')}
+          style={[
+            styles.thumb,
+            styles.add,
+            { borderRadius: radius.sm, backgroundColor: colors.mediaControl },
+          ]}
+        >
+          <Icon name="add" size={20} color={colors.mediaText} />
+        </Pressable>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { gap: GAP, alignItems: 'center' },
+  thumb: { width: THUMB_WIDTH, height: THUMB_HEIGHT, borderWidth: 2, overflow: 'hidden' },
+  add: { borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', right: 3, bottom: 3, width: EDITED_DOT, height: EDITED_DOT },
+});

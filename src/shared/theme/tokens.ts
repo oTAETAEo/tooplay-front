@@ -69,6 +69,8 @@ export const palette = {
    * 다크 모드에서 쇽 탭과 다른 탭을 오갈 때 탭 바 색이 바뀌지 않게 한다
    */
   mediaBlack: '#0C1013',
+  /** 사진 편집기 글자 색 고르기의 노랑(인스타그램 글자 색 줄과 비슷한 어림값) */
+  editorYellow: '#FFD43B',
 
   /**
    * 다크 모드 색. 다크 디자인이 아직 없어 인스타그램 다크 화면(프로필 탭) 스크린샷에서 잰 값이다.
@@ -127,6 +129,16 @@ const mediaColors = {
   mediaShadow: palette.blackShadow,
   /** 미디어 화면(어두운 바탕)의 구분선 */
   mediaBorder: palette.whiteHairline,
+  /** 미디어 화면에 띄운 시트 면(사진 편집기의 수정·필터 시트) */
+  mediaSurface: palette.darkSurfaceElevated,
+  /** 미디어 화면의 보조 글자(시트의 도구 이름) */
+  mediaTextSecondary: palette.darkTextSecondary,
+  /** 사진 편집기 글자 색 고르기(흰색은 mediaText) */
+  mediaTextBlack: palette.black,
+  mediaTextRed: palette.main,
+  mediaTextYellow: palette.editorYellow,
+  mediaTextGreen: palette.subG,
+  mediaTextBlue: palette.chartBlue,
 } as const;
 
 /**

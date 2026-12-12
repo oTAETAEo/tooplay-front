@@ -20,8 +20,8 @@ export const FILTERS: FilterName[] = [
   'cool',
 ];
 
-export type TextColor = 'white' | 'black' | 'accent' | 'yellow' | 'green' | 'blue';
-export const TEXT_COLORS: TextColor[] = ['white', 'black', 'accent', 'yellow', 'green', 'blue'];
+export type TextColor = 'white' | 'black' | 'red' | 'yellow' | 'green' | 'blue';
+export const TEXT_COLORS: TextColor[] = ['white', 'black', 'red', 'yellow', 'green', 'blue'];
 
 export type StickerStyle = 'card' | 'route' | 'distance';
 

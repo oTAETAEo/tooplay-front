@@ -80,6 +80,79 @@
     "fitPreview": "プレビューを画面いっぱいに表示"
   },
   "editor": {
+    "title": "編集",
+    "next": "次へ",
+    "rendering": "写真を作成中",
+    "renderFailed": "写真を作成できませんでした。もう一度お試しください。",
+    "loadFailed": "写真を読み込めませんでした。",
+    "videoNoTools": "動画はまだ編集できません。",
+    "discardTitle": "編集内容を破棄しますか？",
+    "discardMessage": "戻ると編集内容が消えます。",
+    "discard": "破棄",
+    "addMore": "写真・動画をさらに選ぶ",
+    "edited": "編集済み",
+    "canvas": "編集中の写真",
+    "tools": {
+      "text": "テキスト",
+      "overlay": "オーバーレイ",
+      "filter": "フィルター",
+      "adjust": "調整",
+      "ratio": "比率"
+    },
+    "sheet": {
+      "cancel": "キャンセル",
+      "done": "完了"
+    },
+    "ratios": {
+      "original": "オリジナル",
+      "1:1": "1:1",
+      "4:5": "4:5",
+      "16:9": "16:9"
+    },
+    "adjust": {
+      "straighten": "傾き補正",
+      "lux": "ライト",
+      "brightness": "明るさ",
+      "contrast": "コントラスト",
+      "saturation": "彩度",
+      "warmth": "暖かさ",
+      "rotate": "90°回転",
+      "value": "{{n}}"
+    },
+    "filters": {
+      "normal": "Normal",
+      "fade": "Fade",
+      "fadeWarm": "Fade warm",
+      "fadeCool": "Fade cool",
+      "mono": "Mono",
+      "vivid": "Vivid",
+      "warm": "Warm",
+      "cool": "Cool"
+    },
+    "text": {
+      "placeholder": "テキストを入力",
+      "done": "完了",
+      "colors": {
+        "white": "白",
+        "black": "黒",
+        "red": "赤",
+        "yellow": "黄",
+        "green": "緑",
+        "blue": "青"
+      },
+      "layer": "テキスト: {{text}}",
+      "edit": "編集",
+      "remove": "削除",
+      "trash": "ここにドラッグすると削除"
+    },
+    "overlay": {
+      "title": "運動記録",
+      "card": "記録カード",
+      "route": "ルート",
+      "distance": "大きな距離",
+      "unavailable": "この投稿の運動記録を読み込めませんでした。",
+      "layer": "運動記録ステッカー"
+    },
     "sticker": {
       "distance": "距離",
       "movingTime": "運動時間",

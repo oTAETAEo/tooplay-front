@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { loadWorkingImage } from './skia-photo';
 
+jest.mock('@shopify/react-native-skia', () => ({ Skia: {} }));
 jest.mock('expo-image-manipulator', () => ({
   ImageManipulator: { manipulate: jest.fn() },
   SaveFormat: { JPEG: 'jpeg' },

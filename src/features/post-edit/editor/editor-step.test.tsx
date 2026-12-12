@@ -1,0 +1,209 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
+
+import { setupI18n } from '@/shared/i18n';
+import { ToastProvider } from '@/shared/ui';
+
+import { getPostWorkout } from '../api';
+import type { PickedMedia } from '../types';
+import { INITIAL_EDIT, type EditState } from './edit-state';
+import { EditorStep } from './editor-step';
+import { renderEditedPhoto } from './render-photo';
+import { loadWorkingImage, readSkiaImage } from './skia-photo';
+
+jest.mock('@shopify/react-native-skia', () => ({}));
+jest.mock('./editor-canvas', () => {
+  const { View } = jest.requireActual('react-native');
+  return { EditorCanvas: () => <View testID="editor-canvas" /> };
+});
+jest.mock('./use-editor-assets', () => ({
+  ...jest.requireActual('./use-editor-assets'),
+  useWorkingImage: () => ({ image: { width: () => 100, height: () => 100 }, isError: false }),
+  useEditorFonts: () => ({ bold: {}, regular: {} }),
+}));
+jest.mock('./skia-photo', () => ({
+  loadWorkingImage: jest.fn(),
+  readSkiaImage: jest.fn(),
+}));
+jest.mock('./render-photo', () => ({ renderEditedPhoto: jest.fn() }));
+jest.mock('../api', () => ({ getPostWorkout: jest.fn() }));
+
+const photo = (name: string): PickedMedia => ({
+  type: 'PHOTO',
+  uri: `file:///DCIM/${name}.jpg`,
+  fileName: `${name}.jpg`,
+  contentType: 'image/jpeg',
+  contentLength: 100,
+  previewUri: `ph://${name}`,
+});
+const video: PickedMedia = {
+  type: 'VIDEO',
+  uri: 'file:///DCIM/v.mov',
+  fileName: 'v.mov',
+  contentType: 'video/quicktime',
+  contentLength: 100,
+};
+const mono: EditState = { ...INITIAL_EDIT, filter: 'mono' };
+
+const clients: QueryClient[] = [];
+function Providers({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+}
+
+const onBack = jest.fn();
+const onAddMore = jest.fn();
+const onDone = jest.fn();
+const onEditsChange = jest.fn();
+async function renderEditor(items: PickedMedia[], edits: Record<string, EditState> = {}) {
+  await render(
+    <EditorStep
+      items={items}
+      edits={edits}
+      onEditsChange={onEditsChange}
+      postId={7}
+      canAddMore
+      onBack={onBack}
+      onAddMore={onAddMore}
+      onDone={onDone}
+    />,
+    { wrapper: Providers },
+  );
+  // 운동 기록(오버레이를 켤지)을 받을 때까지 기다린다
+  await waitFor(() => expect(getPostWorkout).toHaveBeenCalledWith(7));
+  await act(async () => {});
+}
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getPostWorkout).mockResolvedValue({
+    type: 'Cycling',
+    distanceKm: 10,
+    movingTimeSec: 1000,
+    elevGainM: 50,
+    avgPaceMinPerKm: null,
+    route: null,
+  });
+  jest
+    .mocked(loadWorkingImage)
+    .mockImplementation(async (uri) => ({ uri: `${uri}.work.jpg`, width: 100, height: 100 }));
+  jest.mocked(readSkiaImage).mockResolvedValue({} as never);
+});
+afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+
+const TOOLS = ['텍스트', '오버레이', '필터', '수정', '비율'];
+
+test('도구 다섯 개와 썸네일을 보인다', async () => {
+  await renderEditor([photo('a'), photo('b')]);
+
+  for (const name of TOOLS) {
+    expect(screen.getByRole('button', { name })).toBeEnabled();
+  }
+  expect(screen.getByRole('button', { name: '1번째 사진' })).toBeSelected();
+  expect(screen.getByTestId('editor-canvas')).toBeOnTheScreen();
+});
+
+test('썸네일을 누르면 지금 사진이 바뀐다', async () => {
+  await renderEditor([photo('a'), photo('b')]);
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '2번째 사진' }));
+
+  expect(screen.getByRole('button', { name: '2번째 사진' })).toBeSelected();
+  expect(screen.getByRole('button', { name: '1번째 사진' })).not.toBeSelected();
+});
+
+test('영상이면 도구를 모두 끈다', async () => {
+  await renderEditor([video]);
+
+  for (const name of TOOLS) {
+    expect(screen.getByRole('button', { name })).toBeDisabled();
+  }
+  expect(screen.getByText('영상은 아직 편집할 수 없어요.')).toBeOnTheScreen();
+});
+
+test('편집한 사진 썸네일에는 편집함 표시가 있다', async () => {
+  const a = photo('a');
+  await renderEditor([a, photo('b')], { [a.uri]: mono });
+
+  expect(screen.getByRole('button', { name: '1번째 사진' })).toHaveAccessibilityValue({
+    text: '편집함',
+  });
+});
+
+test('+를 누르면 더 고르러 간다', async () => {
+  await renderEditor([photo('a')]);
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('button', { name: '사진·영상 더 고르기' }));
+  expect(onAddMore).toHaveBeenCalled();
+});
+
+test('편집하지 않았으면 닫기를 누르면 바로 돌아간다', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
+  await renderEditor([photo('a')]);
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '닫기' }));
+
+  expect(alert).not.toHaveBeenCalled();
+  expect(onBack).toHaveBeenCalled();
+});
+
+test('편집했으면 닫기를 누르면 버릴지 묻고, 버리기를 누르면 돌아간다', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
+  const a = photo('a');
+  await renderEditor([a], { [a.uri]: mono });
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '닫기' }));
+
+  expect(alert).toHaveBeenCalledWith(
+    '편집한 내용을 버릴까요?',
+    expect.any(String),
+    expect.any(Array),
+  );
+  expect(onBack).not.toHaveBeenCalled();
+  const buttons = alert.mock.calls[0][2]!;
+  buttons.find((button) => button.style === 'destructive')!.onPress!();
+  expect(onBack).toHaveBeenCalled();
+});
+
+test('다음을 누르면 편집한 사진만 새로 그려 순서대로 넘긴다', async () => {
+  const a = photo('a');
+  const b = photo('b');
+  const rendered = { ...photo('edited'), uri: 'file:///cache/edited.jpg' };
+  jest.mocked(renderEditedPhoto).mockResolvedValueOnce(rendered);
+  await renderEditor([a, b, video], { [b.uri]: mono });
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '다음' }));
+
+  await waitFor(() => expect(onDone).toHaveBeenCalledWith([a, rendered, video]));
+  expect(loadWorkingImage).toHaveBeenCalledWith(b.uri);
+  expect(readSkiaImage).toHaveBeenCalledWith(`${b.uri}.work.jpg`);
+  expect(renderEditedPhoto).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(renderEditedPhoto).mock.calls[0][0].state).toEqual(mono);
+});
+
+test('결과 사진을 만들지 못하면 알리고 머문다', async () => {
+  const b = photo('b');
+  jest.mocked(renderEditedPhoto).mockRejectedValueOnce(new Error('encode'));
+  await renderEditor([b], { [b.uri]: mono });
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '다음' }));
+
+  expect(await screen.findByText('사진을 만들지 못했어요. 다시 시도해 주세요.')).toBeOnTheScreen();
+  expect(onDone).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
+});

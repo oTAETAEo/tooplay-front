@@ -19,6 +19,8 @@ export const postEditKeys = {
     [...postEditKeys.library(), 'assets', albumId ?? 'recent'] as const,
   libraryAlbums: () => [...postEditKeys.library(), 'albums'] as const,
   workout: (postId: number) => [...postEditKeys.all, postId, 'workout'] as const,
+  /** 사진 편집기 작업본(바로 선 방향, 긴 변 2160 JPEG). 파일 경로별 */
+  workingImage: (uri: string) => [...postEditKeys.all, 'workingImage', uri] as const,
 };
 
 /**
