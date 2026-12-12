@@ -16,9 +16,12 @@
  *
  * 앱(AppDelegate)은 DEBUG에서 RCTBundleURLProvider로 번들 주소를 정한다.
  * 앱 설정(NSUserDefaults)의 RCT_jsLocation을 읽고, 그 주소의 /status가
- * `packager-status:running`일 때만 쓴다. 응답이 없으면 빌드에 박힌 localhost:8081로 조용히 넘어가서
+ * `packager-status:running`일 때만 쓴다. 응답이 없으면 빌드에 박힌 포트(기본 8081)로 조용히 넘어가서
  * 다른 세션의 코드를 보여 준다. 그래서 서버가 뜬 것을 확인한 뒤 앱을 켜고,
  * 서버의 디버거 목록(/json/list)에 이 시뮬레이터가 올라오는지로 실제로 붙었는지 확인한다.
+ *
+ * 또 Expo(ExpoReactNativeFactory)는 앱을 켤 때마다 Info.plist의 RCTMetroPort로 RCT_jsLocation을 덮어쓴다.
+ * 그래서 앱을 이 worktree의 .expo/dev-sim/에 복사해 RCTMetroPort를 이 포트로 바꾼 뒤 설치한다(ensureApp).
  */
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -418,12 +421,12 @@ async function status() {
   log(`앱 연결: ${connected ? '이 서버에서 번들을 받아 실행 중' : '연결 안 됨'}`);
 }
 
-async function stop({ remove }) {
+async function stop({ remove, portStart }) {
   const { topLevel, mainTopLevel } = gitPaths();
   const state = readState(topLevel);
 
   // 이 worktree의 서버만 끈다(포트의 프로젝트 폴더가 이 worktree인지 확인한다).
-  const port = await findOwnServer(topLevel, state, DEFAULT_PORT_START);
+  const port = await findOwnServer(topLevel, state, portStart);
   if (port) {
     const pids =
       port === state.port && state.serverPid
@@ -448,7 +451,10 @@ async function stop({ remove }) {
       log(`시뮬레이터 ${device.name}를 지웠다.`);
     }
   }
-  if (remove) fs.rmSync(statePath(topLevel), { force: true });
+  if (remove) {
+    fs.rmSync(statePath(topLevel), { force: true });
+    fs.rmSync(path.join(topLevel, '.expo', 'dev-sim'), { recursive: true, force: true });
+  }
 }
 
 async function main() {
@@ -456,7 +462,7 @@ async function main() {
   if (process.platform !== 'darwin') fail('macOS에서만 쓸 수 있다.');
   if (options.command === 'up') await up(options);
   else if (options.command === 'status') await status();
-  else await stop({ remove: options.command === 'down' });
+  else await stop({ remove: options.command === 'down', portStart: options.portStart });
 }
 
 main().catch((error) => fail(error.stack ?? String(error)));
