@@ -3,11 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
+import { notifyPostRemoved } from '@/shared/api/post-removal';
 
 import { getShokFeed, getShokPost, likePost, recordShokView } from './api';
 import {
   adjustShokCommentCount,
   connectShokToFollowChanges,
+  connectShokToPostRemovals,
   shokKeys,
   useRecordShokView,
   useShokFeed,
@@ -352,5 +354,19 @@ describe('useRecordShokView', () => {
 
     await waitFor(() => expect(mockRecordShokView).toHaveBeenCalledTimes(2));
     expect(mockRecordShokView.mock.calls.map(([id]) => id)).toEqual([2, 3]);
+  });
+});
+
+describe('connectShokToPostRemovals', () => {
+  test('아카이브하거나 지운 글을 목록과 단건 캐시에서 뺀다', () => {
+    const client = seededClient([makeShokPost({ id: 1 }), makeShokPost({ id: 2 })]);
+    client.setQueryData(shokKeys.post(1), makeShokPost({ id: 1 }));
+    const disconnect = connectShokToPostRemovals(client);
+
+    notifyPostRemoved(1);
+    disconnect();
+
+    expect(postsOf(client).map((post) => post.id)).toEqual([2]);
+    expect(client.getQueryData(shokKeys.post(1))).toBeUndefined();
   });
 });

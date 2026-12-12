@@ -2,9 +2,12 @@ import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/r
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { notifyPostRemoved } from '@/shared/api/post-removal';
+
 import { getHomeFeed, likePost, unlikePost } from './api';
 import {
   adjustCommentCount,
+  connectHomeToPostRemovals,
   getFeedMap,
   homeKeys,
   setFeedLiked,
@@ -221,5 +224,24 @@ describe('getFeedMap', () => {
   test('캐시에 없는 글이거나 피드를 받기 전이면 null', () => {
     expect(getFeedMap(seededClient(), 99)).toBeNull();
     expect(getFeedMap(createClient(), 1)).toBeNull();
+  });
+});
+
+describe('connectHomeToPostRemovals', () => {
+  test('아카이브하거나 지운 글을 피드에서 뺀다', () => {
+    const client = createClient();
+    client.setQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed(), {
+      pages: [makePage([makePost({ id: 1 }), makePost({ id: 2 })])],
+      pageParams: [0],
+    });
+    const disconnect = connectHomeToPostRemovals(client);
+
+    notifyPostRemoved(1);
+    disconnect();
+
+    const ids = client
+      .getQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed())
+      ?.pages[0]?.activitySimples.map((post) => post.id);
+    expect(ids).toEqual([2]);
   });
 });

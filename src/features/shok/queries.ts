@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef } from 'react';
 
 import { followUser, subscribeFollowChanges, unfollowUser } from '@/shared/api/follow';
+import { subscribePostRemovals } from '@/shared/api/post-removal';
 
 import { getShokFeed, getShokPost, likePost, recordShokView, unlikePost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
@@ -175,4 +176,21 @@ export function adjustShokCommentCount(queryClient: QueryClient, postId: number,
     (post) => post.id === postId,
     (social) => ({ ...social, commentCount: Math.max(0, social.commentCount + delta) }),
   );
+}
+
+/** 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 쇽 목록과 단건 캐시에서 뺀다. */
+export function connectShokToPostRemovals(queryClient: QueryClient): () => void {
+  return subscribePostRemovals((postId) => {
+    queryClient.setQueryData<FeedData>(shokKeys.feed(), (data) => {
+      if (!data) return data;
+      return {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          activitySimples: page.activitySimples.filter((post) => post.id !== postId),
+        })),
+      };
+    });
+    queryClient.removeQueries({ queryKey: shokKeys.post(postId), exact: true });
+  });
 }

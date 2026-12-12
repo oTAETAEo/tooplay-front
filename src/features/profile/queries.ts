@@ -1,7 +1,15 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { followListKeys, followUser, unfollowUser } from '@/shared/api/follow';
 import { meKeys } from '@/shared/api/me';
+import { subscribePostRemovals } from '@/shared/api/post-removal';
 import { userKeys } from '@/shared/api/user';
 
 import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
@@ -89,5 +97,26 @@ export function useToggleUserFollow(
       queryClient.invalidateQueries({ queryKey: meKeys.me() });
       queryClient.invalidateQueries({ queryKey: followListKeys.all });
     },
+  });
+}
+
+/**
+ * 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 내 프로필 격자에서 뺀다.
+ * 머리의 글 수도 바뀌니 내 정보를 다시 받게 한다.
+ */
+export function connectProfileToPostRemovals(queryClient: QueryClient): () => void {
+  return subscribePostRemovals((postId) => {
+    queryClient.setQueryData<InfiniteData<ProfileGridPage, string | undefined>>(
+      profileKeys.grid(),
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((item) => item.postId !== postId),
+          })),
+        },
+    );
+    queryClient.invalidateQueries({ queryKey: meKeys.me() });
   });
 }

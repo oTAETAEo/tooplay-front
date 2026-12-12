@@ -3,10 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { api } from './client';
+import { notifyPostRemoved } from './post-removal';
 import {
+  connectShokTilesToPostRemovals,
   getShokExplore,
   isSearchableKeyword,
   searchShoks,
+  shokTileKeys,
   shokTileKeysFor,
   useShokTiles,
 } from './shok-tiles';
@@ -87,5 +90,22 @@ describe('useShokTiles', () => {
         params: { keyword: 'run', cursor: undefined, size: 30 },
       }),
     );
+  });
+});
+
+describe('connectShokTilesToPostRemovals', () => {
+  test('아카이브하거나 지운 글을 둘러보기와 검색 격자에서 뺀다', () => {
+    const page = { posts: [tile(1), tile(2)], nextCursor: null, hasNext: false };
+    client.setQueryData(shokTileKeys.explore(), { pages: [page], pageParams: [undefined] });
+    client.setQueryData(shokTileKeys.search('run'), { pages: [page], pageParams: [undefined] });
+    const disconnect = connectShokTilesToPostRemovals(client);
+
+    notifyPostRemoved(1);
+    disconnect();
+
+    for (const key of [shokTileKeys.explore(), shokTileKeys.search('run')]) {
+      const data = client.getQueryData<{ pages: { posts: { postId: number }[] }[] }>(key);
+      expect(data?.pages[0]?.posts.map((t) => t.postId)).toEqual([2]);
+    }
   });
 });
