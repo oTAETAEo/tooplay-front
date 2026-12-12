@@ -66,7 +66,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 숫자를 넣는 문구는 `{{n}}`으로 쓴다(`count`는 i18next가 복수형 키를 찾는다). 숫자와 이름을 코드에서 이어 붙이지 않고(`` `${n} ${name}` ``) 보간 키(`'{{n}} {{name}}'`)로 만들어 언어마다 어순을 바꿀 수 있게 한다.
 - 숫자와 날짜는 `shared/lib`의 `formatCount`, `formatCompactCount`, `formatDate` 등으로 보여 준다. `toLocaleString`은 기기 지역 설정을 따라 앱 언어와 어긋난다.
 - `eslint.config.js`의 다국어 규칙이 코드 속 한글·가나·한자 문자열, JSX 안의 글자, `accessibilityLabel`·`placeholder` 문자열, 화면의 `error.message`, `toLocaleString`, `t()`의 `count`를 막는다. 걸리면 규칙을 끄지 말고 문구 파일로 옮긴다. `new Error('…')` 같은 개발자용 메시지와 테스트 파일은 규칙 밖이다.
-- `app.json`의 네이티브 문구(권한 안내 등)도 화면 문구다. 추가할 때 app.json의 `locales`로 ko, ja를 둔다.
+- `app.json`의 네이티브 문구(권한 안내 등)도 화면 문구다. 추가할 때 app.json의 `locales`로 ko, ja를 둔다. 문구는 `languages/{ko,ja}.json`의 `ios` 아래에 Info.plist 키 이름(`NSPhotoLibraryUsageDescription` 등)으로 쓰고, 플러그인 설정(`photosPermission` 등)에는 한국어를 그대로 둔다(목록에 없는 언어의 기본값). 바꾸면 다시 빌드한다. Android 권한 창은 시스템 문구라 앱 문구가 없다.
 
 ## Figma 시안 구현
 
