@@ -9,6 +9,7 @@ import {
 
 import { followListKeys, followUser, unfollowUser } from '@/shared/api/follow';
 import { meKeys } from '@/shared/api/me';
+import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { subscribePostRemovals } from '@/shared/api/post-removal';
 import { userKeys } from '@/shared/api/user';
 
@@ -118,5 +119,12 @@ export function connectProfileToPostRemovals(queryClient: QueryClient): () => vo
         },
     );
     queryClient.invalidateQueries({ queryKey: meKeys.me() });
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 고친 글의 썸네일·쇽 표시가 맞게 내 격자를 다시 받는다 */
+export function connectProfileToPostEdits(queryClient: QueryClient): () => void {
+  return subscribePostEdits(() => {
+    queryClient.invalidateQueries({ queryKey: profileKeys.grid() });
   });
 }

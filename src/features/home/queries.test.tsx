@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { notifyPostRemoved } from '@/shared/api/post-removal';
@@ -13,6 +14,7 @@ import {
   setFeedLiked,
   useHomeFeed,
   useToggleLike,
+  connectHomeToPostEdits,
 } from './queries';
 import { makePage, makePost } from './test-utils/home-fixture';
 import type { HomeFeedPage } from './types';
@@ -243,5 +245,21 @@ describe('connectHomeToPostRemovals', () => {
       .getQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed())
       ?.pages[0]?.activitySimples.map((post) => post.id);
     expect(ids).toEqual([2]);
+  });
+});
+
+describe('connectHomeToPostEdits', () => {
+  test('글을 고쳤다는 알림을 받으면 피드를 다시 받는다', () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const disconnect = connectHomeToPostEdits(client);
+
+    notifyPostEdited(1);
+    disconnect();
+    notifyPostEdited(2);
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: homeKeys.feed() });
+    client.clear();
   });
 });

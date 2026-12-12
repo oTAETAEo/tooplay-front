@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
@@ -11,6 +12,7 @@ import {
   usePostDetail,
   useRecordView,
   useToggleDetailLike,
+  connectPostDetailToPostEdits,
 } from './queries';
 import { makePostDetail } from './test-utils/post-detail-fixture';
 import type { PostDetailResponse } from './types';
@@ -199,5 +201,21 @@ describe('adjustDetailCommentCount', () => {
     );
     adjustDetailCommentCount(client, 1, -1);
     expect(cached(client)?.social?.commentCount).toBe(0);
+  });
+});
+
+describe('connectPostDetailToPostEdits', () => {
+  test('글을 고쳤다는 알림을 받으면 그 글의 상세를 다시 받는다', () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const disconnect = connectPostDetailToPostEdits(client);
+
+    notifyPostEdited(1);
+    disconnect();
+    notifyPostEdited(2);
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: postDetailKeys.detail(1) });
+    client.clear();
   });
 });

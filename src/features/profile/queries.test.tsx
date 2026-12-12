@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
@@ -14,6 +15,7 @@ import {
   useToggleUserFollow,
   useUserProfile,
   useUserProfileGrid,
+  connectProfileToPostEdits,
 } from './queries';
 import type { ProfileGridItem, UserProfile } from './types';
 
@@ -239,5 +241,21 @@ describe('connectProfileToPostRemovals', () => {
     const data = client.getQueryData<{ pages: { items: ProfileGridItem[] }[] }>(profileKeys.grid());
     expect(data?.pages[0]?.items.map((i) => i.postId)).toEqual([2]);
     expect(client.getQueryState(meKeys.me())?.isInvalidated).toBe(true);
+  });
+});
+
+describe('connectProfileToPostEdits', () => {
+  test('글을 고쳤다는 알림을 받으면 내 격자를 다시 받는다', () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const disconnect = connectProfileToPostEdits(client);
+
+    notifyPostEdited(1);
+    disconnect();
+    notifyPostEdited(2);
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.grid() });
+    client.clear();
   });
 });

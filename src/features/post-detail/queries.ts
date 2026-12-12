@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useEffect, useRef } from 'react';
 
 import { ApiError } from '@/shared/api/client';
+import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { shouldRetry } from '@/shared/api/query-client';
 
 import { getPostDetail, likePost, recordPostView, unlikePost } from './api';
@@ -90,5 +91,12 @@ export function adjustDetailCommentCount(queryClient: QueryClient, postId: numbe
     if (!data?.activity || !social) return data;
     const commentCount = Math.max(0, social.commentCount + delta);
     return { ...data, activity: { ...data.activity, social: { ...social, commentCount } } };
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 고친 글의 상세를 다시 받는다(열려 있으면 바로, 아니면 다음에 열 때) */
+export function connectPostDetailToPostEdits(queryClient: QueryClient): () => void {
+  return subscribePostEdits((postId) => {
+    queryClient.invalidateQueries({ queryKey: postDetailKeys.detail(postId) });
   });
 }

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { notifyPostEdited } from './post-edit-events';
 import type { ReactNode } from 'react';
 
 import { api } from './client';
@@ -12,6 +13,7 @@ import {
   shokTileKeys,
   shokTileKeysFor,
   useShokTiles,
+  connectShokTilesToPostEdits,
 } from './shok-tiles';
 
 jest.mock('./client', () => ({ api: { get: jest.fn() } }));
@@ -107,5 +109,21 @@ describe('connectShokTilesToPostRemovals', () => {
       const data = client.getQueryData<{ pages: { posts: { postId: number }[] }[] }>(key);
       expect(data?.pages[0]?.posts.map((t) => t.postId)).toEqual([2]);
     }
+  });
+});
+
+describe('connectShokTilesToPostEdits', () => {
+  test('글을 고쳤다는 알림을 받으면 모든 쇽 격자를 다시 받는다', () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const disconnect = connectShokTilesToPostEdits(client);
+
+    notifyPostEdited(1);
+    disconnect();
+    notifyPostEdited(2);
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: shokTileKeys.all });
+    client.clear();
   });
 });
