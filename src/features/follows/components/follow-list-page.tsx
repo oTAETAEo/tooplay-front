@@ -16,7 +16,7 @@ import { EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 
 import { useFollowList } from '../queries';
 import type { FollowOwner, FollowTab, FollowUser } from '../types';
-import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '../use-debounced-value';
+import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { FollowRow } from './follow-row';
 
 /** 검색창 높이. 사용자가 준 인스타그램 캡처(3배, 폭 924px)에서 약 92px을 360pt 폭으로 옮긴 값 */
