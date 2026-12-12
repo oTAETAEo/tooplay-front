@@ -75,7 +75,7 @@
 - 첫 장면이 그려지기 전까지 썸네일을 위에 덮어 검은 화면이 보이지 않게 한다(`onFirstFrameRender`).
 - 쇽 탭을 벗어나면(`useIsFocused`) 모두 멈춘다.
 - `nativeControls={false}`, `contentFit="cover"`. Android에서 `cover` 뷰가 겹치면 밖으로 삐져나오는 문제가 있어 `surfaceType="textureView"`를 쓴다.
-- 쇽 화면이 보일 때는 상태 표시줄 글자를 흰색으로 한다. iOS는 `UIViewControllerBasedStatusBarAppearance`가 켜져 있어 `expo-status-bar`가 듣지 않으므로, 루트 Stack의 `(tabs)` 화면 옵션 `statusBarStyle`을 바꾼다.
+- 쇽 화면이 보일 때는 상태 표시줄 글자를 흰색으로 한다. 루트 Stack의 `(tabs)` 화면 옵션 `statusBarStyle`을 바꾼다. (처음에는 iOS에서 `expo-status-bar`가 듣지 않는다고 적었으나, 2026-12-12 시뮬레이터에서 `<StatusBar style="light" />`도 iOS에서 바뀌는 것을 확인했다.)
 
 ### 기능 폴더
 

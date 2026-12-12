@@ -27,7 +27,7 @@ export function useShokVisible() {
 
 /**
  * 어두운 미디어 위라 쇽이 보일 때만 상태 표시줄 글자를 흰색으로 한다.
- * iOS는 화면마다 상태 표시줄을 정하는 방식(UIViewControllerBasedStatusBarAppearance)이라 expo-status-bar가 듣지 않는다.
+ * expo-status-bar의 <StatusBar>도 iOS에서 듣지만(2026-12-12 시뮬레이터 확인), 여기서는 react-navigation 화면 옵션 statusBarStyle을 바꾼다.
  * target 'parent'(기본)는 탭들을 담은 루트 Stack 화면((tabs))의 statusBarStyle 옵션을 바꾼다(쇽 탭용).
  * 루트 Stack에 직접 올라간 화면(검색 격자에서 연 뷰어)은 자기 옵션을 바꿔야 하니 'self'를 넘긴다.
  */
