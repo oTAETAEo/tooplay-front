@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { getErrorMessage } from '@/shared/i18n';
@@ -45,6 +46,16 @@ export function UserProfileScreen({ userId, onBack }: UserProfileScreenProps) {
         tone: following ? 'secondary' : 'primary',
         onPress: () => toggleFollow.mutate(!following),
       }}
+      // 볼 수 없는 계정은 목록도 볼 수 없다(인스타그램 비공개 계정처럼 숫자를 누를 수 없다)
+      onStatPress={
+        canView
+          ? (tab) =>
+              router.push({
+                pathname: '/user/[userId]/follows',
+                params: { userId: String(userId), tab },
+              })
+          : undefined
+      }
       onBack={onBack}
     />
   );

@@ -39,7 +39,7 @@ type ProfileViewProps = {
   contentsHidden?: boolean;
   /** 머리 아래 버튼. 내 프로필은 프로필 편집, 남의 프로필은 팔로우 */
   action: ProfileAction;
-  /** 팔로워·팔로잉·친구 숫자를 누르면 부른다(내 프로필만). 없으면 숫자를 누를 수 없다 */
+  /** 팔로워·팔로잉·친구 숫자를 누르면 부른다. 없으면(볼 수 없는 남의 계정) 숫자를 누를 수 없다 */
   onStatPress?: (stat: ProfileFollowStat) => void;
   /** 탭 위에 쌓아 연 화면이면 뒤로 가기. 있으면 제목 왼쪽에 뒤로 가기 버튼을 둔다(탭 화면은 없음) */
   onBack?: () => void;

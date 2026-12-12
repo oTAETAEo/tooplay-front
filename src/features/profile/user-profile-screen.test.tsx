@@ -193,10 +193,28 @@ describe('UserProfileScreen', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  test('숫자는 누를 수 없다(팔로우 목록 화면은 내 목록만 연다)', async () => {
+  test.each([
+    ['팔로워', 'followers'],
+    ['팔로잉', 'followings'],
+    ['친구', 'friends'],
+  ] as const)('%s 숫자를 누르면 그 회원의 %s 목록을 연다', async (label, tab) => {
     await renderScreen();
 
-    expect(await screen.findByTestId('profile-stat-팔로워')).toBeOnTheScreen();
+    await userEvent.setup().press(await screen.findByRole('button', { name: new RegExp(label) }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/user/[userId]/follows',
+      params: { userId: '7', tab },
+    });
+  });
+
+  test('볼 수 없는 계정이면 숫자를 누를 수 없다', async () => {
+    mockGetUserProfile.mockResolvedValue(
+      userProfile({ profileScope: 'PRIVATE', canViewProfileContents: false }),
+    );
+    await renderScreen();
+
+    expect(await screen.findByText('비공개 계정이에요')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /팔로워/ })).toBeNull();
   });
 });
