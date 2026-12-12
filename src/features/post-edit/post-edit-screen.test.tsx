@@ -32,6 +32,11 @@ jest.mock('./media-library', () => ({
   subscribeLibraryChanges: jest.fn(() => () => {}),
   openLibrarySelection: jest.fn(),
 }));
+jest.mock('./editor/use-editor-assets', () => ({
+  ...jest.requireActual('./editor/use-editor-assets'),
+  useWorkingImage: () => ({ image: null, isError: false }),
+  useEditorFonts: () => ({ bold: {}, regular: {} }),
+}));
 jest.mock('@/shared/api/upload', () => ({
   uploadFileToUrl: jest.fn(),
   readLocalFileSize: jest.fn(),
@@ -40,6 +45,7 @@ jest.mock('./api', () => ({
   getPostEdit: jest.fn(),
   savePostEdit: jest.fn(),
   requestMediaUploadUrls: jest.fn(),
+  getPostWorkout: jest.fn(() => new Promise(() => {})),
 }));
 
 const mockGet = jest.mocked(getPostEdit);
@@ -259,6 +265,9 @@ describe('글 수정 화면', () => {
     await user.press(screen.getByRole('button', { name: '여러 장 선택' }));
     await user.press(tiles[1]);
     expect(screen.getByText('2/2')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: '다음' }));
+    // 편집 화면: 편집하지 않고 다음
+    expect(await screen.findByRole('button', { name: '텍스트' })).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: '다음' }));
 
     expect(await screen.findByLabelText('3번째 사진')).toBeOnTheScreen();

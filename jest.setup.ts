@@ -120,3 +120,34 @@ jest.mock('expo-video', () => {
     VideoView: (props: object) => createElement(View, { testID: 'video-view', ...props }),
   };
 });
+
+// Skia는 네이티브(그리고 ESM)라 jest에서 읽을 수 없다. 그리는 요소는 아무것도 그리지 않고,
+// 이미지·글꼴 훅은 null을 돌려준다. 그리는 결과를 확인하는 테스트는 파일 안에서 다시 목으로 바꾼다.
+jest.mock('@shopify/react-native-skia', () => {
+  const { createElement } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const Noop = () => null;
+  return {
+    __esModule: true,
+    Canvas: (props: object) => createElement(View, { testID: 'skia-canvas', ...props }),
+    Group: Noop,
+    Image: Noop,
+    ColorMatrix: Noop,
+    Text: Noop,
+    Path: Noop,
+    Circle: Noop,
+    RoundedRect: Noop,
+    Shadow: Noop,
+    rect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
+    Skia: {
+      Font: () => ({ measureText: () => ({ width: 0, height: 0 }) }),
+      Data: { fromURI: jest.fn() },
+      Image: { MakeImageFromEncoded: jest.fn() },
+      Path: { Make: () => ({ moveTo: jest.fn(), lineTo: jest.fn() }) },
+    },
+    useImage: () => null,
+    useTypeface: () => null,
+    drawAsImage: jest.fn(),
+    ImageFormat: { JPEG: 3, PNG: 4, WEBP: 6 },
+  };
+});
