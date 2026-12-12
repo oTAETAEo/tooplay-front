@@ -166,7 +166,7 @@ describe('FollowsScreen', () => {
 
   test('팔로잉 X를 누르고 확인하면 unfollow를 부른다', async () => {
     listsBy({ followings: [minji] });
-    mockUnfollow.mockResolvedValue({});
+    mockUnfollow.mockResolvedValue({ targetUserId: 0 });
     await render(<FollowsScreen initialTab="followings" onBack={jest.fn()} />);
     const followings = await screen.findByTestId('follow-list-followings');
 

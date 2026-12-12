@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import { followUser, unfollowUser } from '@/shared/api/follow';
+import { followUser, subscribeFollowChanges, unfollowUser } from '@/shared/api/follow';
 
 import { getShokFeed, getShokPost, likePost, recordShokView, unlikePost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
@@ -106,6 +106,17 @@ function setFollowing(queryClient: QueryClient, userId: number, following: boole
     queryClient,
     (post) => post.author?.userId === userId,
     (social) => ({ ...social, isFollowing: following }),
+  );
+}
+
+/**
+ * 앱 시작 때 한 번 불러, 프로필이나 팔로우 목록에서 바꾼 팔로우를 쇽 목록과 단건 글의 팔로우 버튼에 맞춘다.
+ * 맞추지 않으면 돌아왔을 때 버튼이 그대로라 다시 누르면 서버가 '이미 팔로우한 사용자'로 거절한다.
+ * 쇽에서 누른 팔로우도 알림이 오지만 이미 바꾼 값과 같아 그대로다. 돌려준 함수를 부르면 그만 듣는다.
+ */
+export function connectShokToFollowChanges(queryClient: QueryClient): () => void {
+  return subscribeFollowChanges((userId, following) =>
+    setFollowing(queryClient, userId, following),
   );
 }
 

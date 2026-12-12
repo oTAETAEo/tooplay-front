@@ -1,4 +1,5 @@
 import { api } from '@/shared/api/client';
+import { unfollowUser } from '@/shared/api/follow';
 
 import type { FollowCursor, FollowOwner, FollowPage, FollowTab, FollowUser } from './types';
 
@@ -31,9 +32,9 @@ export async function getFollowList(
   return { items, nextCursor: data.nextCursor, hasNext: data.hasNext };
 }
 
-/** 내가 팔로우하는 사람을 끊는다 */
+/** 내가 팔로우하는 사람을 끊는다. 공용 함수를 써야 쇽 같은 다른 화면의 팔로우 버튼도 따라간다 */
 export function unfollow(userId: number) {
-  return api.delete<unknown>(`/api/v1/users/${userId}/unfollow`);
+  return unfollowUser(userId);
 }
 
 /**

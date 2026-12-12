@@ -7,6 +7,7 @@ import { followUser, unfollowUser } from '@/shared/api/follow';
 import { getShokFeed, getShokPost, likePost, recordShokView } from './api';
 import {
   adjustShokCommentCount,
+  connectShokToFollowChanges,
   shokKeys,
   useRecordShokView,
   useShokFeed,
@@ -24,6 +25,10 @@ jest.mock('./api', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
   recordShokView: jest.fn(),
+}));
+jest.mock('@/shared/api/client', () => ({
+  ...jest.requireActual('@/shared/api/client'),
+  api: { post: jest.fn().mockResolvedValue({}), delete: jest.fn().mockResolvedValue({}) },
 }));
 jest.mock('@/shared/api/follow', () => ({
   ...jest.requireActual('@/shared/api/follow'),
@@ -171,6 +176,37 @@ describe('useToggleFollow', () => {
 
     await waitFor(() => expect(onError).toHaveBeenCalled());
     expect(postsOf(client).map((p) => p.social?.isFollowing)).toEqual([false, false, false]);
+  });
+});
+
+describe('connectShokToFollowChanges', () => {
+  // 프로필이나 팔로우 목록은 shared/api/follow의 실제 함수를 부른다. 그 함수가 보내는 알림을 그대로 쓴다
+  const actualFollow =
+    jest.requireActual<typeof import('@/shared/api/follow')>('@/shared/api/follow');
+  let disconnect: () => void = () => undefined;
+  afterEach(() => disconnect());
+
+  test('다른 화면에서 팔로우를 바꾸면 그 작성자의 목록 글과 단건 글이 따라간다', async () => {
+    const social = { likeCount: 0, commentCount: 0, isLiked: false, isFollowing: false, url: null };
+    const author = (userId: number) => ({
+      userId,
+      nickname: `u${userId}`,
+      profile_image_url: null,
+    });
+    const client = seededClient([
+      makeShokPost({ id: 1, social, author: author(28) }),
+      makeShokPost({ id: 2, social, author: author(5) }),
+    ]);
+    client.setQueryData(shokKeys.post(3), makeShokPost({ id: 3, social, author: author(28) }));
+    disconnect = connectShokToFollowChanges(client);
+
+    await actualFollow.followUser(28);
+    expect(postsOf(client).map((p) => p.social?.isFollowing)).toEqual([true, false]);
+    expect(client.getQueryData<ShokPost>(shokKeys.post(3))?.social?.isFollowing).toBe(true);
+
+    await actualFollow.unfollowUser(28);
+    expect(postsOf(client).map((p) => p.social?.isFollowing)).toEqual([false, false]);
+    expect(client.getQueryData<ShokPost>(shokKeys.post(3))?.social?.isFollowing).toBe(false);
   });
 });
 

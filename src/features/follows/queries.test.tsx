@@ -156,7 +156,7 @@ test('실패하면 목록을 되돌리고 onError를 부른다', async () => {
 });
 
 test.each([
-  ['성공', () => mockUnfollow.mockResolvedValue({})],
+  ['성공', () => mockUnfollow.mockResolvedValue({ targetUserId: 0 })],
   ['실패', () => mockUnfollow.mockRejectedValue(new Error('boom'))],
 ])('끝나면(%s) follows 전체와 me를 무효화한다', async (_label, arrange) => {
   arrange();
@@ -175,7 +175,7 @@ test.each([
 });
 
 test('followings 탭은 unfollow를 부른다', async () => {
-  mockUnfollow.mockResolvedValue({});
+  mockUnfollow.mockResolvedValue({ targetUserId: 0 });
   const { wrapper } = setup();
   const { result } = await renderHook(() => useRemoveFollow('followings'), { wrapper });
 
