@@ -8,8 +8,8 @@ import { AppText, Icon } from '@/shared/ui';
 
 import type { ShokPost } from '../types';
 
-/** 시안(shok-mockup.png, 2.5배) 작성자 사진 125px ÷ 2.5 */
-const AVATAR_SIZE = 50;
+/** 작성자 사진 지름. 시안(125px ÷ 2.5 = 50)이 커 보여서 줄였다(사용자 결정, 2026-12-12) */
+const AVATAR_SIZE = 40;
 /** 시안 사진 둘레의 주황 테두리 */
 const AVATAR_BORDER = 1.5;
 /** 시안 팔로우 버튼 184×66px ÷ 2.5 */
