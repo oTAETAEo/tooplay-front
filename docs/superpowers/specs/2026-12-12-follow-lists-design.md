@@ -36,18 +36,18 @@
 
 ## 백엔드
 
-| 쓰는 곳       | API                                                   | 비고                           |
-| ------------- | ----------------------------------------------------- | ------------------------------ |
-| 머리, 탭 숫자 | `GET /api/v1/users/me`                                | 프로필 탭과 같은 쿼리          |
-| 팔로워 탭     | `GET /api/v1/users/me/followers?keyword&cursor&size`  | `data.followers`               |
-| 팔로잉 탭     | `GET /api/v1/users/me/followings?keyword&cursor&size` | `data.followings`              |
-| 친구 탭       | `GET /api/v1/users/me/friends?keyword&cursor&size`    | `data.friends`                 |
-| 팔로잉 X      | `DELETE /api/v1/users/{targetUserId}/unfollow`        | 있음                           |
-| 팔로워 X      | `DELETE /api/v1/users/me/followers/{followerId}`      | 없음. 사용자가 백엔드에 요청함 |
+| 쓰는 곳       | API                                                   | 비고                                |
+| ------------- | ----------------------------------------------------- | ----------------------------------- |
+| 머리, 탭 숫자 | `GET /api/v1/users/me`                                | 프로필 탭과 같은 쿼리               |
+| 팔로워 탭     | `GET /api/v1/users/me/followers?keyword&cursor&size`  | `data.followers`                    |
+| 팔로잉 탭     | `GET /api/v1/users/me/followings?keyword&cursor&size` | `data.followings`                   |
+| 친구 탭       | `GET /api/v1/users/me/friends?keyword&cursor&size`    | `data.friends`                      |
+| 팔로잉 X      | `DELETE /api/v1/users/{targetUserId}/unfollow`        | 있음                                |
+| 팔로워 X      | `DELETE /api/v1/users/me/followers/{followerId}`      | 요청해 추가됨(2026-12-12 개발 서버) |
 
 한 줄: `{ userId, nickName, profileImage, statusMsg, followStatus }`. 커서는 숫자(Relationship id)지만 해석하지 않고 받은 `nextCursor`를 그대로 넘기고, 끝은 `hasNext`로 판단한다. 목록 이름(`followers`, `followings`, `friends`)이 API마다 달라 `api.ts`에서 `items`로 맞춘다.
 
-팔로워 삭제 API 요청안: 응답 `data: { followerId }`, 상대가 나를 언팔로우한 것과 같은 결과(내 `followerCount`, 상대 `followingCount` 감소, 친구였다면 친구도 풀림), 상대가 내 팔로워가 아니면 에러 코드. 앱은 이 모양대로 미리 만들고, 개발 서버에 올라오기 전까지 팔로워 X는 에러 토스트만 보인다. 개발 서버에 올라온 것을 확인한 뒤 머지한다.
+팔로워 삭제 API 요청안: 응답 `data: { followerId }`, 상대가 나를 언팔로우한 것과 같은 결과(내 `followerCount`, 상대 `followingCount` 감소, 친구였다면 친구도 풀림), 상대가 내 팔로워가 아니면 에러 코드. 백엔드가 이 모양대로 개발 서버에 올렸다(2026-12-12, 응답 `data.followerId`, 에러는 401·404).
 
 ## 접근 방식
 

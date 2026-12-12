@@ -29,7 +29,8 @@ export function unfollow(userId: number) {
 
 /**
  * 나를 팔로우하는 사람을 내 쪽에서 끊는다.
- * 백엔드에 요청한 API다(docs/superpowers/specs/2026-12-12-follow-lists-design.md). 개발 서버에 올라오기 전까지는 404.
+ * 백엔드에 요청해 추가된 API다(docs/superpowers/specs/2026-12-12-follow-lists-design.md).
+ * 상대가 나를 언팔로우한 것과 같고, 내가 상대를 팔로우하는 관계는 남는다.
  */
 export function removeFollower(userId: number) {
   return api.delete<unknown>(`/api/v1/users/me/followers/${userId}`);

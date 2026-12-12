@@ -220,6 +220,22 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/follows', params: { tab } });
   });
 
+  test('다른 화면이 내 프로필을 다시 받게 해도 당겨서 새로고침 표시는 켜지지 않는다', async () => {
+    await render(<ProfileScreen />);
+    await screen.findByText('TaeTae');
+    // 팔로워 삭제처럼 다른 화면이 내 프로필 숫자를 다시 받게 한다. 응답은 붙잡아 둔다
+    mockGetMyProfile.mockReturnValue(new Promise(() => {}));
+
+    await act(async () => {
+      clients[0].invalidateQueries({ queryKey: ['me'] });
+      // TanStack Query는 상태 변화를 모아서 다음 틱에 알린다
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    // 화면이 가려진 동안 표시가 켜졌다 꺼지면 iOS가 목록을 아래로 밀어 둔 채 멈춘다
+    expect(screen.getByTestId('profile-grid').props.refreshControl.props.refreshing).toBe(false);
+  });
+
   test('운동기록 숫자는 버튼이 아니다', async () => {
     await render(<ProfileScreen />);
 

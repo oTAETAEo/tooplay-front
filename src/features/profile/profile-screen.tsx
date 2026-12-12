@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -40,6 +41,9 @@ export function ProfileScreen() {
 
   const profile = useMyProfile();
   const grid = useMyProfileGrid();
+  // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다. 다른 화면이 내 프로필을 다시 받게 할 때(팔로워 삭제 등)
+  // 켜면, 이 화면이 가려진 동안 표시가 켜졌다 꺼져 iOS가 목록을 아래로 밀어 둔 채 멈춘다.
+  const [pulling, setPulling] = useState(false);
 
   // 페이지 사이에 새 글이 올라오면 같은 글이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
   const items = uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []);
@@ -98,13 +102,16 @@ export function ProfileScreen() {
         onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
-            refreshing={(profile.isRefetching || grid.isRefetching) && !grid.isFetchingNextPage}
+            refreshing={pulling}
             onRefresh={() => {
-              profile.refetch().then(showError);
-              // 칸이 없으면 격자 자리의 에러 화면이 이미 알리므로 토스트를 겹쳐 띄우지 않는다
-              grid.refetch().then((result) => {
-                if (items.length > 0) showError(result);
-              });
+              setPulling(true);
+              Promise.all([
+                profile.refetch().then(showError),
+                // 칸이 없으면 격자 자리의 에러 화면이 이미 알리므로 토스트를 겹쳐 띄우지 않는다
+                grid.refetch().then((result) => {
+                  if (items.length > 0) showError(result);
+                }),
+              ]).finally(() => setPulling(false));
             }}
             tintColor={colors.accent}
           />

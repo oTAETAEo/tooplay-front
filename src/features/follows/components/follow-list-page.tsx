@@ -39,6 +39,8 @@ export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProp
   const [text, setText] = useState('');
   const keyword = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   const list = useFollowList(tab, keyword);
+  // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다. X로 지운 뒤 목록을 다시 받을 때마다 켜면 목록이 출렁인다
+  const [pulling, setPulling] = useState(false);
 
   // 페이지 사이에 관계가 바뀌면 같은 사람이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
   const users = uniqueByUserId(list.data?.pages.flatMap((page) => page.items) ?? []);
@@ -84,8 +86,14 @@ export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProp
         keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
-            refreshing={list.isRefetching && !list.isFetchingNextPage}
-            onRefresh={() => list.refetch().then(showError)}
+            refreshing={pulling}
+            onRefresh={() => {
+              setPulling(true);
+              list
+                .refetch()
+                .then(showError)
+                .finally(() => setPulling(false));
+            }}
             tintColor={colors.accent}
           />
         }

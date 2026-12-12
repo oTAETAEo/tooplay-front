@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   Alert,
   Animated,
+  Keyboard,
   type FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -15,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useMyProfile } from '@/shared/api/me';
 import { getErrorMessage } from '@/shared/i18n';
-import { useTheme } from '@/shared/theme';
+import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, Icon, useToast } from '@/shared/ui';
 
 import { FollowListPage } from './components/follow-list-page';
@@ -50,7 +51,12 @@ export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
   const [scrollX] = useState(() => new Animated.Value(initialIndex * width));
   const pagerRef = useRef<FlatList<FollowTab>>(null);
 
-  const showError = (error: unknown) => toast.show(getErrorMessage(error));
+  // 토스트는 화면 아래에 뜬다. 검색 중이면 키보드에 가리니 내리고 띄운다
+  // (확인 창을 띄우기 전에 내려도 창이 닫히면 iOS가 검색창에 키보드를 다시 올린다)
+  const showError = (error: unknown) => {
+    Keyboard.dismiss();
+    toast.show(getErrorMessage(error));
+  };
   const removeFollower = useRemoveFollow('followers', { onError: showError });
   const unfollow = useRemoveFollow('followings', { onError: showError });
 
@@ -97,6 +103,7 @@ export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
           style={[
             styles.title,
             {
+              fontFamily: fontFamily.semiBold,
               left: layout.screenMargin + BACK_ICON_SIZE,
               right: layout.screenMargin + BACK_ICON_SIZE,
             },
