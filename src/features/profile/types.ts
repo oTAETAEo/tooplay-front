@@ -1,4 +1,3 @@
-import type { MyProfile } from '@/shared/api/me';
 
 export type MediaContentType = 'PHOTO' | 'VIDEO';
 
