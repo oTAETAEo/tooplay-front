@@ -9,18 +9,28 @@ import { AppText, Icon, useToast } from '@/shared/ui';
 
 import { usePostWorkout } from '../queries';
 import type { PickedMedia } from '../types';
-import { INITIAL_EDIT, isEdited, type EditState } from './edit-state';
+import {
+  INITIAL_EDIT,
+  isEdited,
+  type EditLayer,
+  type EditState,
+  type TextColor,
+  type TextLayer,
+} from './edit-state';
+import { textLayerBox } from './edited-photo';
 import { AdjustSheet } from './adjust-sheet';
 import { EditorCanvas } from './editor-canvas';
 import { EditorThumbnails } from './editor-thumbnails';
 import { EditorToolbar, type EditorTool } from './editor-toolbar';
 import { FilterSheet } from './filter-sheet';
+import { LayerHandle } from './layer-handle';
 import { finishEditing } from './finish-editing';
 import type { Size } from './geometry';
 import { RatioSheet } from './ratio-sheet';
 import { renderEditedPhoto } from './render-photo';
 import { readSkiaImage } from './skia-photo';
 import { availableStickers } from './sticker-text';
+import { TextInputOverlay } from './text-input-overlay';
 import {
   useEditorFonts,
   useEditorLook,
@@ -88,6 +98,35 @@ export function EditorStep({
   const stickers = availableStickers(workout.data);
 
   const setState = (next: EditState) => onEditsChange({ ...edits, [current.uri]: next });
+  const updateLayer = (id: string, patch: Partial<EditLayer>) =>
+    setState({
+      ...state,
+      layers: state.layers.map((layer) =>
+        layer.id === id ? ({ ...layer, ...patch } as EditLayer) : layer,
+      ),
+    });
+  const removeLayer = (id: string) =>
+    setState({ ...state, layers: state.layers.filter((layer) => layer.id !== id) });
+
+  // 텍스트 도구: 새 글자(layerId null) 또는 놓인 글자 고치기
+  const [textEditing, setTextEditing] = useState<{ layerId: string | null } | null>(null);
+  const editingLayer = state.layers.find(
+    (layer): layer is TextLayer => layer.kind === 'text' && layer.id === textEditing?.layerId,
+  );
+  const finishText = (text: string, color: TextColor) => {
+    const id = textEditing?.layerId ?? null;
+    setTextEditing(null);
+    if (id === null) {
+      if (!text) return;
+      const layer: TextLayer = { id: newLayerId(), kind: 'text', text, color, transform: CENTER };
+      setState({ ...state, layers: [...state.layers, layer] });
+    } else if (text) {
+      updateLayer(id, { text, color });
+    } else {
+      removeLayer(id);
+    }
+  };
+  const [draggingLayer, setDraggingLayer] = useState(false);
   const edited = items.map(
     (item) => item.type === 'PHOTO' && !!edits[item.uri] && isEdited(edits[item.uri]),
   );
@@ -124,7 +163,10 @@ export function EditorStep({
 
   // 열린 도구 시트와 시트를 연 때의 편집(취소하면 되돌린다)
   const [sheet, setSheet] = useState<{ tool: EditorTool; start: EditState } | null>(null);
-  const openTool = (tool: EditorTool) => setSheet({ tool, start: state });
+  const openTool = (tool: EditorTool) => {
+    if (tool === 'text') setTextEditing({ layerId: null });
+    else setSheet({ tool, start: state });
+  };
   const sheetProps = {
     state,
     onChange: setState,
@@ -187,8 +229,55 @@ export function EditorStep({
             box={box}
             fonts={fonts}
             look={look}
+            hiddenLayerId={textEditing?.layerId ?? null}
             onCropChange={(crop) => setState({ ...state, crop })}
-          />
+          >
+            {(frame) => (
+              <>
+                {state.layers.map((layer) => (
+                  <LayerHandle
+                    key={layer.id}
+                    layer={layer}
+                    frame={frame}
+                    baseSize={
+                      layer.kind === 'text' && fonts
+                        ? textLayerBox({ ...layer, transform: CENTER }, frame, fonts)
+                        : { width: 0, height: 0 }
+                    }
+                    label={
+                      layer.kind === 'text'
+                        ? t('postEdit.editor.text.layer', { text: layer.text })
+                        : t('postEdit.editor.overlay.layer')
+                    }
+                    onChange={(transform) => updateLayer(layer.id, { transform })}
+                    onRemove={() => removeLayer(layer.id)}
+                    onEdit={
+                      layer.kind === 'text'
+                        ? () => setTextEditing({ layerId: layer.id })
+                        : undefined
+                    }
+                    onDragChange={setDraggingLayer}
+                  />
+                ))}
+                {draggingLayer && (
+                  <View
+                    pointerEvents="none"
+                    accessibilityLabel={t('postEdit.editor.text.trash')}
+                    style={[
+                      styles.trash,
+                      {
+                        left: frame.width / 2 - TRASH_SIZE / 2,
+                        borderRadius: radius.full,
+                        backgroundColor: colors.mediaControl,
+                      },
+                    ]}
+                  >
+                    <Icon name="delete" size={22} color={colors.mediaText} />
+                  </View>
+                )}
+              </>
+            )}
+          </EditorCanvas>
         )}
       </View>
 
@@ -237,8 +326,26 @@ export function EditorStep({
           </View>
         </>
       )}
+
+      {textEditing && (
+        <TextInputOverlay
+          initial={
+            editingLayer ? { text: editingLayer.text, color: editingLayer.color } : undefined
+          }
+          look={look}
+          onDone={finishText}
+        />
+      )}
     </View>
   );
+}
+
+const CENTER = { x: 0.5, y: 0.5, scale: 1, rotation: 0 };
+/** 휴지통 지름 */
+const TRASH_SIZE = 48;
+
+function newLayerId() {
+  return `layer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 const styles = StyleSheet.create({
@@ -268,6 +375,14 @@ const styles = StyleSheet.create({
     paddingTop: SECTION_GAP,
   },
   thumbs: { flex: 1 },
+  trash: {
+    position: 'absolute',
+    bottom: 12,
+    width: TRASH_SIZE,
+    height: TRASH_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   next: {
     height: NEXT_HEIGHT,
     paddingHorizontal: 16,

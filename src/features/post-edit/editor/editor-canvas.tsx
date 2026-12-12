@@ -18,7 +18,7 @@ type EditorCanvasProps = {
   look: EditorLook;
   hiddenLayerId?: string | null;
   onCropChange: (crop: EditCrop) => void;
-  /** 틀 위에 겹칠 것(글자·스티커 손잡이). 틀 크기를 받는다 */
+  /** 틀 위에 겹칠 것(글자·스티커 손잡이, 휴지통). 틀 크기를 받는다 */
   children?: (frame: Size) => ReactNode;
 };
 
@@ -76,25 +76,28 @@ export function EditorCanvas({
 
   return (
     <View style={[styles.box, { width: box.width, height: box.height }]}>
-      <GestureDetector gesture={Gesture.Simultaneous(pan, pinch)}>
-        <View
-          accessible
-          accessibilityLabel={t('postEdit.editor.canvas')}
-          style={{ width: frame.width, height: frame.height }}
-        >
-          <Canvas style={StyleSheet.absoluteFill}>
-            <EditedPhoto
-              image={image}
-              state={state}
-              frame={frame}
-              fonts={fonts}
-              look={look}
-              hiddenLayerId={hiddenLayerId}
-            />
-          </Canvas>
-          {children?.(frame)}
-        </View>
-      </GestureDetector>
+      <View style={{ width: frame.width, height: frame.height }}>
+        <GestureDetector gesture={Gesture.Simultaneous(pan, pinch)}>
+          <View
+            accessible
+            accessibilityLabel={t('postEdit.editor.canvas')}
+            style={StyleSheet.absoluteFill}
+          >
+            <Canvas style={StyleSheet.absoluteFill}>
+              <EditedPhoto
+                image={image}
+                state={state}
+                frame={frame}
+                fonts={fonts}
+                look={look}
+                hiddenLayerId={hiddenLayerId}
+              />
+            </Canvas>
+          </View>
+        </GestureDetector>
+        {/* 글자·스티커 손잡이는 사진 제스처 밖에 두어 서로 다투지 않게 한다 */}
+        {children?.(frame)}
+      </View>
     </View>
   );
 }
