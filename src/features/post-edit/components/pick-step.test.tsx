@@ -251,14 +251,18 @@ test('사진 접근을 막았으면 설정 열기를 보인다', async () => {
   expect(getLibraryPage).not.toHaveBeenCalled();
 });
 
-test('일부 사진만 허용했으면 더 선택하기로 시스템 선택 창을 연다', async () => {
+test('일부 사진만 허용했으면 알리고, 관리로 시스템 선택 창을 연다', async () => {
   jest.mocked(ensureLibraryAccess).mockResolvedValueOnce('limited');
   await renderPicker();
   const user = userEvent.setup();
 
   await screen.findAllByRole('button', { name: '사진' });
-  expect(screen.getByText('허용한 사진만 보여요.')).toBeOnTheScreen();
-  await user.press(screen.getByRole('button', { name: '더 선택하기' }));
+  expect(
+    screen.getByText(
+      '선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을 TOOPLAY 앱에 부여했습니다.',
+    ),
+  ).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: '관리' }));
 
   expect(openLibrarySelection).toHaveBeenCalled();
 });

@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatMonthDay } from '@/shared/lib/date';
-import { layout, useTheme } from '@/shared/theme';
+import { fontFamily, layout, useTheme } from '@/shared/theme';
 import {
   AppText,
   EmptyView,
@@ -50,6 +50,11 @@ const TOUCH = 44;
 const PREVIEW_MAX_HEIGHT_RATIO = 0.4;
 /** 앨범 이름 줄 높이 */
 const ALBUM_ROW_HEIGHT = 48;
+/**
+ * 아래 영역(앨범 줄, 권한 안내, 격자)은 미리보기 위에 겹친 바텀시트 모양이다(인스타그램 새 게시물처럼).
+ * 윗모서리를 둥글게 해 미리보기 아래를 이만큼 덮는다. 격자를 올리면 시트가 미리보기를 덮으며 올라간다.
+ */
+const SHEET_RADIUS = 16;
 /** 격자: 4열, 칸 사이 1(인스타그램 새 게시물 격자처럼 거의 붙어 있다) */
 const COLUMNS = 4;
 const GRID_GAP = 1;
@@ -223,7 +228,7 @@ export function PickStep({
   );
 
   const albumRow = (
-    <View style={[styles.albumRow, { backgroundColor: colors.surface }]}>
+    <View style={styles.albumRow}>
       <Pressable
         onPress={() => setShowAlbums((open) => !open)}
         accessibilityRole="button"
@@ -232,7 +237,7 @@ export function PickStep({
         accessibilityState={{ expanded: showAlbums }}
         style={styles.albumButton}
       >
-        <AppText variant="l" numberOfLines={1} style={styles.albumTitle}>
+        <AppText variant="m" numberOfLines={1} style={styles.albumTitle}>
           {album?.title ?? t('postEdit.picker.recent')}
         </AppText>
         <View style={showAlbums ? styles.flipped : undefined}>
@@ -242,7 +247,7 @@ export function PickStep({
       {!showAlbums && (
         <View style={styles.albumRight}>
           {multiple && (
-            <AppText variant="s" tone="secondary">
+            <AppText variant="xs" tone="secondary">
               {t('postEdit.picker.selectedCount', { n: count, max: remaining })}
             </AppText>
           )}
@@ -261,7 +266,7 @@ export function PickStep({
             ]}
           >
             <Icon name="filterNone" size={16} color={multiple ? colors.onPrimary : colors.text} />
-            <AppText variant="s" style={{ color: multiple ? colors.onPrimary : colors.text }}>
+            <AppText variant="xs" style={{ color: multiple ? colors.onPrimary : colors.text }}>
               {t('postEdit.picker.multiSelectShort')}
             </AppText>
           </Pressable>
@@ -271,15 +276,32 @@ export function PickStep({
   );
 
   const limitedBanner = access === 'limited' && (
-    <View style={[styles.limited, { backgroundColor: colors.surfaceSubtle }]}>
-      <AppText variant="s" tone="secondary" style={styles.limitedText}>
+    <View style={styles.limited}>
+      <AppText variant="xs" tone="secondary" style={styles.limitedText}>
         {t('postEdit.picker.limited')}
       </AppText>
       <Pressable onPress={() => openLibrarySelection()} accessibilityRole="button" hitSlop={8}>
-        <AppText variant="s" style={{ color: colors.primary }}>
-          {t('postEdit.picker.selectMore')}
+        <AppText variant="s" style={styles.manage}>
+          {t('postEdit.picker.manage')}
         </AppText>
       </Pressable>
+    </View>
+  );
+
+  // 바텀시트 머리: 미리보기 아래를 둥근 윗모서리로 덮고, 그 안에 앨범 줄과 권한 안내를 둔다
+  const sheetHead = (
+    <View
+      style={[
+        styles.sheetHead,
+        {
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: SHEET_RADIUS,
+          borderTopRightRadius: SHEET_RADIUS,
+        },
+      ]}
+    >
+      {albumRow}
+      {limitedBanner}
     </View>
   );
 
@@ -324,8 +346,7 @@ export function PickStep({
       return (
         <>
           {granted && previewView}
-          {granted && albumRow}
-          {limitedBanner}
+          {granted ? sheetHead : limitedBanner}
           <View style={styles.body}>{state}</View>
         </>
       );
@@ -373,8 +394,7 @@ export function PickStep({
           onLayout={(event) => setOverlayHeight(event.nativeEvent.layout.height)}
         >
           {previewView}
-          {albumRow}
-          {limitedBanner}
+          {sheetHead}
         </Animated.View>
         {dateLabel && (
           <Animated.View
@@ -389,7 +409,7 @@ export function PickStep({
               },
             ]}
           >
-            <AppText variant="s" style={{ color: colors.mediaText }}>
+            <AppText variant="xs" style={{ color: colors.mediaText }}>
               {dateLabel}
             </AppText>
           </Animated.View>
@@ -410,7 +430,7 @@ export function PickStep({
           >
             <Icon name="close" color={colors.text} />
           </Pressable>
-          <AppText variant="l" accessibilityRole="header">
+          <AppText variant="m" accessibilityRole="header" style={styles.title}>
             {t('postEdit.picker.title')}
           </AppText>
           <Pressable
@@ -458,7 +478,7 @@ const styles = StyleSheet.create({
   fitButton: {
     position: 'absolute',
     left: 12,
-    bottom: 12,
+    bottom: 12 + SHEET_RADIUS,
     width: FIT_BUTTON,
     height: FIT_BUTTON,
     alignItems: 'center',
@@ -472,7 +492,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   albumButton: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
-  albumTitle: { flexShrink: 1 },
+  title: { fontFamily: fontFamily.semiBold },
+  albumTitle: { flexShrink: 1, fontFamily: fontFamily.semiBold },
+  // 윗모서리만큼 미리보기를 덮고 그만큼 위를 비워, 앨범 줄 자리는 그대로 둔다(접혔을 때 잘리지 않게)
+  sheetHead: { marginTop: -SHEET_RADIUS, paddingTop: SHEET_RADIUS },
   albumRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   multiButton: {
     flexDirection: 'row',
@@ -486,10 +509,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: layout.screenMargin,
-    paddingVertical: 8,
-    gap: 8,
+    paddingTop: 4,
+    paddingBottom: 12,
+    gap: 16,
   },
-  limitedText: { flex: 1 },
+  limitedText: { flex: 1, fontFamily: fontFamily.regular },
+  manage: { fontFamily: fontFamily.semiBold },
   body: { flex: 1, overflow: 'hidden' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
   dateBadge: {
