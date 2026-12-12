@@ -4,11 +4,12 @@ import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
 
-import { getShokFeed, likePost } from './api';
+import { getShokFeed, getShokPost, likePost } from './api';
 import {
   adjustShokCommentCount,
   shokKeys,
   useShokFeed,
+  useShokPost,
   useToggleFollow,
   useToggleShokLike,
 } from './queries';
@@ -18,6 +19,7 @@ import type { ShokFeedPage, ShokPost } from './types';
 jest.mock('./api', () => ({
   SHOK_FEED_PAGE_SIZE: 20,
   getShokFeed: jest.fn(),
+  getShokPost: jest.fn(),
   likePost: jest.fn(),
   unlikePost: jest.fn(),
 }));
@@ -27,6 +29,7 @@ jest.mock('@/shared/api/follow', () => ({
   unfollowUser: jest.fn(),
 }));
 const mockGetShokFeed = jest.mocked(getShokFeed);
+const mockGetShokPost = jest.mocked(getShokPost);
 const mockLikePost = jest.mocked(likePost);
 const mockFollowUser = jest.mocked(followUser);
 const mockUnfollowUser = jest.mocked(unfollowUser);
@@ -186,5 +189,110 @@ describe('adjustShokCommentCount', () => {
 
     expect(() => adjustShokCommentCount(client, 1, 1)).not.toThrow();
     expect(client.getQueryData(shokKeys.feed())).toBeUndefined();
+  });
+});
+
+describe('useShokPost', () => {
+  test('글 하나를 받아 단건 캐시에 둔다', async () => {
+    mockGetShokPost.mockResolvedValueOnce(makeShokPost({ id: 5 }));
+    const client = createClient();
+    const { result } = await renderHook(() => useShokPost(5), { wrapper: wrapperFor(client) });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockGetShokPost).toHaveBeenCalledWith(5);
+    expect(client.getQueryData<ShokPost>(shokKeys.post(5))?.id).toBe(5);
+  });
+
+  test('enabled가 false면 받지 않는다', async () => {
+    const client = createClient();
+    await renderHook(() => useShokPost(5, { enabled: false }), { wrapper: wrapperFor(client) });
+
+    expect(mockGetShokPost).not.toHaveBeenCalled();
+  });
+});
+
+describe('단건 캐시 갱신', () => {
+  const author = { userId: 7, nickname: 'n', profile_image_url: null };
+  const clientWithSingles = () => {
+    const client = seededClient([makeShokPost({ id: 1, author })]);
+    client.setQueryData(shokKeys.post(1), makeShokPost({ id: 1, author }));
+    client.setQueryData(shokKeys.post(2), makeShokPost({ id: 2, author }));
+    return client;
+  };
+  const single = (client: QueryClient, id: number) =>
+    client.getQueryData<ShokPost>(shokKeys.post(id));
+
+  test('팔로우하면 목록과 모든 단건 캐시가 함께 바뀐다', async () => {
+    mockFollowUser.mockResolvedValueOnce({ targetUserId: 7 });
+    const client = clientWithSingles();
+    const { result } = await renderHook(() => useToggleFollow(), { wrapper: wrapperFor(client) });
+
+    await act(async () => result.current.mutate({ userId: 7, following: true }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(postsOf(client)[0]?.social?.isFollowing).toBe(true);
+    expect(single(client, 1)?.social?.isFollowing).toBe(true);
+    expect(single(client, 2)?.social?.isFollowing).toBe(true);
+  });
+
+  test('팔로우가 실패하면 단건 캐시도 되돌린다', async () => {
+    mockFollowUser.mockRejectedValueOnce(new Error('fail'));
+    const onError = jest.fn();
+    const client = clientWithSingles();
+    const { result } = await renderHook(() => useToggleFollow({ onError }), {
+      wrapper: wrapperFor(client),
+    });
+
+    await act(async () => result.current.mutate({ userId: 7, following: true }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(single(client, 1)?.social?.isFollowing).toBe(false);
+    expect(single(client, 2)?.social?.isFollowing).toBe(false);
+  });
+
+  test('좋아요하면 단건 캐시의 수가 오르고 실패하면 되돌린다', async () => {
+    mockLikePost.mockResolvedValueOnce(undefined);
+    const client = clientWithSingles();
+    const { result } = await renderHook(() => useToggleShokLike(), { wrapper: wrapperFor(client) });
+
+    await act(async () => result.current.mutate({ postId: 1, liked: true }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(single(client, 1)?.social).toMatchObject({ isLiked: true, likeCount: 253001 });
+    expect(single(client, 2)?.social).toMatchObject({ isLiked: false, likeCount: 253000 });
+  });
+
+  test('좋아요가 실패하면 단건 캐시도 되돌린다', async () => {
+    mockLikePost.mockRejectedValueOnce(new Error('fail'));
+    const onError = jest.fn();
+    const client = clientWithSingles();
+    const { result } = await renderHook(() => useToggleShokLike({ onError }), {
+      wrapper: wrapperFor(client),
+    });
+
+    await act(async () => result.current.mutate({ postId: 1, liked: true }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(single(client, 1)?.social).toMatchObject({ isLiked: false, likeCount: 253000 });
+  });
+
+  test('댓글 수를 맞추면 단건 캐시도 바뀐다', () => {
+    const client = clientWithSingles();
+
+    adjustShokCommentCount(client, 1, 1);
+
+    expect(single(client, 1)?.social?.commentCount).toBe(1140);
+    expect(single(client, 2)?.social?.commentCount).toBe(1139);
+  });
+
+  test('좋아요를 누르면 진행 중인 단건 조회를 취소한다', async () => {
+    mockLikePost.mockResolvedValueOnce(undefined);
+    const client = clientWithSingles();
+    const cancel = jest.spyOn(client, 'cancelQueries');
+    const { result } = await renderHook(() => useToggleShokLike(), { wrapper: wrapperFor(client) });
+
+    await act(async () => result.current.mutate({ postId: 1, liked: true }));
+
+    expect(cancel).toHaveBeenCalledWith({ queryKey: ['shok', 'post'] });
   });
 });

@@ -1,6 +1,7 @@
 import {
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -8,12 +9,15 @@ import {
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
 
-import { getShokFeed, likePost, unlikePost } from './api';
+import { getShokFeed, getShokPost, likePost, unlikePost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
 
 export const shokKeys = {
   all: ['shok'] as const,
   feed: () => [...shokKeys.all, 'feed'] as const,
+  /** 단건 캐시 전체의 앞부분. 좋아요, 팔로우가 모든 단건을 함께 고칠 때 쓴다 */
+  posts: () => [...shokKeys.all, 'post'] as const,
+  post: (postId: number) => [...shokKeys.posts(), postId] as const,
 };
 
 type FeedData = InfiniteData<ShokFeedPage, number>;
@@ -28,24 +32,45 @@ export function useShokFeed() {
   });
 }
 
-/** 캐시의 모든 글 중 고를 글의 소셜 정보만 바꾼다. 소셜 정보가 없는 글은 그대로 둔다. */
+/** 쇽 글 하나. 검색 격자에서 연 글처럼 목록에 없는 글을 보여 줄 때 쓴다. */
+export function useShokPost(postId: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: shokKeys.post(postId),
+    queryFn: () => getShokPost(postId),
+    enabled,
+  });
+}
+
+/** 캐시의 모든 글(목록과 단건) 중 고를 글의 소셜 정보만 바꾼다. 소셜 정보가 없는 글은 그대로 둔다. */
 function updateSocial(
   queryClient: QueryClient,
   match: (post: ShokPost) => boolean,
   update: (social: ShokPostSocial) => ShokPostSocial,
 ) {
+  const updatePost = (post: ShokPost) =>
+    post.social && match(post) ? { ...post, social: update(post.social) } : post;
+
   queryClient.setQueryData<FeedData>(shokKeys.feed(), (data) => {
     if (!data) return data;
     return {
       ...data,
       pages: data.pages.map((page) => ({
         ...page,
-        activitySimples: page.activitySimples.map((post) =>
-          post.social && match(post) ? { ...post, social: update(post.social) } : post,
-        ),
+        activitySimples: page.activitySimples.map(updatePost),
       })),
     };
   });
+  queryClient.setQueriesData<ShokPost>({ queryKey: shokKeys.posts() }, (post) =>
+    post ? updatePost(post) : post,
+  );
+}
+
+/** 진행 중인 목록, 단건 조회를 멈춘다. 늦게 온 응답이 방금 바꾼 화면을 덮어쓰지 않게 한다. */
+async function cancelShokQueries(queryClient: QueryClient) {
+  await Promise.all([
+    queryClient.cancelQueries({ queryKey: shokKeys.feed() }),
+    queryClient.cancelQueries({ queryKey: shokKeys.posts() }),
+  ]);
 }
 
 function setLiked(queryClient: QueryClient, postId: number, liked: boolean) {
@@ -80,7 +105,7 @@ export function useToggleShokLike({ onError }: { onError?: (error: unknown) => v
   return useMutation({
     mutationFn: ({ postId, liked }: ToggleLike) => (liked ? likePost(postId) : unlikePost(postId)),
     onMutate: async ({ postId, liked }) => {
-      await queryClient.cancelQueries({ queryKey: shokKeys.feed() });
+      await cancelShokQueries(queryClient);
       setLiked(queryClient, postId, liked);
     },
     onError: (error, { postId, liked }) => {
@@ -103,7 +128,7 @@ export function useToggleFollow({ onError }: { onError?: (error: unknown) => voi
     mutationFn: ({ userId, following }: ToggleFollow) =>
       following ? followUser(userId) : unfollowUser(userId),
     onMutate: async ({ userId, following }) => {
-      await queryClient.cancelQueries({ queryKey: shokKeys.feed() });
+      await cancelShokQueries(queryClient);
       setFollowing(queryClient, userId, following);
     },
     onError: (error, { userId, following }) => {
