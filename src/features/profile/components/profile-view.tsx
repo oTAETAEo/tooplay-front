@@ -85,7 +85,7 @@ export function ProfileView({
   const emptyGrid = () => {
     if (lockedScope)
       return (
-        <View style={styles.state}>
+        <View style={styles.locked}>
           <PrivateProfileNotice scope={lockedScope} />
         </View>
       );
@@ -125,6 +125,8 @@ export function ProfileView({
             <ActivityIndicator style={styles.footer} color={colors.accent} />
           ) : undefined
         }
+        // 잠긴 화면은 머리 아래 남은 자리의 가운데에 둔다
+        contentContainerStyle={contentsHidden ? styles.fill : undefined}
         columnWrapperStyle={styles.row}
         onEndReached={() => {
           if (!contentsHidden && grid.hasNextPage && !grid.isFetchingNextPage)
@@ -196,5 +198,7 @@ const styles = StyleSheet.create({
   header: { borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: GRID_GAP },
   row: { gap: GRID_GAP, marginBottom: GRID_GAP },
   state: { paddingVertical: 48 },
+  fill: { flexGrow: 1 },
+  locked: { flex: 1, justifyContent: 'center', paddingVertical: 48 },
   footer: { paddingVertical: 16 },
 });
