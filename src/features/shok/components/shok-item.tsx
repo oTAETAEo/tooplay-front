@@ -11,8 +11,8 @@ import { ShokActions } from './shok-actions';
 import { ShokAuthor } from './shok-author';
 import { ShokMedia } from './shok-media';
 
-/** 시안(shok-mockup.png, 2.5배) 아래 글자 왼쪽 여백 60px ÷ 2.5 */
-const TEXT_LEFT = 24;
+/** 아래 글자 왼쪽 여백. 시안(60px ÷ 2.5 = 24)보다 화면 왼쪽에 붙였다(사용자 결정, 2026-12-12) */
+const TEXT_LEFT = 12;
 /** 시안 오른쪽 버튼, 팔로우 버튼의 오른쪽 여백 41px ÷ 2.5 */
 const RIGHT = 16;
 /** 기록 줄(백엔드에 값이 없어 숨김) 대신 본문 아래를 비우는 높이 */
