@@ -29,5 +29,9 @@
   "video": "動画",
   "mapStart": "START",
   "mapFinish": "FINISH",
-  "openProfile": "{{name}}のプロフィールを見る"
+  "openProfile": "{{name}}のプロフィールを見る",
+  "mute": "音声をオフ",
+  "unmute": "音声をオン",
+  "play": "再生",
+  "pause": "一時停止"
 }

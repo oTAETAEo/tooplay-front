@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   Pressable,
@@ -16,6 +17,7 @@ import { getErrorMessage } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { openPostComments } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
+import { useAppActive } from '@/shared/lib/use-app-active';
 import { layout, useTheme } from '@/shared/theme';
 import {
   AppText,
@@ -76,6 +78,8 @@ export function PostDetailScreen({
   const { width } = useWindowDimensions();
   const toast = useToast();
   const [pastHero, setPastHero] = useState(false);
+  const focused = useIsFocused();
+  const appActive = useAppActive();
   // 지도를 두 손가락으로 확대하거나 끄는 동안 화면이 같이 위아래로 움직이지 않게 스크롤을 멈춘다
   const [mapTouching, setMapTouching] = useState(false);
   const handleMapTouching = useCallback((touching: boolean) => setMapTouching(touching), []);
@@ -167,6 +171,8 @@ export function PostDetailScreen({
   // 영역이 없으면 첫 칸부터 글자가 상태 표시줄 밑으로 지나가니 처음부터 띠를 깐다
   const stripAt = showHero ? heroHeight - insets.top : 0;
   const stripVisible = !showHero || pastHero;
+  // 글 상세가 맨 위에 있고(댓글 시트나 다른 화면이 덮지 않고) 맨 위 영역이 보일 때만 동영상을 재생한다
+  const videoActive = focused && appActive && !pastHero;
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = event.nativeEvent.contentOffset.y > stripAt;
     if (next !== pastHero) setPastHero(next);
@@ -193,6 +199,7 @@ export function PostDetailScreen({
                 width={width}
                 height={heroHeight}
                 onMapTouchingChange={handleMapTouching}
+                videoActive={videoActive}
               />
             ) : (
               <View

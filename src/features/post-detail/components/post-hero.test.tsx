@@ -55,7 +55,7 @@ describe('PostHero', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  test('동영상은 재생 표시를 단다', async () => {
+  test('동영상은 그 자리에서 재생하고 소리 버튼을 단다', async () => {
     const post = makePostDetail({
       map: null,
       images: [
@@ -67,8 +67,11 @@ describe('PostHero', () => {
         },
       ],
     });
-    await render(<PostHero map={post.map} images={post.images} width={360} height={360} />);
-    expect(screen.getByLabelText('동영상')).toBeOnTheScreen();
+    await render(
+      <PostHero map={post.map} images={post.images} width={360} height={360} videoActive />,
+    );
+    expect(screen.getByRole('button', { name: '일시 정지' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '소리 켜기' })).toBeOnTheScreen();
   });
 
   test('둘 다 없으면 hasHero가 false이고 아무것도 그리지 않는다', async () => {

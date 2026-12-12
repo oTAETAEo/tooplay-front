@@ -28,6 +28,8 @@ type PostHeroProps = {
   height: number;
   /** 지도에 손가락이 닿아 있는지 알린다(RouteMap의 onTouchingChange) */
   onMapTouchingChange?: (touching: boolean) => void;
+  /** 글 상세가 보이고 이 영역이 화면에 있을 때 true. 사진 넘겨보기의 동영상을 재생한다 */
+  videoActive?: boolean;
 };
 
 /**
@@ -40,6 +42,7 @@ export const PostHero = memo(function PostHero({
   width,
   height,
   onMapTouchingChange,
+  videoActive = false,
 }: PostHeroProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -57,7 +60,7 @@ export const PostHero = memo(function PostHero({
   return (
     <View>
       {photosVisible || !config || !map ? (
-        <PhotoPager images={images} width={width} height={height} />
+        <PhotoPager images={images} width={width} height={height} active={videoActive} />
       ) : (
         <RouteMap
           map={map}

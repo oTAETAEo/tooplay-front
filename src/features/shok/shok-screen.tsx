@@ -16,13 +16,13 @@ import { getErrorMessage } from '@/shared/i18n';
 import { useOpenPost } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueById } from '@/shared/lib/unique';
+import { useAppActive } from '@/shared/lib/use-app-active';
 import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
 import { ShokItem } from './components/shok-item';
 import { useShokFeed, useToggleFollow, useToggleShokLike } from './queries';
 import type { ShokPost } from './types';
-import { useAppActive } from './use-app-active';
 
 /** 미디어가 여러 장일 때 장 위치 점을 상태 표시줄 아래 이만큼 띄운다 */
 const DOTS_TOP_GAP = 12;

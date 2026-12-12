@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
-import { PageDots, usePageIndex, VideoBadge } from '@/shared/ui';
+import { InlineVideo, PageDots, usePageIndex, VideoBadge } from '@/shared/ui';
 
 import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import type { HomePost, HomePostMedia } from '../types';
@@ -13,7 +13,7 @@ type Slide =
   | { kind: 'media'; key: string; media: HomePostMedia }
   | { kind: 'map'; key: string; map: NonNullable<HomePost['map']>; config: MapboxConfig };
 
-/** 사진, 동영상 썸네일 순서 그대로 두고 경로 지도를 마지막 장으로 붙인다. 토큰이 없으면 지도는 뺀다. */
+/** 사진, 동영상 순서 그대로 두고 경로 지도를 마지막 장으로 붙인다. 토큰이 없으면 지도는 뺀다. */
 function toSlides(post: HomePost): Slide[] {
   const slides: Slide[] = post.media.map((media) => ({
     kind: 'media',
@@ -31,12 +31,27 @@ type MediaCarouselProps = {
   post: HomePost;
   /** 화면 가로. 한 장은 이 크기의 정사각형이다 */
   width: number;
-  /** 사진이나 지도를 누르면 부른다 */
+  /** 사진이나 지도를 누르면 부른다. 동영상은 누르면 멈추고 다시 튼다 */
   onOpen: () => void;
+  /** 화면에 가장 잘 보이는 글이고 홈 탭이 보일 때 true. 이때 지금 장의 동영상을 재생한다 */
+  active?: boolean;
+  /** 지금 글이나 바로 앞뒤 글이면 true. 이때만 동영상 플레이어를 만들어 미리 받아 둔다 */
+  preload?: boolean;
+  /** 피드 전체가 함께 쓰는 소리 꺼짐 상태 */
+  muted?: boolean;
+  onToggleMuted?: () => void;
 };
 
 /** 인스타그램처럼 화면 가로를 꽉 채운 정사각형을 한 장씩 넘겨 본다. */
-export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
+export function MediaCarousel({
+  post,
+  width,
+  onOpen,
+  active = false,
+  preload = false,
+  muted = true,
+  onToggleMuted = () => undefined,
+}: MediaCarouselProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { index, onMomentumScrollEnd } = usePageIndex(width);
@@ -44,7 +59,7 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
 
   if (slides.length === 0) return null;
 
-  const renderSlide = ({ item }: { item: Slide }) => {
+  const renderSlide = ({ item, index: slideIndex }: { item: Slide; index: number }) => {
     if (item.kind === 'map') {
       return (
         <Pressable
@@ -60,6 +75,22 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
       );
     }
     const isVideo = item.media.type === 'VIDEO';
+    if (isVideo && preload) {
+      return (
+        <View
+          testID={`media-slide-${item.key}`}
+          style={{ width, height: width, backgroundColor: colors.surfaceSubtle }}
+        >
+          <InlineVideo
+            url={item.media.url}
+            thumbnailUrl={item.media.thumbnailUrl}
+            active={active && slideIndex === index}
+            muted={muted}
+            onToggleMuted={onToggleMuted}
+          />
+        </View>
+      );
+    }
     return (
       <Pressable
         testID={`media-slide-${item.key}`}
@@ -86,6 +117,8 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
         data={slides}
         keyExtractor={(item) => item.key}
         renderItem={renderSlide}
+        // 넘긴 장이 바뀌거나 재생할 글이 바뀌면 동영상 장을 다시 그린다
+        extraData={`${index}-${active}-${preload}-${muted}`}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
