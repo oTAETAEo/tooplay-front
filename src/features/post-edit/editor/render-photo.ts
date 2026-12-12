@@ -7,6 +7,7 @@ import type { PickedMedia } from '../types';
 import type { EditState } from './edit-state';
 import { EditedPhoto, type EditorFonts, type EditorLook } from './edited-photo';
 import { frameSize, outputSize } from './geometry';
+import type { StickerContent } from './sticker-text';
 
 /** 결과 JPEG 품질(설계 문서). 20MB를 넘으면 한 번 더 낮춘다 */
 const QUALITY = 90;
@@ -20,15 +21,16 @@ export type RenderInput = {
   state: EditState;
   fonts: EditorFonts;
   look: EditorLook;
+  sticker?: StickerContent | null;
 };
 
 /** 편집한 사진을 화면과 같은 그리기로 원본 해상도에 다시 그려 JPEG 파일(캐시 폴더)로 만든다. */
-export async function renderEditedPhoto({ image, state, fonts, look }: RenderInput) {
+export async function renderEditedPhoto({ image, state, fonts, look, sticker }: RenderInput) {
   const imageSize = { width: image.width(), height: image.height() };
   const shape = frameSize(state.ratio, imageSize, RATIO_BOX, state.rotate90);
   const size = outputSize(shape, Math.max(imageSize.width, imageSize.height));
   const drawn = await drawAsImage(
-    createElement(EditedPhoto, { image, state, frame: size, fonts, look }),
+    createElement(EditedPhoto, { image, state, frame: size, fonts, look, sticker }),
     size,
   );
   if (!drawn) throw new Error('Could not draw the edited photo');

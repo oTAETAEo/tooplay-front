@@ -1,7 +1,7 @@
 import { i18n, setupI18n } from '@/shared/i18n';
 
 import type { PostWorkout } from '../types';
-import { availableStickers, stickerLines } from './sticker-text';
+import { availableStickers, fitRoute, stickerLines } from './sticker-text';
 
 beforeAll(() => setupI18n('ko'));
 
@@ -70,5 +70,40 @@ describe('availableStickers', () => {
         route: null,
       }),
     ).toEqual([]);
+  });
+});
+
+describe('fitRoute', () => {
+  test('경로를 상자 안에 비율을 지켜 맞추고 가운데에 둔다', () => {
+    const points = fitRoute(
+      [
+        { lat: 0, lng: 0 },
+        { lat: 0, lng: 2 },
+        { lat: 1, lng: 2 },
+      ],
+      { width: 100, height: 100 },
+    );
+    points.forEach((p) => {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(100);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(100);
+    });
+    // 가로가 더 길어 너비를 채우고, 북쪽(lat 큼)이 위
+    expect(points[0].x).toBeCloseTo(0);
+    expect(points[1].x).toBeCloseTo(100);
+    expect(points[2].y).toBeLessThan(points[1].y);
+    expect(points[0].y).toBeCloseTo(points[1].y);
+  });
+
+  test('한 점에 모인 경로는 가운데 한 점이 된다', () => {
+    const points = fitRoute(
+      [
+        { lat: 1, lng: 1 },
+        { lat: 1, lng: 1 },
+      ],
+      { width: 80, height: 40 },
+    );
+    expect(points[0]).toEqual({ x: 40, y: 20 });
   });
 });
