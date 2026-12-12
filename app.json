@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.tooplay.front",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "CFBundleDisplayName": "TOOPLAY"
       }
     },
     "android": {

@@ -1,5 +1,8 @@
 {
   "ios": {
     "NSPhotoLibraryUsageDescription": "프로필 사진을 등록하려면 사진 보관함에 접근해야 합니다."
+  },
+  "android": {
+    "app_name": "TOOPLAY"
   }
 }
