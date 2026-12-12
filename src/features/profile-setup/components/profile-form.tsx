@@ -37,7 +37,7 @@ const FIELD_GAP = 16;
 const INPUT_HEIGHT = 44;
 /** 입력칸 밑줄 두께. 입력칸은 테두리 상자 없이 밑줄만 둔다(시안의 상자 모양에서 바꿈) */
 const UNDERLINE_WIDTH = 1;
-/** 국가설정과 구분선, 구분선과 공개 설정 카드 사이 */
+/** 국가설정과 공개 설정 묶음 사이 */
 const SECTION_GAP = 25;
 /** 공개 설정 카드와 GPS 카드 사이 */
 const CARD_GAP = 12;
@@ -215,8 +215,6 @@ export function ProfileForm<T extends ProfileFormInput>({
         </FormField>
       </View>
 
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
       <View style={styles.cards}>
         <SettingsCard
           title={t('profileSetup.privacy')}
@@ -292,10 +290,6 @@ const styles = StyleSheet.create({
     height: 22,
     paddingHorizontal: 8,
     borderRadius: 11,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginTop: SECTION_GAP,
   },
   cards: {
     marginTop: SECTION_GAP,
