@@ -5,6 +5,7 @@
 # 입력
 #   PR_BODY      PR 본문
 #   NO_UI_LABEL  PR에 no-ui 라벨이 있으면 true
+#   LIGHT_ONLY_LABEL  PR에 light-only 라벨이 있으면 true(다크 사진 확인을 건너뛴다)
 #   표준 입력     PR에서 바뀐 파일 경로, 한 줄에 하나
 #
 # 사진이 필요한데 없으면 0이 아닌 값으로 끝난다.
@@ -68,3 +69,33 @@ if ! problems=$(printf '%s' "${PR_BODY:-}" | MAX_IMG_WIDTH=$MAX_IMG_WIDTH perl -
   exit 1
 fi
 echo "사진 크기가 알맞습니다."
+
+# 다크 모드 사진. 다크에서 깨지는 화면은 라이트 사진으로는 보이지 않는다(ADR-0005).
+# 표 머리 칸, <img>의 alt, 영상 주소가 있는 줄 중 하나에 "다크"(또는 dark)가 있어야 한다.
+# 사진이 정말 다크로 찍혔는지는 보지 못하고 표시만 본다.
+# 가입 흐름처럼 라이트로 고정된 화면만 바꾼 PR은 light-only 라벨을 붙이면 건너뛴다.
+if [[ "${LIGHT_ONLY_LABEL:-false}" == "true" ]]; then
+  echo "light-only 라벨이 있어 다크 모드 사진 확인을 건너뜁니다."
+  exit 0
+fi
+if ! printf '%s' "${PR_BODY:-}" | perl -0777 -ne '
+  s/<!--.*?-->//gs;
+  my $dark = qr/다크|dark/i;
+  my @lines = split /\n/;
+  for my $i (0 .. $#lines - 1) {
+    # 표 머리 줄: |로 시작하고 바로 아래 줄이 | --- | 구분선이다
+    exit 0 if $lines[$i] =~ /^\s*\|/ && $lines[$i + 1] =~ /^\s*\|[\s:|-]+\|\s*$/ && $lines[$i] =~ $dark;
+  }
+  while (m{<img\b[^>]*>}gi) {
+    my ($alt) = $& =~ /\balt\s*=\s*"([^"]*)"/i;
+    exit 0 if defined $alt && $alt =~ $dark;
+  }
+  for my $line (@lines) {
+    exit 0 if $line =~ m{github\.com/user-attachments/|<video\b|\.(mp4|mov|webm)\b}i && $line !~ /<img\b/i && $line =~ $dark;
+  }
+  exit 1;
+'; then
+  echo "::error title=다크 모드 사진이 없습니다::화면 파일을 바꾼 PR은 다크 모드 사진도 넣습니다(xcrun simctl ui <내 기기> appearance dark). 표 머리 칸에 \"(다크)\"를 쓰거나 <img>의 alt에 dark를 넣으세요. 라이트로 고정된 가입 흐름만 바꿨다면 light-only 라벨을 붙이세요."
+  exit 1
+fi
+echo "다크 모드 사진을 찾았습니다."
