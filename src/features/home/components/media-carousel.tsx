@@ -130,7 +130,7 @@ export function MediaCarousel({
         count={slides.length}
         index={index}
         activeColor={colors.accent}
-        inactiveColor={colors.borderStrong}
+        inactiveColor={colors.indicatorInactive}
         // 경로 지도는 늘 마지막 장이라, 마지막 점을 지도 아이콘으로 그려 지도가 있다는 걸 알린다
         lastIcon={slides[slides.length - 1].kind === 'map' ? 'mapFill' : undefined}
         style={styles.dots}

@@ -97,6 +97,11 @@ export const palette = {
   darkMainSubtle: '#3A1A1C',
   darkMainFaint: '#2A1517',
   darkMainTint: '#1C1416',
+  /** 홈 피드 장 위치에서 고르지 않은 점. borderStrong(#33373B)은 배경과 대비가 1.45:1이라 거의 안 보였다 */
+  darkIndicatorInactive: '#4A4F55',
+  /** 글 상세 그래프의 파워(파랑), 고도(보라). 라이트 값은 어두운 배경에서 어두워 보여 한 단계 밝게 했다 */
+  darkChartBlue: '#4C86F7',
+  darkChartPurple: '#A963F5',
   /** 주황의 옅은 면(프로필 사진 테두리). 더 어두우면 진흙색으로 보인다 */
   darkSubOSubtle: '#5A2A14',
   darkSubGSubtle: '#12291F',
@@ -152,6 +157,8 @@ const lightColors = {
   border: palette.gray3,
   /** 강조 테두리 */
   borderStrong: palette.gray2,
+  /** 장 위치 점(홈 피드)에서 고르지 않은 점 */
+  indicatorInactive: palette.gray2,
   /** 대표 색(주요 버튼, 선택 상태) */
   primary: palette.main,
   /** 대표 색의 옅은 배경 */
@@ -190,7 +197,7 @@ const lightColors = {
 
 /**
  * 다크 디자인이 나오기 전까지 인스타그램 다크 화면에서 잰 값(palette의 dark*)을 쓴다.
- * 대표색(빨강), 주황, 초록, 그래프 색은 브랜드 색이라 라이트와 같다.
+ * 대표색(빨강), 주황, 초록은 브랜드 색이라 라이트와 같다. 그래프 색은 파워(파랑), 고도(보라)만 어두운 배경에 맞춰 밝게 했다.
  */
 const darkColors = {
   ...lightColors,
@@ -206,6 +213,9 @@ const darkColors = {
   brandBackground: palette.brandCream,
   border: palette.darkBorder,
   borderStrong: palette.darkBorderStrong,
+  indicatorInactive: palette.darkIndicatorInactive,
+  chartPower: palette.darkChartBlue,
+  chartElevation: palette.darkChartPurple,
   primarySubtle: palette.darkMainSubtle,
   primaryFaint: palette.darkMainFaint,
   primaryTint: palette.darkMainTint,
