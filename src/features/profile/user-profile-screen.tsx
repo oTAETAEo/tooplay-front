@@ -40,12 +40,17 @@ export function UserProfileScreen({ userId, onBack }: UserProfileScreenProps) {
     <ProfileView
       profile={profile}
       grid={grid}
-      contentsHidden={profile.data != null && !canView}
-      action={{
-        label: t(followLabelKey(status)),
-        tone: following ? 'secondary' : 'primary',
-        onPress: () => toggleFollow.mutate(!following),
-      }}
+      lockedScope={profile.data && !canView ? profile.data.profileScope : undefined}
+      action={
+        // 비공개 계정은 새로 팔로우할 수 없게 버튼을 숨긴다. 이미 팔로우 중이면 끊을 수 있게 둔다(ADR-0012)
+        profile.data?.profileScope === 'PRIVATE' && !following
+          ? undefined
+          : {
+              label: t(followLabelKey(status)),
+              tone: following ? 'secondary' : 'primary',
+              onPress: () => toggleFollow.mutate(!following),
+            }
+      }
       // 볼 수 없는 계정은 목록도 볼 수 없다(인스타그램 비공개 계정처럼 숫자를 누를 수 없다)
       onStatPress={
         canView

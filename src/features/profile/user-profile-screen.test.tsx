@@ -174,7 +174,7 @@ describe('UserProfileScreen', () => {
     );
     await renderScreen();
 
-    expect(await screen.findByText('비공개 계정이에요')).toBeOnTheScreen();
+    expect(await screen.findByText('비공개 프로필입니다')).toBeOnTheScreen();
     expect(mockGetUserProfileGrid).not.toHaveBeenCalled();
   });
 
@@ -218,7 +218,54 @@ describe('UserProfileScreen', () => {
     );
     await renderScreen();
 
-    expect(await screen.findByText('비공개 계정이에요')).toBeOnTheScreen();
+    expect(await screen.findByText('비공개 프로필입니다')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /팔로워/ })).toBeNull();
   });
+
+  test.each([
+    ['FOLLOWER', '사진과 동영상을 보려면 이 프로필을 팔로우하세요.'],
+    ['FRIEND', '서로 팔로우하는 친구만 볼 수 있어요.'],
+    ['PRIVATE', '이 회원은 프로필을 공개하지 않아요.'],
+  ] as const)(
+    '잠긴 프로필(%s)은 자물쇠, 제목과 그 공개 범위의 안내를 보인다',
+    async (profileScope, guide) => {
+      mockGetUserProfile.mockResolvedValue(
+        userProfile({ profileScope, canViewProfileContents: false }),
+      );
+      await renderScreen();
+
+      expect(await screen.findByText('비공개 프로필입니다')).toBeOnTheScreen();
+      expect(screen.getByText(guide)).toBeOnTheScreen();
+      expect(screen.getByTestId('private-profile-lock')).toBeOnTheScreen();
+    },
+  );
+
+  test.each([['NONE'], ['FOLLOWER'], ['PENDING']] as const)(
+    '프로필이 PRIVATE이고 팔로우하지 않았으면(%s) 팔로우 버튼이 없다(ADR-0012)',
+    async (relationshipStatus) => {
+      mockGetUserProfile.mockResolvedValue(
+        userProfile({ profileScope: 'PRIVATE', canViewProfileContents: false, relationshipStatus }),
+      );
+      await renderScreen();
+
+      expect(await screen.findByText('비공개 프로필입니다')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: '팔로우' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '맞팔로우' })).toBeNull();
+    },
+  );
+
+  test.each([['FOLLOWING'], ['FRIEND']] as const)(
+    '프로필이 PRIVATE여도 이미 팔로우 중이면(%s) 팔로잉 버튼으로 언팔로우할 수 있다',
+    async (relationshipStatus) => {
+      mockGetUserProfile.mockResolvedValue(
+        userProfile({ profileScope: 'PRIVATE', canViewProfileContents: false, relationshipStatus }),
+      );
+      mockUnfollowUser.mockResolvedValue({ targetUserId: 7 });
+      await renderScreen();
+
+      await userEvent.setup().press(await screen.findByRole('button', { name: '팔로잉' }));
+
+      expect(mockUnfollowUser).toHaveBeenCalledWith(7);
+    },
+  );
 });
