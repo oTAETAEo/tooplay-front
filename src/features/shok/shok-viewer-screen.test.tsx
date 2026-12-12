@@ -246,6 +246,23 @@ describe('ShokViewerScreen', () => {
     );
   });
 
+  test('쇽 탭처럼 본문 아래에 운동 기록 줄을 보인다', async () => {
+    mockGetShokPost.mockImplementation((postId) =>
+      Promise.resolve({
+        ...shokPost(postId),
+        stats: { distanceKm: 42.5, elevGainM: 168, caloriesCal: null },
+      }),
+    );
+    const client = createClient();
+    seedTiles(client, [1]);
+    await renderViewer(client, { postId: 1 });
+    await layOut();
+    await scrollTo(0);
+
+    expect(await screen.findByLabelText('거리 42.5km')).toBeOnTheScreen();
+    expect(screen.getByLabelText('획득고도 168m')).toBeOnTheScreen();
+  });
+
   test('글 내용을 받는 동안은 격자의 미리보기를 꽉 채워 보인다', async () => {
     mockGetShokPost.mockReturnValue(new Promise<ShokPost>(() => undefined));
     const client = createClient();

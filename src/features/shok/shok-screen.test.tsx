@@ -14,6 +14,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { followUser } from '@/shared/api/follow';
 import { setupI18n } from '@/shared/i18n';
 import { getMediaSheetTop } from '@/shared/lib/media-sheet';
+import { colors } from '@/shared/theme/tokens';
 import { ToastProvider } from '@/shared/ui';
 
 import { getShokFeed } from './api';
@@ -275,6 +276,34 @@ describe('ShokScreen', () => {
 
     expect(mockFollowUser).toHaveBeenCalledWith(7);
     expect(await screen.findByRole('button', { name: '팔로잉' })).toBeOnTheScreen();
+  });
+
+  test('본문 아래에 운동 기록 줄(거리 · 획득고도 · 칼로리 · 기기)을 흰 글자로 보이고, 누르면 글 상세를 연다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(
+      makeShokPage([
+        makeShokPost({ id: 5, stats: { distanceKm: 42.5, elevGainM: 168, caloriesCal: 980 } }),
+      ]),
+    );
+    await renderLaidOut();
+
+    expect(await screen.findByLabelText('거리 42.5km')).toBeOnTheScreen();
+    expect(screen.getByLabelText('획득고도 168m')).toBeOnTheScreen();
+    expect(screen.getByLabelText('칼로리 980Cal')).toBeOnTheScreen();
+    expect(screen.getByText('Garmin Edge 840')).toHaveStyle({ color: colors.light.mediaText });
+
+    await userEvent.press(screen.getByTestId('workout-stats'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]',
+      params: { postId: '5' },
+    });
+  });
+
+  test('운동 기록도 기기도 없으면 기록 줄을 숨긴다(백엔드가 stats를 주기 전 응답 포함)', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ dataSource: null })]));
+    await renderLaidOut();
+
+    await screen.findByText('제동은옵션');
+    expect(screen.queryByTestId('workout-stats')).toBeNull();
   });
 
   test('social이 null이면 수는 0이고 공유 버튼이 없다', async () => {

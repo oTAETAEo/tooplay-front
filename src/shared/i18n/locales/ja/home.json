@@ -6,9 +6,6 @@
   "commentCount": "コメント {{n}}件",
   "routeMap": "ルートマップ",
   "mediaPosition": "{{total}}枚中 {{n}}枚目",
-  "distance": "距離",
-  "elevation": "獲得標高",
-  "calories": "カロリー",
   "emptyTitle": "まだ投稿がありません",
   "notifications": "お知らせ",
   "myProfile": "マイプロフィール"
