@@ -1,0 +1,18 @@
+{
+  "tabs": {
+    "followers": "팔로워",
+    "followings": "팔로잉",
+    "friends": "친구"
+  },
+  "search": "닉네임 검색",
+  "removeFollower": "팔로워 삭제",
+  "removeFollowerConfirm": "{{nickName}}님을 팔로워에서 삭제할까요?",
+  "unfollow": "팔로우 취소",
+  "unfollowConfirm": "{{nickName}}님 팔로우를 취소할까요?",
+  "empty": {
+    "followers": "아직 팔로워가 없어요",
+    "followings": "아직 팔로우하는 사람이 없어요",
+    "friends": "아직 친구가 없어요"
+  },
+  "searchEmpty": "검색 결과가 없어요"
+}
