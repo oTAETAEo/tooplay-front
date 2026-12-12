@@ -78,6 +78,8 @@ const mediaColors = {
   /** 미디어 위 글자 아래에 까는 그라데이션 끝(반투명 검정)과 시작(투명) */
   mediaScrim: palette.blackScrim,
   mediaScrimClear: palette.blackClear,
+  /** 미디어 위에 띄운 시트(쇽 댓글)의 뒷배경. 영상이 그대로 보이게 투명하다 */
+  mediaSheetBackdrop: palette.blackClear,
   /** 미디어 위 동그란 버튼 배경 */
   mediaControl: palette.grayGlass,
   /** 미디어 위 흰 아이콘, 글자 아래 그림자 */

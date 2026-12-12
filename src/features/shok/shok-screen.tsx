@@ -84,6 +84,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
             preload={Math.abs(index - activeIndex) <= 1}
             canFollow={item.social != null && item.author?.userId !== myUserId}
             dotsTop={dotsTop}
+            topInset={insets.top}
             {...actions}
           />
         )}

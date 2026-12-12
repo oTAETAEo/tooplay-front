@@ -13,6 +13,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { followUser } from '@/shared/api/follow';
 import { setupI18n } from '@/shared/i18n';
+import { getMediaSheetTop } from '@/shared/lib/media-sheet';
 import { ToastProvider } from '@/shared/ui';
 
 import { getShokFeed } from './api';
@@ -84,7 +85,10 @@ beforeEach(() => {
   mockUseIsFocused.mockReturnValue(true);
   mockUsePathname.mockReturnValue('/shok');
 });
-afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+afterEach(() => {
+  clients.splice(0).forEach((client) => client.clear());
+  getMediaSheetTop().set(Infinity);
+});
 
 describe('ShokScreen', () => {
   test('보이는 첫 글의 동영상만 소리를 켠 채 재생한다', async () => {
@@ -156,6 +160,38 @@ describe('ShokScreen', () => {
     await screen.rerender(<ShokScreen myUserId={1} />);
 
     expect(players[0]?.pause).not.toHaveBeenCalled();
+  });
+
+  test('댓글 버튼은 미디어 위 시트로 연다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ id: 5 })]));
+    await renderLaidOut();
+
+    await userEvent.press(await screen.findByRole('button', { name: '댓글' }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/comments',
+      params: { postId: '5', authorId: '7', authorName: '제동은옵션', overMedia: '1' },
+    });
+  });
+
+  test('댓글 시트가 없으면 미디어를 화면 가득 그린다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
+    await renderLaidOut();
+
+    const frame = await screen.findByTestId('shok-media-frame');
+    expect(frame).toHaveStyle({ transform: [{ translateY: 0 }, { scale: 1 }] });
+    expect(screen.getByTestId('shok-overlay')).toHaveStyle({ opacity: 1 });
+  });
+
+  test('댓글 시트가 올라오면 미디어를 시트 위에 맞게 줄이고 버튼과 글자를 숨긴다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
+    // 테스트의 안전 영역 위쪽은 0이라 미디어는 0 ~ 350에 맞춰진다(목록 높이 700의 절반)
+    getMediaSheetTop().set(350);
+    await renderLaidOut();
+
+    const frame = await screen.findByTestId('shok-media-frame');
+    expect(frame).toHaveStyle({ transform: [{ translateY: -175 }, { scale: 0.5 }] });
+    expect(screen.getByTestId('shok-overlay')).toHaveStyle({ opacity: 0 });
   });
 
   test('앱이 백그라운드에서 돌아오면 다시 재생한다', async () => {

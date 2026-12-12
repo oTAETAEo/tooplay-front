@@ -6,6 +6,7 @@ import { Alert, type AlertButton } from 'react-native';
 import { ApiError } from '@/shared/api/client';
 import { getMyProfile } from '@/shared/api/me';
 import { setupI18n } from '@/shared/i18n';
+import { getMediaSheetTop } from '@/shared/lib/media-sheet';
 import { ToastProvider } from '@/shared/ui';
 
 import { createComment, deleteComment, getComments } from './api';
@@ -50,7 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
-async function renderSheet({ myUserId = 3 as number | null } = {}) {
+async function renderSheet({ myUserId = 3 as number | null, overMedia = false } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
@@ -68,6 +69,7 @@ async function renderSheet({ myUserId = 3 as number | null } = {}) {
       postAuthorId={1}
       postAuthorName="라이더"
       myUserId={myUserId}
+      overMedia={overMedia}
       onCommentCountChange={onCommentCountChange}
       onClose={onClose}
     />,
@@ -109,6 +111,60 @@ describe('CommentsSheetScreen', () => {
     const sheet = screen.getByTestId('bottom-sheet');
     expect(sheet).toHaveProp('index', 0);
     expect(sheet).toHaveProp('snapPoints', ['70%', '100%']);
+  });
+
+  test('미디어(쇽) 위에서는 60%로 열고 키보드가 올라오면 70%까지만 늘려, 시트 위의 영상이 한 번 더 줄어도 계속 보인다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    await renderSheet({ overMedia: true });
+
+    const sheet = screen.getByTestId('bottom-sheet');
+    expect(sheet).toHaveProp('index', 0);
+    // 입력창을 누르면 gorhom이 가장 높은 높이(70%)로 올리고(extend), 키보드가 내려가면 60%로 돌린다(restore)
+    expect(sheet).toHaveProp('snapPoints', ['60%', '70%']);
+    expect(sheet).toHaveProp('keyboardBehavior', 'extend');
+    expect(sheet).toHaveProp('keyboardBlurBehavior', 'restore');
+  });
+
+  test('미디어(쇽) 위에서는 "댓글" 머리 없이 손잡이만 둔다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    await renderSheet({ overMedia: true });
+
+    expect(screen.queryByText('댓글')).not.toBeOnTheScreen();
+    // 화면 읽기 프로그램에는 여전히 댓글 시트라고 알린다
+    expect(screen.getByRole('header', { name: '댓글' })).toBeOnTheScreen();
+  });
+
+  test('미디어(쇽) 위에서는 뒤를 어둡게 하지 않고, 윗변 위치를 미디어에 알린다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    await renderSheet({ overMedia: true });
+
+    const sheet = screen.getByTestId('bottom-sheet');
+    expect(sheet.props.animatedPosition).toBe(getMediaSheetTop());
+    const backdrop = sheet.props.backdropComponent({});
+    // 투명한 뒷배경. 시트 위(줄어든 영상)를 누르면 닫힌다.
+    // opacity 0은 iOS가 터치를 보내지 않아 누르기가 안 되니 쓰지 않는다
+    expect(backdrop.props.opacity).toBeUndefined();
+    expect(backdrop.props.style).toContainEqual({ backgroundColor: 'rgba(18, 18, 18, 0)' });
+    expect(backdrop.props.pressBehavior).toBe('close');
+  });
+
+  test('미디어 위 시트가 사라지면 미디어를 원래 크기로 돌린다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    await renderSheet({ overMedia: true });
+    getMediaSheetTop().set(300);
+
+    await screen.unmount();
+
+    expect(getMediaSheetTop().get()).toBe(Infinity);
+  });
+
+  test('보통 시트는 뒤를 어둡게 하고 미디어 위치 값을 건드리지 않는다', async () => {
+    mockGetComments.mockResolvedValueOnce(makeCommentPage([]));
+    await renderSheet();
+
+    const sheet = screen.getByTestId('bottom-sheet');
+    expect(sheet.props.animatedPosition).toBeUndefined();
+    expect(sheet.props.backdropComponent({}).props.pressBehavior).toBeUndefined();
   });
 
   test('시트를 끝까지 내리면 닫는다', async () => {
