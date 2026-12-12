@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { layout, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
-/** 올라오고 내려가는 시간(ms) */
-const ENTER_MS = 260;
-const EXIT_MS = 200;
+/** 올라오고 내려가는 시간(ms). 캔버스도 같은 시간에 줄고 커진다(resize-motion.ts) */
+export const SHEET_ENTER_MS = 260;
+export const SHEET_EXIT_MS = 200;
 /** 시트 손잡이(녹화 기준 약 36×4), 아래 줄 높이(약 56) */
 const HANDLE_WIDTH = 36;
 const HANDLE_HEIGHT = 4;
@@ -32,8 +32,8 @@ export function EditorSheet({ title, onCancel, onDone, children }: EditorSheetPr
   const insets = useSafeAreaInsets();
   return (
     <Animated.View
-      entering={SlideInDown.duration(ENTER_MS)}
-      exiting={SlideOutDown.duration(EXIT_MS)}
+      entering={SlideInDown.duration(SHEET_ENTER_MS)}
+      exiting={SlideOutDown.duration(SHEET_EXIT_MS)}
       style={[
         styles.sheet,
         {

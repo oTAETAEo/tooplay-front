@@ -3,11 +3,12 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useSharedValue } from 'react-native-reanimated';
+import Animated, { useSharedValue } from 'react-native-reanimated';
 
 import type { EditCrop, EditState } from './edit-state';
 import { EditedPhoto, type EditorFonts, type EditorLook } from './edited-photo';
 import { clampCrop, frameSize, type Size } from './geometry';
+import { useResizeMotion } from './resize-motion';
 import type { StickerContent } from './sticker-text';
 
 type EditorCanvasProps = {
@@ -43,11 +44,15 @@ export function EditorCanvas({
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
   const startScale = useSharedValue(1);
+  const ready = image !== null && fonts !== null && box.width > 0;
+  const imageSize = image ? { width: image.width(), height: image.height() } : null;
+  const frameOrNull =
+    imageSize && ready ? frameSize(state.ratio, imageSize, box, state.rotate90) : null;
+  const motion = useResizeMotion(frameOrNull?.width ?? 0, box.height);
 
-  if (!image || !fonts || box.width === 0)
+  if (!image || !fonts || !imageSize || !frameOrNull)
     return <View style={{ width: box.width, height: box.height }} />;
-  const imageSize = { width: image.width(), height: image.height() };
-  const frame = frameSize(state.ratio, imageSize, box, state.rotate90);
+  const frame = frameOrNull;
   const clamp = (crop: EditCrop) =>
     clampCrop(crop, imageSize, frame, state.rotate90, state.straighten);
 
@@ -79,7 +84,7 @@ export function EditorCanvas({
 
   return (
     <View style={[styles.box, { width: box.width, height: box.height }]}>
-      <View style={{ width: frame.width, height: frame.height }}>
+      <Animated.View style={[{ width: frame.width, height: frame.height }, motion]}>
         <GestureDetector gesture={Gesture.Simultaneous(pan, pinch)}>
           <View
             accessible
@@ -101,7 +106,7 @@ export function EditorCanvas({
         </GestureDetector>
         {/* 글자·스티커 손잡이는 사진 제스처 밖에 두어 서로 다투지 않게 한다 */}
         {children?.(frame)}
-      </View>
+      </Animated.View>
     </View>
   );
 }
