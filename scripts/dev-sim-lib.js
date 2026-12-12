@@ -1,8 +1,12 @@
 // scripts/dev-sim.js에서 쓰는 순수 함수. 시뮬레이터나 프로세스를 건드리지 않아 테스트할 수 있다.
 const path = require('node:path');
 
-/** `npx expo run:ios`를 `-derivedDataPath ios/build`로 빌드했을 때 앱이 생기는 자리 */
-const APP_RELATIVE_PATH = 'ios/build/Build/Products/Debug-iphonesimulator/tooplayfront.app';
+/**
+ * `npx expo run:ios`를 `-derivedDataPath ios/build`로 빌드했을 때 앱이 생기는 폴더.
+ * 앱 이름(`<이름>.app`)은 Xcode 프로젝트 이름을 따르는데, 그 이름은 `ios/`를 처음 만들 때의 `expo.name`에서 온다
+ * (예전에 만든 `ios/`는 `tooplayfront`, 새로 만들면 `TOOPLAY`). 그래서 앱을 이름이 아니라 Bundle ID로 찾는다.
+ */
+const PRODUCTS_RELATIVE_PATH = 'ios/build/Build/Products/Debug-iphonesimulator';
 
 /** worktree마다 하나씩 쓰는 시뮬레이터 이름. 메인 체크아웃은 tooplay-main이다. */
 function simulatorName(topLevel, mainTopLevel) {
@@ -25,19 +29,29 @@ function pickPort(start, isBusy, count = 50) {
  * 3) 그 밖의 빌드(메인 체크아웃의 ios/build, DerivedData) 중 가장 최근 것
  * 메인 체크아웃 빌드를 앞세우지 않는 까닭: 오래된 빌드에는 그 뒤에 넣은 네이티브 라이브러리가 없어서
  * 앱이 첫 화면에서 죽는다. 가장 최근 빌드가 네이티브 라이브러리를 가장 많이 갖고 있다.
- * derivedData 항목: { workspacePath, appPath, mtimeMs }. mtimeOf는 ios/build 앱의 수정 시각을 준다.
+ * derivedData 항목: { workspacePath, appPath, mtimeMs }(이 앱을 찾은 빌드만).
+ * appIn은 빌드 폴더에서 이 앱의 .app 경로를(없으면 null), mtimeOf는 그 앱의 수정 시각을 준다.
  */
-function pickAppPath({ explicit, topLevel, mainTopLevel, derivedData, exists, mtimeOf }) {
+function pickAppPath({ explicit, topLevel, mainTopLevel, derivedData, appIn, mtimeOf }) {
   if (explicit) return explicit;
-  const local = path.join(topLevel, APP_RELATIVE_PATH);
-  if (exists(local)) return local;
-  const builds = derivedData.filter((entry) => exists(entry.appPath));
+  const local = appIn(path.join(topLevel, PRODUCTS_RELATIVE_PATH));
+  if (local) return local;
+  const builds = [...derivedData];
   const own = builds.find((entry) => path.dirname(path.dirname(entry.workspacePath)) === topLevel);
   if (own) return own.appPath;
-  const main = path.join(mainTopLevel, APP_RELATIVE_PATH);
-  if (exists(main)) builds.push({ appPath: main, mtimeMs: mtimeOf(main) });
+  const main = appIn(path.join(mainTopLevel, PRODUCTS_RELATIVE_PATH));
+  if (main) builds.push({ appPath: main, mtimeMs: mtimeOf(main) });
   const newest = [...builds].sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
   return newest?.appPath ?? null;
+}
+
+/**
+ * 다시 빌드하면 바뀌는 파일(실행 파일, 디버그 dylib, Info.plist). 폴더 시각은 빌드해도 그대로일 수 있다.
+ * executable은 Info.plist의 CFBundleExecutable이다.
+ */
+function appBinaryFiles(appPath, executable) {
+  const names = executable ? [executable, `${executable}.debug.dylib`] : [];
+  return [...names, 'Info.plist'].map((name) => path.join(appPath, name));
 }
 
 /**
@@ -69,7 +83,8 @@ function devClientLaunchArgs(port) {
 }
 
 module.exports = {
-  APP_RELATIVE_PATH,
+  PRODUCTS_RELATIVE_PATH,
+  appBinaryFiles,
   devClientLaunchArgs,
   devClientScheme,
   findInspectorPage,

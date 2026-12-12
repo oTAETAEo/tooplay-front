@@ -1,7 +1,8 @@
 const { describe, expect, it } = require('@jest/globals');
 
 const {
-  APP_RELATIVE_PATH,
+  PRODUCTS_RELATIVE_PATH,
+  appBinaryFiles,
   devClientLaunchArgs,
   devClientScheme,
   findInspectorPage,
@@ -45,9 +46,11 @@ describe('pickPort', () => {
 describe('pickAppPath', () => {
   const topLevel = '/r/.claude/worktrees/a';
   const mainTopLevel = '/r';
+  const localProducts = `${topLevel}/${PRODUCTS_RELATIVE_PATH}`;
+  const mainProducts = `${mainTopLevel}/${PRODUCTS_RELATIVE_PATH}`;
   const derivedData = [
     {
-      workspacePath: '/r/.claude/worktrees/b/ios/tooplayfront.xcworkspace',
+      workspacePath: '/r/.claude/worktrees/b/ios/TOOPLAY.xcworkspace',
       appPath: '/dd/b',
       mtimeMs: 300,
     },
@@ -58,33 +61,49 @@ describe('pickAppPath', () => {
       mtimeMs: 50,
     },
   ];
+  // 빌드 폴더에서 이 앱(Bundle ID가 같은 .app)을 찾는다. 앱 이름은 expo.name에 따라 다르다.
+  const appIn = (dir) => `${dir}/TOOPLAY.app`;
   const mtimeOf = () => 200;
   const pick = (overrides) =>
-    pickAppPath({ topLevel, mainTopLevel, derivedData, exists: () => true, mtimeOf, ...overrides });
+    pickAppPath({ topLevel, mainTopLevel, derivedData, appIn, mtimeOf, ...overrides });
 
   it('직접 준 경로를 가장 먼저 쓴다', () => {
     expect(pick({ explicit: '/given.app' })).toBe('/given.app');
   });
 
   it('이 worktree에서 빌드한 앱을 먼저 고른다(ios/build, DerivedData 순)', () => {
-    expect(pick({})).toBe(`${topLevel}/${APP_RELATIVE_PATH}`);
-    expect(pick({ exists: (p) => p.startsWith('/dd/') })).toBe('/dd/a');
+    expect(pick({})).toBe(`${localProducts}/TOOPLAY.app`);
+    expect(pick({ appIn: () => null })).toBe('/dd/a');
   });
 
   it('이 worktree 빌드가 없으면 메인 체크아웃 빌드를 포함해 가장 최근 빌드를 고른다', () => {
     const others = derivedData.slice(0, 2);
-    expect(pick({ derivedData: others, exists: (p) => p.startsWith('/dd/') })).toBe('/dd/b');
+    expect(pick({ derivedData: others, appIn: () => null })).toBe('/dd/b');
     expect(
       pick({
         derivedData: others,
         mtimeOf: () => 400,
-        exists: (p) => p !== `${topLevel}/${APP_RELATIVE_PATH}`,
+        appIn: (dir) => (dir === mainProducts ? `${dir}/tooplayfront.app` : null),
       }),
-    ).toBe(`${mainTopLevel}/${APP_RELATIVE_PATH}`);
+    ).toBe(`${mainProducts}/tooplayfront.app`);
   });
 
   it('찾지 못하면 null', () => {
-    expect(pick({ derivedData: [], exists: () => false })).toBeNull();
+    expect(pick({ derivedData: [], appIn: () => null })).toBeNull();
+  });
+});
+
+describe('appBinaryFiles', () => {
+  it('다시 빌드하면 바뀌는 실행 파일, 디버그 dylib, Info.plist를 앱 실행 파일 이름으로 찾는다', () => {
+    expect(appBinaryFiles('/x/TOOPLAY.app', 'TOOPLAY')).toEqual([
+      '/x/TOOPLAY.app/TOOPLAY',
+      '/x/TOOPLAY.app/TOOPLAY.debug.dylib',
+      '/x/TOOPLAY.app/Info.plist',
+    ]);
+  });
+
+  it('실행 파일 이름을 모르면 Info.plist만 본다', () => {
+    expect(appBinaryFiles('/x/a.app', '')).toEqual(['/x/a.app/Info.plist']);
   });
 });
 
