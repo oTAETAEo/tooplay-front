@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/r
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { followUser, getShokFeed, likePost, unfollowUser } from './api';
+import { followUser, unfollowUser } from '@/shared/api/follow';
+
+import { getShokFeed, likePost } from './api';
 import {
   adjustShokCommentCount,
   shokKeys,
@@ -18,9 +20,8 @@ jest.mock('./api', () => ({
   getShokFeed: jest.fn(),
   likePost: jest.fn(),
   unlikePost: jest.fn(),
-  followUser: jest.fn(),
-  unfollowUser: jest.fn(),
 }));
+jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockLikePost = jest.mocked(likePost);
 const mockFollowUser = jest.mocked(followUser);

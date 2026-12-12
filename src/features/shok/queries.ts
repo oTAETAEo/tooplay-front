@@ -6,7 +6,9 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
-import { followUser, getShokFeed, likePost, unfollowUser, unlikePost } from './api';
+import { followUser, unfollowUser } from '@/shared/api/follow';
+
+import { getShokFeed, likePost, unlikePost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
 
 export const shokKeys = {

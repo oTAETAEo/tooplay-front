@@ -19,7 +19,7 @@ type PostAuthorRowProps = {
   address?: string | null;
   /** 주소가 없을 때 위치 줄에 보일 글(홈 피드의 '알 수 없음') */
   addressFallback?: string;
-  /** 사진과 닉네임을 누르면 부른다. 없으면 누를 수 없다(남의 프로필 화면이 아직 없다) */
+  /** 사진과 닉네임을 누르면 부른다(작성자 프로필 열기). 없으면 누를 수 없다 */
   onAuthorPress?: () => void;
 };
 

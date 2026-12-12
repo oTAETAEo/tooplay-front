@@ -32,8 +32,8 @@ type ShokItemProps = {
   onToggleLike: (postId: number, liked: boolean) => void;
   onToggleFollow: (userId: number, following: boolean) => void;
   onOpen: (postId: number) => void;
-  /** 작성자(사진, 닉네임)를 누르면 부른다. 내 글일 때만 넘긴다 */
-  onAuthorPress?: () => void;
+  /** 작성자(사진, 닉네임)를 누르면 그 회원 id로 부른다. 작성자를 모르면 누를 수 없다 */
+  onAuthorPress?: (userId: number) => void;
 };
 
 /**
@@ -58,6 +58,7 @@ export const ShokItem = memo(function ShokItem({
   const title = post.activity?.title;
   const body = post.activity?.body;
   const inverse = { color: colors.textInverse };
+  const authorId = post.author?.userId;
 
   return (
     <View
@@ -86,7 +87,9 @@ export const ShokItem = memo(function ShokItem({
             post={post}
             canFollow={canFollow}
             onToggleFollow={onToggleFollow}
-            onAuthorPress={onAuthorPress}
+            onAuthorPress={
+              authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
+            }
           />
           {title || body ? (
             <Pressable

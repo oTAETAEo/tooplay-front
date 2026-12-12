@@ -1,0 +1,51 @@
+import { useTranslation } from 'react-i18next';
+
+import { getErrorMessage } from '@/shared/i18n';
+import { useToast } from '@/shared/ui';
+
+import { ProfileView } from './components/profile-view';
+import { isFollowing, useToggleUserFollow, useUserProfile, useUserProfileGrid } from './queries';
+import type { RelationshipStatus } from './types';
+
+type UserProfileScreenProps = {
+  userId: number;
+  onBack: () => void;
+};
+
+/** 팔로우 버튼 문구. 그쪽만 나를 팔로우하면 맞팔로우, 팔로우 중(친구 포함)이면 팔로잉 */
+function followLabelKey(status: RelationshipStatus) {
+  if (isFollowing(status)) return 'profile.following';
+  return status === 'FOLLOWER' ? 'profile.followBack' : 'profile.follow';
+}
+
+/**
+ * 남의 프로필(docs/superpowers/specs/2026-12-12-user-profile-design.md).
+ * 글 작성자를 눌러 탭 위에 쌓아 연다. 내 프로필과 같은 틀이고, 편집 버튼 자리에 팔로우 버튼을 둔다.
+ */
+export function UserProfileScreen({ userId, onBack }: UserProfileScreenProps) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const profile = useUserProfile(userId);
+  const canView = profile.data?.canViewProfileContents ?? false;
+  const grid = useUserProfileGrid(userId, canView);
+  const toggleFollow = useToggleUserFollow(userId, {
+    onError: (error) => toast.show(getErrorMessage(error)),
+  });
+
+  const status = profile.data?.relationshipStatus ?? 'NONE';
+  const following = isFollowing(status);
+
+  return (
+    <ProfileView
+      profile={profile}
+      grid={grid}
+      contentsHidden={profile.data != null && !canView}
+      action={{
+        label: t(followLabelKey(status)),
+        tone: following ? 'secondary' : 'primary',
+        onPress: () => toggleFollow.mutate(!following),
+      }}
+      onBack={onBack}
+    />
+  );
+}

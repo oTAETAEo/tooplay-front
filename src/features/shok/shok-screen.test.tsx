@@ -11,10 +11,11 @@ import { router, useIsFocused, usePathname } from 'expo-router';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { ReactElement, ReactNode } from 'react';
 
+import { followUser } from '@/shared/api/follow';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
-import { followUser, getShokFeed } from './api';
+import { getShokFeed } from './api';
 import { ShokScreen } from './shok-screen';
 import { makeShokPage, makeShokPost } from './test-utils/shok-fixture';
 import type { ShokFeedPage } from './types';
@@ -24,14 +25,13 @@ jest.mock('./api', () => ({
   getShokFeed: jest.fn(),
   likePost: jest.fn(),
   unlikePost: jest.fn(),
-  followUser: jest.fn(),
-  unfollowUser: jest.fn(),
 }));
+jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockFollowUser = jest.mocked(followUser);
 const mockSetParentOptions = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), navigate: jest.fn() },
+  router: { push: jest.fn() },
   useIsFocused: jest.fn(),
   usePathname: jest.fn(),
   useNavigation: () => ({ getParent: () => ({ setOptions: mockSetParentOptions }) }),
@@ -214,21 +214,16 @@ describe('ShokScreen', () => {
     expect(screen.queryByRole('button', { name: '팔로우' })).toBeNull();
   });
 
-  test('내 글이면 작성자를 눌러 내 프로필 탭으로 간다', async () => {
-    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
-    await renderLaidOut(7);
-
-    await userEvent.press(await screen.findByLabelText('제동은옵션 프로필 보기'));
-
-    expect(router.navigate).toHaveBeenCalledWith('/profile');
-  });
-
-  test('남의 글이면 작성자를 누를 수 없다', async () => {
+  test('내 글이든 남의 글이든 작성자를 누르면 그 회원의 프로필 화면을 연다', async () => {
     mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
     await renderLaidOut(1);
 
-    await screen.findByText('제동은옵션');
-    expect(screen.queryByLabelText('제동은옵션 프로필 보기')).not.toBeOnTheScreen();
+    await userEvent.press(await screen.findByLabelText('제동은옵션 프로필 보기'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/user/[userId]',
+      params: { userId: '7' },
+    });
   });
 
   test('팔로우를 누르면 바로 팔로잉으로 바뀐다', async () => {

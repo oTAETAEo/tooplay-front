@@ -12,5 +12,9 @@
   "untitled": "제목 없음",
   "shokBadge": "쇽에 올린 글",
   "multipleBadge": "여러 장",
-  "gridEmpty": "아직 올린 글이 없어요"
+  "gridEmpty": "아직 올린 글이 없어요",
+  "follow": "팔로우",
+  "followBack": "맞팔로우",
+  "following": "팔로잉",
+  "private": "비공개 계정이에요"
 }

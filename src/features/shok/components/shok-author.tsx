@@ -20,7 +20,7 @@ type ShokAuthorProps = {
   /** 팔로우 버튼을 보일지. 내 글이거나 작성자, 소셜 정보가 없으면 false */
   canFollow: boolean;
   onToggleFollow: (userId: number, following: boolean) => void;
-  /** 사진과 닉네임을 누르면 부른다. 없으면 누를 수 없다(남의 프로필 화면이 아직 없다) */
+  /** 사진과 닉네임을 누르면 부른다(작성자 프로필 열기). 없으면 누를 수 없다 */
   onAuthorPress?: () => void;
 };
 

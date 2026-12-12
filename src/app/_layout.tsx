@@ -71,6 +71,10 @@ export default function RootLayout() {
                 {/* 프로필 숫자로 여는 팔로워·팔로잉·친구 목록. 탭을 옆으로 넘기므로 글 상세처럼
                   화면 전체 끌기 뒤로 가기를 끄고 왼쪽 가장자리에서 끄는 뒤로 가기만 남긴다 */}
                 <Stack.Screen name="follows" options={{ fullScreenGestureEnabled: false }} />
+                {/* 글 작성자를 눌러 여는 프로필. 인스타그램처럼 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
+                  안드로이드 기본 전환은 아래에서 떠오르므로 iOS와 같게 오른쪽에서 밀어 넣는다.
+                  지도가 없으니 iOS 26의 화면 아무 데서나 옆으로 밀어 뒤로 가기를 그대로 둔다 */}
+                <Stack.Screen name="user/[userId]" options={{ animation: 'slide_from_right' }} />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" />

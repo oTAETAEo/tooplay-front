@@ -2,26 +2,57 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { getMyProfileGrid } from './api';
-import { useMyProfileGrid } from './queries';
+import { followUser, unfollowUser } from '@/shared/api/follow';
 
-jest.mock('./api', () => ({ getMyProfileGrid: jest.fn() }));
+import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
+import {
+  useMyProfileGrid,
+  useToggleUserFollow,
+  useUserProfile,
+  useUserProfileGrid,
+} from './queries';
+import type { UserProfile } from './types';
+
+jest.mock('./api', () => ({
+  getMyProfileGrid: jest.fn(),
+  getUserProfile: jest.fn(),
+  getUserProfileGrid: jest.fn(),
+}));
+jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
 const mockGetMyProfileGrid = jest.mocked(getMyProfileGrid);
+const mockGetUserProfile = jest.mocked(getUserProfile);
+const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);
+const mockFollowUser = jest.mocked(followUser);
+const mockUnfollowUser = jest.mocked(unfollowUser);
 
 const clients: QueryClient[] = [];
 
 // 캐시 정리 타이머(gcTime)가 남으면 jest가 끝나지 않는다. 테스트마다 비운다.
-function wrapper() {
+function createClient() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
   clients.push(client);
+  return client;
+}
+
+function wrapper(client = createClient()) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
 }
 
-beforeEach(() => jest.clearAllMocks());
+// 앞 테스트에서 쓰지 않고 남은 mockResolvedValueOnce가 다음 테스트로 넘어가지 않게 구현까지 비운다
+beforeEach(() => {
+  jest.clearAllMocks();
+  [
+    mockGetMyProfileGrid,
+    mockGetUserProfile,
+    mockGetUserProfileGrid,
+    mockFollowUser,
+    mockUnfollowUser,
+  ].forEach((mock) => mock.mockReset());
+});
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 test('useMyProfileGrid는 첫 페이지를 커서 없이, 다음 페이지를 받은 커서로 부르고 hasNext가 false면 멈춘다', async () => {
@@ -40,4 +71,116 @@ test('useMyProfileGrid는 첫 페이지를 커서 없이, 다음 페이지를 �
 
   expect(mockGetMyProfileGrid).toHaveBeenLastCalledWith('abc');
   await waitFor(() => expect(result.current.hasNextPage).toBe(false));
+});
+
+function makeUserProfile(overrides: Partial<UserProfile> = {}): UserProfile {
+  return {
+    nickName: '최태현',
+    statusMsg: null,
+    profileImage: null,
+    followerCount: 10,
+    followingCount: 3,
+    friendCount: 1,
+    galleryCount: 4,
+    activityCount: 5,
+    profileScope: 'PUBLIC',
+    canViewProfileContents: true,
+    relationshipStatus: 'NONE',
+    ...overrides,
+  };
+}
+
+test('useUserProfile은 그 회원의 머리를 부른다', async () => {
+  mockGetUserProfile.mockResolvedValueOnce(makeUserProfile());
+  const { result } = await renderHook(() => useUserProfile(7), { wrapper: wrapper() });
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(mockGetUserProfile).toHaveBeenCalledWith(7);
+  expect(result.current.data?.nickName).toBe('최태현');
+});
+
+test('useUserProfileGrid는 받은 커서를 그대로 넘기고, 볼 수 없으면 부르지 않는다', async () => {
+  mockGetUserProfileGrid
+    .mockResolvedValueOnce({ items: [], nextCursor: 'abc', hasNext: true })
+    .mockResolvedValueOnce({ items: [], nextCursor: null, hasNext: false });
+  const { result } = await renderHook(() => useUserProfileGrid(7, true), { wrapper: wrapper() });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(mockGetUserProfileGrid).toHaveBeenLastCalledWith(7, undefined);
+  expect(result.current.hasNextPage).toBe(true);
+
+  await act(async () => {
+    await result.current.fetchNextPage();
+  });
+  expect(mockGetUserProfileGrid).toHaveBeenLastCalledWith(7, 'abc');
+
+  mockGetUserProfileGrid.mockClear();
+  await renderHook(() => useUserProfileGrid(8, false), { wrapper: wrapper() });
+  expect(mockGetUserProfileGrid).not.toHaveBeenCalled();
+});
+
+describe('useToggleUserFollow', () => {
+  // 화면처럼 머리를 보는 쿼리와 함께 그려야 끝난 뒤 다시 받기가 일어난다
+  const renderToggle = (client: QueryClient, onError?: (error: unknown) => void) =>
+    renderHook(
+      () => ({ profile: useUserProfile(7), toggle: useToggleUserFollow(7, { onError }) }),
+      { wrapper: wrapper(client) },
+    );
+
+  test('팔로우하면 응답 전에 팔로잉으로 바꾸고 팔로워 수를 하나 늘린 뒤, 끝나면 서버 값을 다시 받는다', async () => {
+    const client = createClient();
+    mockGetUserProfile.mockResolvedValueOnce(makeUserProfile());
+    let resolveFollow: (value: { targetUserId: number }) => void = () => {};
+    mockFollowUser.mockReturnValueOnce(new Promise((resolve) => (resolveFollow = resolve)));
+    const { result } = await renderToggle(client);
+    await waitFor(() => expect(result.current.profile.isSuccess).toBe(true));
+
+    mockGetUserProfile.mockResolvedValueOnce(
+      makeUserProfile({ relationshipStatus: 'FOLLOWING', followerCount: 11 }),
+    );
+    await act(async () => result.current.toggle.mutate(true));
+
+    await waitFor(() =>
+      expect(result.current.profile.data).toMatchObject({
+        relationshipStatus: 'FOLLOWING',
+        followerCount: 11,
+      }),
+    );
+    expect(mockFollowUser).toHaveBeenCalledWith(7);
+    expect(mockGetUserProfile).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveFollow({ targetUserId: 7 }));
+
+    await waitFor(() => expect(mockGetUserProfile).toHaveBeenCalledTimes(2));
+  });
+
+  test('나를 팔로우하는 회원을 맞팔로우하면 바로 친구로 보인다', async () => {
+    const client = createClient();
+    mockGetUserProfile.mockResolvedValue(makeUserProfile({ relationshipStatus: 'FOLLOWER' }));
+    mockFollowUser.mockReturnValueOnce(new Promise(() => {}));
+    const { result } = await renderToggle(client);
+    await waitFor(() => expect(result.current.profile.isSuccess).toBe(true));
+
+    await act(async () => result.current.toggle.mutate(true));
+    await waitFor(() => expect(result.current.profile.data?.relationshipStatus).toBe('FRIEND'));
+  });
+
+  test('언팔로우가 실패하면 원래대로 되돌리고 onError를 부른다', async () => {
+    const client = createClient();
+    mockGetUserProfile.mockResolvedValue(
+      makeUserProfile({ relationshipStatus: 'FRIEND', followerCount: 10 }),
+    );
+    mockUnfollowUser.mockRejectedValueOnce(new Error('boom'));
+    const onError = jest.fn();
+    const { result } = await renderToggle(client, onError);
+    await waitFor(() => expect(result.current.profile.isSuccess).toBe(true));
+
+    await act(async () => result.current.toggle.mutate(false));
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(mockUnfollowUser).toHaveBeenCalledWith(7);
+    expect(result.current.profile.data).toMatchObject({
+      relationshipStatus: 'FRIEND',
+      followerCount: 10,
+    });
+  });
 });
