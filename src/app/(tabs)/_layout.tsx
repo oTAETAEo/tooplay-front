@@ -23,16 +23,21 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={({ state, navigateToTab }) => (
-        <BottomTabBar
-          items={items}
-          activeKey={state.routes[state.index]?.name ?? 'index'}
-          onPress={(name) => {
-            const route = state.routes.find((r) => r.name === name);
-            if (route) navigateToTab(route.key);
-          }}
-        />
-      )}
+      tabBar={({ state, navigateToTab }) => {
+        const activeKey = state.routes[state.index]?.name ?? 'index';
+        return (
+          <BottomTabBar
+            items={items}
+            activeKey={activeKey}
+            // 쇽은 화면 가득 어두운 미디어라 탭 바도 어둡게 한다(라이트, 다크 모드와 상관없이)
+            appearance={activeKey === 'shok' ? 'media' : 'default'}
+            onPress={(name) => {
+              const route = state.routes.find((r) => r.name === name);
+              if (route) navigateToTab(route.key);
+            }}
+          />
+        );
+      }}
     >
       {TABS.map((tab) => (
         <Tabs.Screen key={tab.key} name={tab.key} />

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
@@ -8,12 +8,12 @@ import { AppText, Icon, type IconName } from '@/shared/ui';
 
 import type { ShokPost } from '../types';
 
-/** 시안(shok-mockup.png, 2.5배) 버튼 원 88px ÷ 2.5 */
-export const SHOK_CONTROL_SIZE = 35;
-/** 원 안 아이콘 */
-const ICON_SIZE = 22;
-/** 시안에서 수가 없는 두 원(공유, 더 보기) 사이 40px ÷ 2.5 */
-const GAP = 16;
+/** 아이콘 크기. 인스타그램 릴스처럼 원 없이 아이콘만 둔다(사용자 결정, 2026-12-12) */
+const ICON_SIZE = 30;
+/** 버튼 사이 간격 */
+const GAP = 18;
+/** 아이콘 아래 그림자 퍼짐. 흰 미디어 위에서도 아이콘 테두리가 보일 만큼만 옅게 */
+const SHADOW_RADIUS = 3;
 
 type ShokActionsProps = {
   post: ShokPost;
@@ -30,14 +30,14 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
   return (
     <View style={styles.column}>
       <ActionButton
-        icon="favoriteFill"
+        icon={liked ? 'favoriteFill' : 'favorite'}
         iconColor={liked ? colors.accent : colors.textInverse}
         label={t(liked ? 'shok.unlike' : 'shok.like')}
         count={post.social?.likeCount ?? 0}
         onPress={() => onToggleLike(post.id, !liked)}
       />
       <ActionButton
-        icon="smsFill"
+        icon="sms"
         label={t('shok.comment')}
         count={post.social?.commentCount ?? 0}
         onPress={() =>
@@ -64,6 +64,24 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
   );
 }
 
+/**
+ * 흰 아이콘 둘레의 옅은 그림자. iOS는 배경 없는 뷰의 그림자가 내용(아이콘) 모양을 따른다.
+ * Android는 그림자 속성이 배경이 있어야 그려져서 filter의 dropShadow를 쓴다.
+ */
+function iconShadow(color: string): ViewStyle {
+  return Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: color,
+      shadowOpacity: 1,
+      shadowRadius: SHADOW_RADIUS,
+      shadowOffset: { width: 0, height: 1 },
+    },
+    default: {
+      filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: SHADOW_RADIUS, color } }],
+    },
+  });
+}
+
 type ActionButtonProps = {
   icon: IconName;
   iconColor?: string;
@@ -79,14 +97,17 @@ function ActionButton({ icon, iconColor, label, count, onPress }: ActionButtonPr
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={6}
+      hitSlop={8}
       style={styles.action}
     >
-      <View style={[styles.circle, { backgroundColor: colors.mediaControl }]}>
+      <View style={iconShadow(colors.mediaShadow)}>
         <Icon name={icon} size={ICON_SIZE} color={iconColor ?? colors.textInverse} />
       </View>
       {count !== undefined ? (
-        <AppText variant="s" style={{ color: colors.textInverse }}>
+        <AppText
+          variant="xs"
+          style={[styles.count, { color: colors.textInverse, textShadowColor: colors.mediaShadow }]}
+        >
           {formatCount(count)}
         </AppText>
       ) : null}
@@ -96,12 +117,6 @@ function ActionButton({ icon, iconColor, label, count, onPress }: ActionButtonPr
 
 const styles = StyleSheet.create({
   column: { alignItems: 'center', gap: GAP },
-  action: { alignItems: 'center', gap: 4 },
-  circle: {
-    width: SHOK_CONTROL_SIZE,
-    height: SHOK_CONTROL_SIZE,
-    borderRadius: SHOK_CONTROL_SIZE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  action: { alignItems: 'center', gap: 2 },
+  count: { textShadowOffset: { width: 0, height: 1 }, textShadowRadius: SHADOW_RADIUS },
 });

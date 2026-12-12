@@ -1,5 +1,8 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { processColor } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { colors } from '@/shared/theme/tokens';
 
 import { BottomTabBar, type BottomTabItem } from './bottom-tab-bar';
 
@@ -10,6 +13,9 @@ const ITEMS: BottomTabItem[] = [
   { key: 'profile', icon: 'personFill', label: '프로필' },
   { key: 'records', icon: 'records', label: '나의 기록' },
 ];
+
+/** react-native-svg는 fill 색을 네이티브 값으로 바꿔 넘긴다 */
+const svgFill = (color: string) => ({ type: 0, payload: processColor(color) });
 
 describe('BottomTabBar', () => {
   test('탭마다 스크린 리더가 읽을 이름이 있는 탭 버튼을 그린다', async () => {
@@ -51,5 +57,23 @@ describe('BottomTabBar', () => {
     const bar = screen.getByTestId('bottom-tab-bar');
     expect(bar).not.toHaveStyle({ position: 'absolute' });
     expect(bar).toHaveStyle({ paddingBottom: 34 });
+  });
+
+  test('media 모양이면 라이트, 다크 모드와 상관없이 어두운 바탕에 흰 아이콘이다', async () => {
+    await render(
+      <BottomTabBar items={ITEMS} activeKey="shok" onPress={jest.fn()} appearance="media" />,
+    );
+
+    expect(screen.getByTestId('bottom-tab-bar')).toHaveStyle({
+      backgroundColor: colors.light.mediaBackground,
+    });
+    expect(screen.getByTestId('tab-icon-index-path', { includeHiddenElements: true })).toHaveProp(
+      'fill',
+      svgFill(colors.light.textInverse),
+    );
+    expect(screen.getByTestId('tab-icon-shok-path', { includeHiddenElements: true })).toHaveProp(
+      'fill',
+      svgFill(colors.light.accent),
+    );
   });
 });

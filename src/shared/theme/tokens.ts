@@ -60,6 +60,10 @@ export const palette = {
   blackClear: 'rgba(18, 18, 18, 0)',
   /** 쇽 오른쪽 버튼 원, 소리 버튼 원 배경(시안의 반투명 회색, 어림값) */
   grayGlass: 'rgba(128, 128, 128, 0.45)',
+  /** 쇽 오른쪽 아이콘과 수 아래 옅은 그림자(흰 미디어 위에서도 보이게) */
+  blackShadow: 'rgba(18, 18, 18, 0.4)',
+  /** 쇽 아래 어두운 탭 바의 위쪽 가는 선 */
+  whiteHairline: 'rgba(255, 255, 255, 0.15)',
 } as const;
 
 /**
@@ -122,6 +126,10 @@ const lightColors = {
   mediaScrimClear: palette.blackClear,
   /** 미디어 위 동그란 버튼 배경 */
   mediaControl: palette.grayGlass,
+  /** 미디어 위 흰 아이콘, 글자 아래 그림자 */
+  mediaShadow: palette.blackShadow,
+  /** 미디어 화면(어두운 바탕)의 구분선 */
+  mediaBorder: palette.whiteHairline,
   /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
   shadow: palette.black,
 } as const;

@@ -24,21 +24,12 @@ type ShokMediaProps = {
   active: boolean;
   /** 지금 글이나 바로 앞뒤 글이면 true. 이때만 동영상 플레이어를 만들어 미리 받아 둔다 */
   preload: boolean;
-  muted: boolean;
-  /** 장 위치 점의 위쪽 위치. 소리 버튼과 같은 줄에 둔다 */
+  /** 장 위치 점의 위쪽 위치(상태 표시줄 아래) */
   dotsTop: number;
 };
 
 /** 글의 사진과 동영상을 화면 가득 보여 준다. 여러 장이면 옆으로 넘기고 위에 점으로 위치를 보여 준다. */
-export function ShokMedia({
-  media,
-  width,
-  height,
-  active,
-  preload,
-  muted,
-  dotsTop,
-}: ShokMediaProps) {
+export function ShokMedia({ media, width, height, active, preload, dotsTop }: ShokMediaProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [index, setIndex] = useState(0);
@@ -54,7 +45,7 @@ export function ShokMedia({
         style={{ width, height }}
       >
         {isVideo && preload ? (
-          <ShokVideo media={item} active={active && slideIndex === index} muted={muted} />
+          <ShokVideo media={item} active={active && slideIndex === index} />
         ) : (
           <Image
             source={{ uri: (isVideo && item.thumbnailUrl) || item.url }}

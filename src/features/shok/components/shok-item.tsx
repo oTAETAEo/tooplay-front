@@ -26,7 +26,6 @@ type ShokItemProps = {
   height: number;
   active: boolean;
   preload: boolean;
-  muted: boolean;
   canFollow: boolean;
   /** 미디어가 여러 장일 때 장 위치 점의 위쪽 위치 */
   dotsTop: number;
@@ -45,7 +44,6 @@ export const ShokItem = memo(function ShokItem({
   height,
   active,
   preload,
-  muted,
   canFollow,
   dotsTop,
   onToggleLike,
@@ -69,7 +67,6 @@ export const ShokItem = memo(function ShokItem({
         height={height}
         active={active}
         preload={preload}
-        muted={muted}
         dotsTop={dotsTop}
       />
       <LinearGradient
@@ -91,7 +88,7 @@ export const ShokItem = memo(function ShokItem({
               style={styles.texts}
             >
               {title ? (
-                <AppText variant="xl" numberOfLines={1} style={inverse}>
+                <AppText variant="m" numberOfLines={1} style={inverse}>
                   {title}
                 </AppText>
               ) : null}

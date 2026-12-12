@@ -83,7 +83,7 @@ beforeEach(() => {
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 describe('ShokScreen', () => {
-  test('보이는 첫 글의 동영상만 소리 없이 재생한다', async () => {
+  test('보이는 첫 글의 동영상만 소리를 켠 채 재생한다', async () => {
     mockGetShokFeed.mockResolvedValueOnce(
       makeShokPage([
         makeShokPost({ id: 1, media: [video(11)] }),
@@ -95,7 +95,7 @@ describe('ShokScreen', () => {
     await waitFor(() =>
       expect(players.find((p) => p.source.includes('11'))?.play).toHaveBeenCalled(),
     );
-    expect(players.find((p) => p.source.includes('11'))?.muted).toBe(true);
+    expect(players.find((p) => p.source.includes('11'))?.muted).toBe(false);
     const others = players.filter((p) => !p.source.includes('11'));
     others.forEach((p) => expect(p.play).not.toHaveBeenCalled());
   });
@@ -109,15 +109,13 @@ describe('ShokScreen', () => {
     expect(players[0]?.play).not.toHaveBeenCalled();
   });
 
-  test('소리 버튼을 누르면 동영상 소리가 켜진다', async () => {
+  test('소리 버튼은 없다', async () => {
     mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ media: [video(11)] })]));
     await renderLaidOut();
     await screen.findAllByTestId('video-view');
 
-    await userEvent.press(screen.getByRole('button', { name: '소리 켜기' }));
-
-    expect(players[0]?.muted).toBe(false);
-    expect(screen.getByRole('button', { name: '소리 끄기' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '소리 켜기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '소리 끄기' })).toBeNull();
   });
 
   test('동영상을 누르면 멈추고 다시 누르면 이어서 튼다', async () => {

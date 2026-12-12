@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { VideoView, useVideoPlayer, type VideoPlayer } from 'expo-video';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,6 @@ type ShokVideoProps = {
   media: ShokPostMedia;
   /** 지금 보이는 글의 지금 장이고 쇽 탭이 보일 때만 true. 그때만 재생한다 */
   active: boolean;
-  muted: boolean;
 };
 
 /**
@@ -24,12 +23,12 @@ type ShokVideoProps = {
  * 플레이어는 이 컴포넌트가 화면에 있는 동안만 있다(useVideoPlayer가 빠질 때 해제한다).
  * 첫 장면이 그려지기 전까지는 썸네일을 덮어 검은 화면이 보이지 않게 한다.
  */
-export function ShokVideo({ media, active, muted }: ShokVideoProps) {
+export function ShokVideo({ media, active }: ShokVideoProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  // 소리 버튼은 두지 않는다(사용자 결정). 인스타그램 릴스처럼 소리를 켠 채 재생한다
   const player = useVideoPlayer(media.url, (created) => {
     created.loop = true;
-    created.muted = muted;
   });
   const [pausedByUser, setPausedByUser] = useState(false);
   const [firstFrameShown, setFirstFrameShown] = useState(false);
@@ -40,10 +39,6 @@ export function ShokVideo({ media, active, muted }: ShokVideoProps) {
     setWasActive(active);
     if (!active) setPausedByUser(false);
   }
-
-  useEffect(() => {
-    setPlayerMuted(player, muted);
-  }, [player, muted]);
 
   useEffect(() => {
     if (active && !pausedByUser) player.play();
@@ -82,14 +77,6 @@ export function ShokVideo({ media, active, muted }: ShokVideoProps) {
       ) : null}
     </Pressable>
   );
-}
-
-/**
- * 플레이어 소리를 켜고 끈다. expo-video는 속성에 값을 넣어 바꾸는데, React Compiler 린트는 훅이 돌려준 값을
- * 컴포넌트 안에서 바꾸는 것을 막아서 함수로 뺐다.
- */
-function setPlayerMuted(player: VideoPlayer, muted: boolean) {
-  player.muted = muted;
 }
 
 const styles = StyleSheet.create({
