@@ -4,6 +4,7 @@
     "followings": "フォロー中",
     "friends": "友達"
   },
+  "tabWithCount": "{{n}} {{name}}",
   "search": "ニックネームで検索",
   "removeFollower": "フォロワーを削除",
   "removeFollowerConfirm": "{{nickName}}さんをフォロワーから削除しますか？",

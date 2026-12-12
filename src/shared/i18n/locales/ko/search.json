@@ -13,6 +13,6 @@
     "FOLLOWING": "팔로잉",
     "FRIEND": "친구"
   },
-  "views": "조회수 {{count}}",
+  "views": "조회수 {{n}}",
   "openShok": "쇽 보기"
 }

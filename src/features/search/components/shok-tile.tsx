@@ -35,7 +35,7 @@ export function ShokTile({ tile, width, onPress }: ShokTileProps) {
       accessibilityRole="button"
       accessibilityLabel={
         showViews
-          ? `${t('search.openShok')}, ${t('search.views', { count: formatCompactCount(tile.viewCount ?? 0, language) })}`
+          ? `${t('search.openShok')}, ${t('search.views', { n: formatCompactCount(tile.viewCount ?? 0, language) })}`
           : t('search.openShok')
       }
       onPress={() => onPress(tile.postId)}

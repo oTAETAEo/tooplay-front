@@ -10,6 +10,10 @@
     "yesterday": "昨日",
     "daysAgo": "{{n}}日前"
   },
+  "compactUnit": {
+    "man": "万",
+    "eok": "億"
+  },
   "confirm": "確認",
   "back": "戻る",
   "cancel": "キャンセル",
