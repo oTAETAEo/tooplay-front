@@ -61,7 +61,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 화면에 보이는 문구는 직접 쓰지 않고 i18next 키로 쓴다(`t(...)`). 언어는 한국어(`ko`)와 일본어(`ja`), 문구 파일은 `shared/i18n/locales/{ko,ja}/<기능>.json`.
 - 새 문구 파일은 `shared/i18n/resources.ts`에 ko, ja 둘 다 등록한다. 키는 파일 이름으로 시작한다(`t('auth.continueWithGoogle')`). 한쪽 언어만 추가하면 테스트가 실패한다.
 - 에러를 화면에 보여줄 때는 `getErrorMessage(error)`를 쓴다(`shared/i18n`). 화면에서 쓸 새 에러 코드는 `errors.json`에 추가한다.
-- 에러는 서버 `message` 대신 `code`로 문구 파일에서 찾는다. 모든 요청에 `Accept-Language`를 보낸다.
+- 에러는 서버 `message` 대신 `code`로 문구 파일에서 찾는다. 문구 파일에 없는 코드면 한국어일 때만 서버 `message`(한국어뿐이다)를 쓰고, 그 밖에는 HTTP 상태별 문구(`errors.HTTP_404` 등)를 쓴다. 모든 요청에 `Accept-Language`를 보낸다.
 
 ## Figma 시안 구현
 
