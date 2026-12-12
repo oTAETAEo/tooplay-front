@@ -181,6 +181,32 @@ describe('PostItem', () => {
       expect(screen.getByLabelText('3장 중 1번째')).toBeOnTheScreen();
     });
 
+    test('지도가 마지막 장이면 마지막 점을 지도 아이콘으로 그린다', async () => {
+      await renderPost({
+        media: [{ id: 1, url: 'https://cdn.test/a.jpg', thumbnailUrl: null, type: 'PHOTO' }],
+      });
+
+      expect(screen.getByTestId('media-dots').children).toHaveLength(2);
+      expect(
+        screen.getByTestId('media-dots-last-icon', { includeHiddenElements: true }),
+      ).toBeTruthy();
+    });
+
+    test('지도 없이 사진만 여러 장이면 점만 그린다', async () => {
+      await renderPost({
+        media: [
+          { id: 1, url: 'https://cdn.test/a.jpg', thumbnailUrl: null, type: 'PHOTO' },
+          { id: 2, url: 'https://cdn.test/b.jpg', thumbnailUrl: null, type: 'PHOTO' },
+        ],
+        map: null,
+      });
+
+      expect(screen.getByTestId('media-dots').children).toHaveLength(2);
+      expect(
+        screen.queryByTestId('media-dots-last-icon', { includeHiddenElements: true }),
+      ).toBeNull();
+    });
+
     test('사진 없이 지도만 있으면 지도 한 장이고 장 표시 점이 없다', async () => {
       await renderPost({ media: [] });
 
