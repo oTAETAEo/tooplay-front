@@ -29,10 +29,12 @@ jest.mock('./api', () => ({
 }));
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockFollowUser = jest.mocked(followUser);
+const mockSetParentOptions = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useIsFocused: jest.fn(),
   usePathname: jest.fn(),
+  useNavigation: () => ({ getParent: () => ({ setOptions: mockSetParentOptions }) }),
 }));
 const mockUseIsFocused = jest.mocked(useIsFocused);
 const mockUsePathname = jest.mocked(usePathname);
@@ -182,6 +184,19 @@ describe('ShokScreen', () => {
 
     expect(await screen.findByTestId('shok-next-page')).toBeOnTheScreen();
     expect(screen.getByTestId('shok-feed').props.ListFooterComponent).toBeFalsy();
+  });
+
+  test('쇽이 보일 때만 상태 표시줄 글자를 흰색으로 한다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
+    await renderLaidOut();
+    await screen.findByText('제동은옵션');
+    expect(mockSetParentOptions).toHaveBeenLastCalledWith({ statusBarStyle: 'light' });
+
+    mockUseIsFocused.mockReturnValue(false);
+    mockUsePathname.mockReturnValue('/');
+    await screen.rerender(<ShokScreen myUserId={1} />);
+
+    expect(mockSetParentOptions).toHaveBeenLastCalledWith({ statusBarStyle: 'auto' });
   });
 
   test('같은 id 글은 한 번만', async () => {
