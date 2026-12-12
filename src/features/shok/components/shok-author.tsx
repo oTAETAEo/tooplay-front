@@ -20,10 +20,12 @@ type ShokAuthorProps = {
   /** 팔로우 버튼을 보일지. 내 글이거나 작성자, 소셜 정보가 없으면 false */
   canFollow: boolean;
   onToggleFollow: (userId: number, following: boolean) => void;
+  /** 사진과 닉네임을 누르면 부른다. 없으면 누를 수 없다(남의 프로필 화면이 아직 없다) */
+  onAuthorPress?: () => void;
 };
 
 /** 작성자 사진, 닉네임, 작성 시각, 주소, 팔로우 버튼. 미디어 위에 흰 글자로 겹친다. */
-export function ShokAuthor({ post, canFollow, onToggleFollow }: ShokAuthorProps) {
+export function ShokAuthor({ post, canFollow, onToggleFollow, onAuthorPress }: ShokAuthorProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const imageUrl = post.author?.profile_image_url;
@@ -34,28 +36,38 @@ export function ShokAuthor({ post, canFollow, onToggleFollow }: ShokAuthorProps)
 
   return (
     <View style={styles.row}>
-      <Avatar
-        uri={imageUrl}
-        size={AVATAR_SIZE}
-        iconSize={28}
-        style={[styles.avatarRing, { borderColor: colors.accent }]}
-      />
-      <View style={styles.texts}>
-        <AppText variant="m" numberOfLines={1} style={inverse}>
-          {post.author?.nickname ?? ''}
-        </AppText>
-        <AppText variant="s" style={inverse}>
-          {formatDateTimeDot(post.createdAt)}
-        </AppText>
-        {address ? (
-          <View style={styles.address}>
-            <Icon name="locationOn" size={14} color={colors.textInverse} />
-            <AppText variant="xs" numberOfLines={1} style={[inverse, styles.shrink]}>
-              {address}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
+      <Pressable
+        accessibilityRole={onAuthorPress ? 'button' : undefined}
+        accessibilityLabel={
+          onAuthorPress ? t('common.openProfile', { name: post.author?.nickname ?? '' }) : undefined
+        }
+        disabled={!onAuthorPress}
+        onPress={onAuthorPress}
+        style={styles.author}
+      >
+        <Avatar
+          uri={imageUrl}
+          size={AVATAR_SIZE}
+          iconSize={28}
+          style={[styles.avatarRing, { borderColor: colors.accent }]}
+        />
+        <View style={styles.texts}>
+          <AppText variant="m" numberOfLines={1} style={inverse}>
+            {post.author?.nickname ?? ''}
+          </AppText>
+          <AppText variant="s" style={inverse}>
+            {formatDateTimeDot(post.createdAt)}
+          </AppText>
+          {address ? (
+            <View style={styles.address}>
+              <Icon name="locationOn" size={14} color={colors.textInverse} />
+              <AppText variant="xs" numberOfLines={1} style={[inverse, styles.shrink]}>
+                {address}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
       {canFollow && userId != null ? (
         <Pressable
           accessibilityRole="button"
@@ -82,6 +94,7 @@ export function ShokAuthor({ post, canFollow, onToggleFollow }: ShokAuthorProps)
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatarRing: { borderWidth: AVATAR_BORDER },
   texts: { flex: 1, gap: 1 },
   address: { flexDirection: 'row', alignItems: 'center', gap: 2 },

@@ -28,5 +28,6 @@
   "share": "共有",
   "video": "動画",
   "mapStart": "START",
-  "mapFinish": "FINISH"
+  "mapFinish": "FINISH",
+  "openProfile": "{{name}}のプロフィールを見る"
 }

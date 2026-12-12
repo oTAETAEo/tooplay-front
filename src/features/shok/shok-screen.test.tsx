@@ -31,7 +31,7 @@ const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockFollowUser = jest.mocked(followUser);
 const mockSetParentOptions = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn() },
   useIsFocused: jest.fn(),
   usePathname: jest.fn(),
   useNavigation: () => ({ getParent: () => ({ setOptions: mockSetParentOptions }) }),
@@ -212,6 +212,23 @@ describe('ShokScreen', () => {
 
     await screen.findByText('제동은옵션');
     expect(screen.queryByRole('button', { name: '팔로우' })).toBeNull();
+  });
+
+  test('내 글이면 작성자를 눌러 내 프로필 탭으로 간다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
+    await renderLaidOut(7);
+
+    await userEvent.press(await screen.findByLabelText('제동은옵션 프로필 보기'));
+
+    expect(router.navigate).toHaveBeenCalledWith('/profile');
+  });
+
+  test('남의 글이면 작성자를 누를 수 없다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost()]));
+    await renderLaidOut(1);
+
+    await screen.findByText('제동은옵션');
+    expect(screen.queryByLabelText('제동은옵션 프로필 보기')).not.toBeOnTheScreen();
   });
 
   test('팔로우를 누르면 바로 팔로잉으로 바뀐다', async () => {
