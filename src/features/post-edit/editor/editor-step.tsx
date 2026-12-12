@@ -14,6 +14,7 @@ import {
   isEdited,
   type EditLayer,
   type EditState,
+  type StickerLayer,
   type TextColor,
   type TextLayer,
 } from './edit-state';
@@ -29,8 +30,10 @@ import type { Size } from './geometry';
 import { RatioSheet } from './ratio-sheet';
 import { renderEditedPhoto } from './render-photo';
 import { readSkiaImage } from './skia-photo';
-import { availableStickers } from './sticker-text';
+import { StickerSheet } from './sticker-sheet';
+import { availableStickers, stickerContent } from './sticker-text';
 import { TextInputOverlay } from './text-input-overlay';
+import { stickerBaseSize } from './workout-sticker';
 import {
   useEditorFonts,
   useEditorLook,
@@ -96,6 +99,7 @@ export function EditorStep({
   const look = useEditorLook();
   const workout = usePostWorkout(postId, true);
   const stickers = availableStickers(workout.data);
+  const sticker = workout.data ? stickerContent(workout.data, t) : null;
 
   const setState = (next: EditState) => onEditsChange({ ...edits, [current.uri]: next });
   const updateLayer = (id: string, patch: Partial<EditLayer>) =>
@@ -151,7 +155,7 @@ export function EditorStep({
         async (item) => {
           const file = await queryClient.fetchQuery(workingImageQuery(item.media.uri));
           const image = await readSkiaImage(file.uri);
-          return renderEditedPhoto({ image, state: item.state, fonts, look });
+          return renderEditedPhoto({ image, state: item.state, fonts, look, sticker });
         },
       );
       onDone(picked);
@@ -184,6 +188,27 @@ export function EditorStep({
         return <AdjustSheet {...sheetProps} />;
       case 'filter':
         return <FilterSheet {...sheetProps} image={working.image} />;
+      case 'overlay':
+        return sticker ? (
+          <StickerSheet
+            styles={stickers}
+            content={sticker}
+            fonts={fonts}
+            look={look}
+            onPick={(style) => {
+              const layer: StickerLayer = {
+                id: newLayerId(),
+                kind: 'sticker',
+                style,
+                transform: CENTER,
+              };
+              setState({ ...state, layers: [...state.layers, layer] });
+              setSheet(null);
+            }}
+            onCancel={sheetProps.onCancel}
+            onDone={sheetProps.onDone}
+          />
+        ) : null;
       default:
         return null;
     }
@@ -230,6 +255,7 @@ export function EditorStep({
             fonts={fonts}
             look={look}
             hiddenLayerId={textEditing?.layerId ?? null}
+            sticker={sticker}
             onCropChange={(crop) => setState({ ...state, crop })}
           >
             {(frame) => (
@@ -240,9 +266,11 @@ export function EditorStep({
                     layer={layer}
                     frame={frame}
                     baseSize={
-                      layer.kind === 'text' && fonts
-                        ? textLayerBox({ ...layer, transform: CENTER }, frame, fonts)
-                        : { width: 0, height: 0 }
+                      layer.kind === 'sticker'
+                        ? stickerBaseSize(layer.style, frame.width)
+                        : fonts
+                          ? textLayerBox({ ...layer, transform: CENTER }, frame, fonts)
+                          : { width: 0, height: 0 }
                     }
                     label={
                       layer.kind === 'text'

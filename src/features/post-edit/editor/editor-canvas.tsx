@@ -8,6 +8,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import type { EditCrop, EditState } from './edit-state';
 import { EditedPhoto, type EditorFonts, type EditorLook } from './edited-photo';
 import { clampCrop, frameSize, type Size } from './geometry';
+import type { StickerContent } from './sticker-text';
 
 type EditorCanvasProps = {
   image: SkImage | null;
@@ -17,6 +18,7 @@ type EditorCanvasProps = {
   fonts: EditorFonts | null;
   look: EditorLook;
   hiddenLayerId?: string | null;
+  sticker?: StickerContent | null;
   onCropChange: (crop: EditCrop) => void;
   /** 틀 위에 겹칠 것(글자·스티커 손잡이, 휴지통). 틀 크기를 받는다 */
   children?: (frame: Size) => ReactNode;
@@ -33,6 +35,7 @@ export function EditorCanvas({
   fonts,
   look,
   hiddenLayerId,
+  sticker,
   onCropChange,
   children,
 }: EditorCanvasProps) {
@@ -91,6 +94,7 @@ export function EditorCanvas({
                 fonts={fonts}
                 look={look}
                 hiddenLayerId={hiddenLayerId}
+                sticker={sticker}
               />
             </Canvas>
           </View>

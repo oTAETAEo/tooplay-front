@@ -305,3 +305,32 @@ test('놓인 글자는 고치기로 다시 열고, 지우기로 뺀다', async (
   });
   expect(onEditsChange).toHaveBeenLastCalledWith({ [a.uri]: { ...INITIAL_EDIT, layers: [] } });
 });
+
+test('오버레이: 운동 기록 스티커를 고르면 사진 가운데에 놓고 시트를 닫는다', async () => {
+  const a = photo('a');
+  await renderEditor([a]);
+  const user = userEvent.setup();
+
+  // 운동 기록을 받아야 켜진다
+  await waitFor(() => expect(screen.getByRole('button', { name: '오버레이' })).toBeEnabled());
+  await user.press(screen.getByRole('button', { name: '오버레이' }));
+  // 이 글은 경로가 없어 경로 스티커가 없다
+  expect(screen.queryByRole('button', { name: '경로' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: '기록 카드' }));
+
+  expect(onEditsChange).toHaveBeenLastCalledWith({
+    [a.uri]: {
+      ...INITIAL_EDIT,
+      layers: [{ id: expect.any(String), kind: 'sticker', style: 'card', transform: center }],
+    },
+  });
+  expect(screen.getByRole('button', { name: '오버레이' })).toBeOnTheScreen();
+});
+
+test('운동 기록을 받지 못하면 오버레이를 끈다', async () => {
+  jest.mocked(getPostWorkout).mockRejectedValue(new Error('network'));
+  await renderEditor([photo('a')]);
+
+  await waitFor(() => expect(screen.getByRole('button', { name: '오버레이' })).toBeDisabled());
+  expect(screen.getByRole('button', { name: '텍스트' })).toBeEnabled();
+});

@@ -12,6 +12,8 @@ import {
 import { buildColorMatrix } from './color-matrix';
 import type { EditState, TextColor, TextLayer } from './edit-state';
 import { photoTransform, type Size } from './geometry';
+import type { StickerContent } from './sticker-text';
+import { WorkoutSticker } from './workout-sticker';
 
 /** 글자 기본 크기: 틀 너비의 8%(360 너비 틀에서 약 29) */
 export const TEXT_SIZE_RATIO = 0.08;
@@ -35,13 +37,23 @@ type EditedPhotoProps = {
   look: EditorLook;
   /** 텍스트를 고치는 동안 캔버스에서 그 글자만 숨긴다 */
   hiddenLayerId?: string | null;
+  /** 운동 기록 스티커 내용. 없으면 스티커를 그리지 않는다 */
+  sticker?: StickerContent | null;
 };
 
 /**
  * 편집한 사진 한 장(Skia 요소). 화면 캔버스와 결과 파일(drawAsImage)이 같은 컴포넌트로 그린다.
  * 위치와 크기는 모두 틀 크기에 대한 비율이라 해상도와 상관없이 같은 그림이 나온다.
  */
-export function EditedPhoto({ image, state, frame, fonts, look, hiddenLayerId }: EditedPhotoProps) {
+export function EditedPhoto({
+  image,
+  state,
+  frame,
+  fonts,
+  look,
+  hiddenLayerId,
+  sticker,
+}: EditedPhotoProps) {
   const imageSize = { width: image.width(), height: image.height() };
   const t = photoTransform(imageSize, state, frame);
   const matrix = buildColorMatrix(state.adjust, state.filter);
@@ -69,11 +81,34 @@ export function EditedPhoto({ image, state, frame, fonts, look, hiddenLayerId }:
           <ColorMatrix matrix={matrix} />
         </Image>
       </Group>
-      {state.layers.map((layer) =>
-        layer.kind === 'text' && layer.id !== hiddenLayerId ? (
-          <TextLayerView key={layer.id} layer={layer} frame={frame} fonts={fonts} look={look} />
-        ) : null,
-      )}
+      {state.layers.map((layer) => {
+        if (layer.id === hiddenLayerId) return null;
+        if (layer.kind === 'text') {
+          return (
+            <TextLayerView key={layer.id} layer={layer} frame={frame} fonts={fonts} look={look} />
+          );
+        }
+        if (!sticker) return null;
+        return (
+          <Group
+            key={layer.id}
+            transform={[
+              { translateX: layer.transform.x * frame.width },
+              { translateY: layer.transform.y * frame.height },
+              { rotate: layer.transform.rotation },
+              { scale: layer.transform.scale },
+            ]}
+          >
+            <WorkoutSticker
+              style={layer.style}
+              content={sticker}
+              frameWidth={frame.width}
+              fonts={fonts}
+              look={look}
+            />
+          </Group>
+        );
+      })}
     </Group>
   );
 }

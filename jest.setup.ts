@@ -143,7 +143,12 @@ jest.mock('@shopify/react-native-skia', () => {
       Font: () => ({ measureText: () => ({ width: 0, height: 0 }) }),
       Data: { fromURI: jest.fn() },
       Image: { MakeImageFromEncoded: jest.fn() },
-      Path: { Make: () => ({ moveTo: jest.fn(), lineTo: jest.fn() }) },
+      PathBuilder: {
+        Make: () => {
+          const builder = { moveTo: () => builder, lineTo: () => builder, build: () => ({}) };
+          return builder;
+        },
+      },
     },
     useImage: () => null,
     useTypeface: () => null,

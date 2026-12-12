@@ -1,10 +1,12 @@
 import type { TFunction } from 'i18next';
 
 import { formatCount, formatDistanceKm } from '@/shared/lib/number-format';
+import type { LatLng } from '@/shared/lib/polyline';
 import { formatDuration, formatPace } from '@/shared/lib/workout-format';
 
 import type { PostWorkout } from '../types';
 import type { StickerStyle } from './edit-state';
+import type { Size } from './geometry';
 
 export type StickerValue = { value: string; unit: string | null };
 export type StickerLine = StickerValue & { label: string };
@@ -58,4 +60,39 @@ export function availableStickers(workout: PostWorkout | undefined): StickerStyl
   if (workout.route) styles.push('route');
   if (workout.distanceKm !== null) styles.push('distance');
   return styles;
+}
+
+/** 스티커에 그릴 내용(문구와 경로). 편집 화면이 글의 기록으로 한 번 만든다 */
+export type StickerContent = {
+  card: StickerLine[];
+  distance: StickerValue | null;
+  route: LatLng[] | null;
+};
+
+export function stickerContent(workout: PostWorkout, t: TFunction): StickerContent {
+  return { ...stickerLines(workout, t), route: workout.route };
+}
+
+/**
+ * GPS 경로를 상자 안 점으로 바꾼다. 경도는 위도에 따라 줄여(cos) 모양을 지키고, 북쪽이 위,
+ * 가로세로 비율을 지켜 가운데에 맞춘다.
+ */
+export function fitRoute(route: LatLng[], box: Size): { x: number; y: number }[] {
+  const lats = route.map((p) => p.lat);
+  const midLat = ((Math.min(...lats) + Math.max(...lats)) / 2) * (Math.PI / 180);
+  const raw = route.map((p) => ({ x: p.lng * Math.cos(midLat), y: -p.lat }));
+  const minX = Math.min(...raw.map((p) => p.x));
+  const maxX = Math.max(...raw.map((p) => p.x));
+  const minY = Math.min(...raw.map((p) => p.y));
+  const maxY = Math.max(...raw.map((p) => p.y));
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  const scale = Math.min(
+    spanX > 0 ? box.width / spanX : Infinity,
+    spanY > 0 ? box.height / spanY : Infinity,
+  );
+  const k = Number.isFinite(scale) ? scale : 0;
+  const offsetX = (box.width - spanX * k) / 2;
+  const offsetY = (box.height - spanY * k) / 2;
+  return raw.map((p) => ({ x: offsetX + (p.x - minX) * k, y: offsetY + (p.y - minY) * k }));
 }
