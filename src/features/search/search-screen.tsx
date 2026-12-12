@@ -208,7 +208,7 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
               hitSlop={8}
               style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
             >
-              <AppText variant="s" style={{ color: colors.primary }}>
+              <AppText variant="s" style={{ color: colors.accent }}>
                 {t('search.seeAll')}
               </AppText>
             </Pressable>
