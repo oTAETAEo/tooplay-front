@@ -1,9 +1,18 @@
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useShokTiles, type ShokTile } from '@/shared/api/shok-tiles';
 import { getErrorMessage } from '@/shared/i18n';
+import { getMediaSheetTop, mediaShrink } from '@/shared/lib/media-sheet';
 import { useTheme } from '@/shared/theme';
 import { Icon, LoadingView, iconShadow, useToast } from '@/shared/ui';
 
@@ -40,6 +49,15 @@ export function ShokViewerScreen({ postId, keyword, myUserId, onBack }: ShokView
   // 탭 안이 아니라 루트 Stack에 바로 올라간 화면이라 자기 옵션을 바꾼다
   useLightStatusBar(visible, 'self');
   const tiles = useShokTiles({ keyword });
+  const { height: windowHeight } = useWindowDimensions();
+
+  // 댓글 시트가 올라오면 글 위의 버튼과 글자처럼 뒤로 버튼도 흐려진다(shared/lib/media-sheet).
+  // 이어 보기 글 한 장은 화면 끝까지 그리므로 글 높이 대신 창 높이로 계산한다
+  const sheetTop = getMediaSheetTop();
+  const backStyle = useAnimatedStyle(() => ({
+    opacity: mediaShrink({ sheetTop: sheetTop.value, topInset: insets.top, height: windowHeight })
+      .overlayOpacity,
+  }));
 
   const list = uniqueByPostId(tiles.data?.pages.flatMap((page) => page.posts) ?? []);
   const startIndex = list.findIndex((tile) => tile.postId === postId);
@@ -86,19 +104,24 @@ export function ShokViewerScreen({ postId, keyword, myUserId, onBack }: ShokView
     >
       {body()}
       {/* 미디어 위에 겹친다. 흰 아이콘이 밝은 사진 위에서도 보이게 그림자를 깐다 */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-        hitSlop={8}
-        onPress={onBack}
+      <Animated.View
+        testID="shok-viewer-back"
         style={[
           styles.back,
           { top: insets.top + spacing.sm, left: layout.screenMargin },
-          iconShadow(colors.mediaShadow),
+          backStyle,
         ]}
       >
-        <Icon name="chevronLeft" size={BACK_ICON_SIZE} color={colors.mediaText} />
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          hitSlop={8}
+          onPress={onBack}
+          style={iconShadow(colors.mediaShadow)}
+        >
+          <Icon name="chevronLeft" size={BACK_ICON_SIZE} color={colors.mediaText} />
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
