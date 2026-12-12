@@ -19,6 +19,8 @@ type PostAuthorRowProps = {
   address?: string | null;
   /** 주소가 없을 때 위치 줄에 보일 글(홈 피드의 '알 수 없음') */
   addressFallback?: string;
+  /** 사진과 닉네임을 누르면 부른다. 없으면 누를 수 없다(남의 프로필 화면이 아직 없다) */
+  onAuthorPress?: () => void;
 };
 
 /** 글 머리: 작성자 사진, 닉네임, 작성 시각과 위치, 더 보기 버튼. 홈 피드와 글 상세가 같이 쓴다. */
@@ -28,6 +30,7 @@ export function PostAuthorRow({
   createdAt,
   address,
   addressFallback,
+  onAuthorPress,
 }: PostAuthorRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -35,24 +38,34 @@ export function PostAuthorRow({
 
   return (
     <View style={styles.row}>
-      <Avatar uri={imageUrl} size={AVATAR_SIZE} />
-      <View style={styles.texts}>
-        <AppText variant="s" numberOfLines={1}>
-          {nickname ?? ''}
-        </AppText>
-        <AppText variant="xs" tone="secondary">
-          {formatDateTimeDot(createdAt)}
-        </AppText>
-        {/* 위치는 시각 아래 줄에 둔다. addressFallback이 있으면 주소가 없어도 줄을 남겨 높이를 맞춘다 */}
-        {location ? (
-          <View style={styles.address}>
-            <Icon name="locationOn" size={12} color={colors.textSecondary} />
-            <AppText variant="xs" tone="secondary" numberOfLines={1} style={styles.shrink}>
-              {location}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
+      <Pressable
+        accessibilityRole={onAuthorPress ? 'button' : undefined}
+        accessibilityLabel={
+          onAuthorPress ? t('common.openProfile', { name: nickname ?? '' }) : undefined
+        }
+        disabled={!onAuthorPress}
+        onPress={onAuthorPress}
+        style={styles.author}
+      >
+        <Avatar uri={imageUrl} size={AVATAR_SIZE} />
+        <View style={styles.texts}>
+          <AppText variant="s" numberOfLines={1}>
+            {nickname ?? ''}
+          </AppText>
+          <AppText variant="xs" tone="secondary">
+            {formatDateTimeDot(createdAt)}
+          </AppText>
+          {/* 위치는 시각 아래 줄에 둔다. addressFallback이 있으면 주소가 없어도 줄을 남겨 높이를 맞춘다 */}
+          {location ? (
+            <View style={styles.address}>
+              <Icon name="locationOn" size={12} color={colors.textSecondary} />
+              <AppText variant="xs" tone="secondary" numberOfLines={1} style={styles.shrink}>
+                {location}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
       {/* 메뉴(신고, 수정 등)는 아직 없다 */}
       <Pressable
         accessibilityRole="button"
@@ -74,6 +87,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 10,
   },
+  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   texts: { flex: 1, gap: 2 },
   address: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   shrink: { flexShrink: 1 },

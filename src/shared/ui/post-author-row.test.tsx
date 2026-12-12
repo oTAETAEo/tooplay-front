@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { setupI18n } from '@/shared/i18n';
 import { formatDateTimeDot } from '@/shared/lib/date';
@@ -58,5 +58,19 @@ describe('PostAuthorRow', () => {
     );
     expect(screen.getByText('삼평동')).toBeOnTheScreen();
     expect(screen.queryByText('알 수 없음')).not.toBeOnTheScreen();
+  });
+
+  test('onAuthorPress가 있으면 사진과 닉네임을 눌러 프로필을 연다', async () => {
+    const onAuthorPress = jest.fn();
+    await render(
+      <PostAuthorRow nickname="a" createdAt="2025-01-01T14:55:00Z" onAuthorPress={onAuthorPress} />,
+    );
+    await userEvent.setup().press(screen.getByLabelText('a 프로필 보기'));
+    expect(onAuthorPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('onAuthorPress가 없으면 작성자를 누를 수 없다', async () => {
+    await render(<PostAuthorRow nickname="a" createdAt="2025-01-01T14:55:00Z" />);
+    expect(screen.queryByLabelText('a 프로필 보기')).not.toBeOnTheScreen();
   });
 });

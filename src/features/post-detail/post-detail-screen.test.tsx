@@ -28,7 +28,7 @@ jest.mock('./api', () => ({
 let mockHoldTransition = false;
 let mockEndTransition: (() => void) | null = null;
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn() },
   useNavigation: () => ({
     addListener: (_type: string, callback: () => void) => {
       if (mockHoldTransition) mockEndTransition = callback;
@@ -72,10 +72,16 @@ beforeEach(() => {
 });
 afterEach(() => queryClient.clear());
 
-async function renderScreen(onLikedChange = jest.fn(), onBack = jest.fn()) {
-  await render(<PostDetailScreen postId={1} onLikedChange={onLikedChange} onBack={onBack} />, {
-    wrapper,
-  });
+async function renderScreen(onLikedChange = jest.fn(), onBack = jest.fn(), myUserId = 1) {
+  await render(
+    <PostDetailScreen
+      postId={1}
+      myUserId={myUserId}
+      onLikedChange={onLikedChange}
+      onBack={onBack}
+    />,
+    { wrapper },
+  );
   return { onLikedChange, onBack };
 }
 
@@ -90,7 +96,7 @@ async function renderScreenWithInsets() {
         insets: { top: INSET_TOP, right: 0, bottom: 34, left: 0 },
       }}
     >
-      <PostDetailScreen postId={1} onBack={jest.fn()} />
+      <PostDetailScreen postId={1} myUserId={1} onBack={jest.fn()} />
     </SafeAreaProvider>,
     { wrapper },
   );
@@ -302,9 +308,12 @@ describe('PostDetailScreen', () => {
       start: { lat: 38.5, lng: -120.2 },
       end: { lat: 40.7, lng: -120.95 },
     };
-    await render(<PostDetailScreen postId={1} onBack={jest.fn()} fallbackMap={fallbackMap} />, {
-      wrapper,
-    });
+    await render(
+      <PostDetailScreen postId={1} myUserId={1} onBack={jest.fn()} fallbackMap={fallbackMap} />,
+      {
+        wrapper,
+      },
+    );
     await screen.findByText('Great Ride!');
 
     expect(screen.getByTestId('map-view')).toBeOnTheScreen();
@@ -395,5 +404,22 @@ describe('PostDetailScreen', () => {
     expect(await screen.findByText('다시 시도')).toBeOnTheScreen();
     await userEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('내 글이면 작성자를 눌러 내 프로필 탭으로 간다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen(jest.fn(), jest.fn(), 7);
+
+    await userEvent.press(await screen.findByLabelText('제동은옵션 프로필 보기'));
+
+    expect(router.navigate).toHaveBeenCalledWith('/profile');
+  });
+
+  test('남의 글이면 작성자를 누를 수 없다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+
+    await screen.findByText('제동은옵션');
+    expect(screen.queryByLabelText('제동은옵션 프로필 보기')).not.toBeOnTheScreen();
   });
 });

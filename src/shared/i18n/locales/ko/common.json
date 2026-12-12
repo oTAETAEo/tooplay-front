@@ -28,5 +28,6 @@
   "share": "공유하기",
   "video": "동영상",
   "mapStart": "START",
-  "mapFinish": "FINISH"
+  "mapFinish": "FINISH",
+  "openProfile": "{{name}} 프로필 보기"
 }

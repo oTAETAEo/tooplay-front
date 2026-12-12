@@ -16,13 +16,15 @@ type PostItemProps = {
   onToggleLike: (postId: number, liked: boolean) => void;
   /** 사진, 지도, 본문, 기록 줄을 누르면 글 상세를 연다 */
   onOpen: (postId: number) => void;
+  /** 작성자(사진, 닉네임)를 누르면 부른다. 내 글일 때만 넘긴다 */
+  onAuthorPress?: () => void;
 };
 
 /**
  * 홈 피드의 글 한 개. 인스타그램처럼 테두리 상자 없이 위에서 아래로 쌓는다
  * (docs/superpowers/specs/2026-12-11-home-feed-and-tab-bar-design.md의 배치 스케치).
  */
-export function PostItem({ post, width, onToggleLike, onOpen }: PostItemProps) {
+export function PostItem({ post, width, onToggleLike, onOpen, onAuthorPress }: PostItemProps) {
   const { t } = useTranslation();
   return (
     <View testID="post-item" style={styles.item}>
@@ -33,6 +35,7 @@ export function PostItem({ post, width, onToggleLike, onOpen }: PostItemProps) {
         address={post.location?.address}
         // 주소가 없어도 위치 줄을 남겨 글마다 머리 높이를 맞춘다
         addressFallback={t('home.unknownLocation')}
+        onAuthorPress={onAuthorPress}
       />
       <MediaCarousel post={post} width={width} onOpen={() => onOpen(post.id)} />
       {/* 댓글은 바텀시트(app/post/[postId]/comments)로 연다 */}

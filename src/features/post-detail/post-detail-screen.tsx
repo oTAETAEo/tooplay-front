@@ -15,6 +15,7 @@ import { ApiError } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { openPostComments } from '@/shared/lib/post-routes';
+import { isMe, openMyProfile } from '@/shared/lib/profile-routes';
 import { layout, useTheme } from '@/shared/theme';
 import {
   AppText,
@@ -49,6 +50,8 @@ const HEADER_GAP = 6;
 
 type PostDetailScreenProps = {
   postId: number;
+  /** 로그인한 회원 id(세션에서 라우트 파일이 넘긴다). 내 글의 작성자를 누르면 내 프로필 탭으로 간다 */
+  myUserId: number | null;
   /** 좋아요가 바뀔 때(실패해서 되돌릴 때도) 부른다. 피드 캐시는 라우트 파일이 이어 준다 */
   onLikedChange?: (postId: number, liked: boolean) => void;
   /**
@@ -65,6 +68,7 @@ type PostDetailScreenProps = {
  */
 export function PostDetailScreen({
   postId,
+  myUserId,
   onLikedChange,
   fallbackMap = null,
   onBack,
@@ -203,6 +207,8 @@ export function PostDetailScreen({
               nickname={post.author?.nickname}
               createdAt={post.created_at}
               address={post.location}
+              // 남의 프로필 화면은 아직 없어서 내 글만 누를 수 있다
+              onAuthorPress={isMe(post.author?.id, myUserId) ? openMyProfile : undefined}
             />
           </View>
           {post.title || post.content ? (
