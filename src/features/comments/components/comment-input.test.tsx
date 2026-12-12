@@ -49,4 +49,10 @@ describe('CommentInput', () => {
 
     expect(screen.getByPlaceholderText('라이더님에게 댓글 추가').props.maxLength).toBe(500);
   });
+
+  test('줄 높이를 고정해 이모지가 들어가도 글이 위로 밀리지 않는다', async () => {
+    await renderInput('안녕😮');
+
+    expect(screen.getByPlaceholderText('라이더님에게 댓글 추가')).toHaveStyle({ lineHeight: 20 });
+  });
 });

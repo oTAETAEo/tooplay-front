@@ -10,6 +10,12 @@ import { COMMENT_MAX_LENGTH } from '../api';
 
 /** 시안의 입력창 왼쪽 내 사진 */
 const AVATAR_SIZE = 36;
+/**
+ * 입력창 한 줄 높이. 지정하지 않으면 iOS에서 이모지가 들어간 줄만 이모지 글꼴의 큰 줄 높이를
+ * 따라 커지고, 입력창이 커서를 보이게 하려고 글을 위로 밀어 올린다. 글자 크기(s, 15)에
+ * 이모지가 잘리지 않는 높이로 고정한다.
+ */
+const INPUT_LINE_HEIGHT = 20;
 
 type CommentInputProps = {
   value: string;
@@ -97,6 +103,11 @@ const styles = StyleSheet.create({
     paddingRight: spacing.md,
     minHeight: 44,
   },
-  // 여러 줄이 되어도 너무 커지지 않게 한다(약 4줄)
-  input: { flex: 1, maxHeight: 96, paddingVertical: spacing.sm },
+  // 여러 줄이 되어도 너무 커지지 않게 한다(위아래 여백 16 + 4줄 × 20 = 96)
+  input: {
+    flex: 1,
+    maxHeight: 96,
+    paddingVertical: spacing.sm,
+    lineHeight: INPUT_LINE_HEIGHT,
+  },
 });
