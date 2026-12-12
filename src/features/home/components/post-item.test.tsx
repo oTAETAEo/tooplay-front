@@ -120,13 +120,29 @@ describe('PostItem', () => {
     expect(screen.queryByRole('button', { name: '더보기' })).toBeNull();
   });
 
-  describe('값이 없으면 그 부분을 숨긴다', () => {
-    test('주소가 없으면 주소를 숨긴다', async () => {
+  describe('주소가 없으면 알 수 없음으로 보여 준다', () => {
+    test('위치 정보가 없을 때', async () => {
       await renderPost({ location: null });
 
       expect(screen.queryByText('경기도 성남시 분당구 삼평동')).toBeNull();
+      expect(screen.getByText('알 수 없음')).toBeOnTheScreen();
     });
 
+    test('위치는 있지만 주소가 비어 있을 때', async () => {
+      await renderPost({ location: { address: null } });
+
+      expect(screen.getByText('알 수 없음')).toBeOnTheScreen();
+    });
+
+    test('주소가 있으면 주소를 보여 준다', async () => {
+      await renderPost();
+
+      expect(screen.getByText('경기도 성남시 분당구 삼평동')).toBeOnTheScreen();
+      expect(screen.queryByText('알 수 없음')).toBeNull();
+    });
+  });
+
+  describe('값이 없으면 그 부분을 숨긴다', () => {
     test('운동 기록과 기기가 모두 없으면 운동 기록 줄을 숨긴다', async () => {
       await renderPost({ stats: null, dataSource: null });
 
