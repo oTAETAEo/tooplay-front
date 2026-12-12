@@ -170,6 +170,8 @@ test.each([
 
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me'] }));
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['follows'] });
+  // 아래에 쌓인 그 사람의 프로필(팔로우 버튼, 팔로워 수)도 돌아갔을 때 맞게
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user', 7] });
 });
 
 test('followings 탭은 unfollow를 부른다', async () => {

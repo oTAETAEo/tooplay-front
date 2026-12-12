@@ -8,3 +8,11 @@ export function followUser(userId: number) {
 export function unfollowUser(userId: number) {
   return api.delete<{ targetUserId: number }>(`/api/v1/users/${userId}/unfollow`);
 }
+
+/**
+ * 팔로우 목록(features/follows) 쿼리 키의 뿌리. 프로필에서 팔로우를 바꾸면 이 키로 목록을 다시 받게 한다.
+ * 목록에서 연 프로필이면 돌아갔을 때 목록이 맞는다(기능끼리는 서로의 쿼리 키를 import하지 못한다).
+ */
+export const followListKeys = {
+  all: ['follows'] as const,
+};
