@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
-import { InlineVideo, PageDots, usePageIndex, VideoBadge } from '@/shared/ui';
+import { InlineVideo, PageDots, usePageIndex } from '@/shared/ui';
 
 import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import type { HomePost, HomePostMedia } from '../types';
@@ -74,8 +74,8 @@ export function MediaCarousel({
         </Pressable>
       );
     }
-    const isVideo = item.media.type === 'VIDEO';
-    if (isVideo && preload) {
+    if (item.media.type === 'VIDEO') {
+      // 미리 받기를 켜고 꺼도 같은 InlineVideo를 그려 썸네일을 다시 만들지 않는다(흰 깜빡임 방지)
       return (
         <View
           testID={`media-slide-${item.key}`}
@@ -84,6 +84,7 @@ export function MediaCarousel({
           <InlineVideo
             url={item.media.url}
             thumbnailUrl={item.media.thumbnailUrl}
+            preload={preload}
             active={active && slideIndex === index}
             muted={muted}
             onToggleMuted={onToggleMuted}
@@ -95,18 +96,16 @@ export function MediaCarousel({
       <Pressable
         testID={`media-slide-${item.key}`}
         accessibilityRole="button"
-        accessibilityLabel={isVideo ? t('common.video') : t('home.openPost')}
-        accessibilityHint={isVideo ? t('home.openPost') : undefined}
+        accessibilityLabel={t('home.openPost')}
         onPress={onOpen}
         style={{ width, height: width, backgroundColor: colors.surfaceSubtle }}
       >
         <Image
-          source={{ uri: (isVideo && item.media.thumbnailUrl) || item.media.url }}
+          source={{ uri: item.media.url }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}
         />
-        {isVideo && <VideoBadge />}
       </Pressable>
     );
   };

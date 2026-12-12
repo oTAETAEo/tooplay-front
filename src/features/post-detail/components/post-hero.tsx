@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -58,17 +58,29 @@ export const PostHero = memo(function PostHero({
   const canToggle = hasMap && hasPhotos;
 
   return (
-    <View>
-      {photosVisible || !config || !map ? (
-        <PhotoPager images={images} width={width} height={height} active={videoActive} />
-      ) : (
-        <RouteMap
-          map={map}
-          width={width}
-          height={height}
-          config={config}
-          onTouchingChange={onMapTouchingChange}
-        />
+    <View style={{ width, height }}>
+      {/* 지도와 사진은 둘 다 그려 두고 보이는 쪽만 바꾼다. 바꿀 때마다 새로 만들면 지도는 타일을, 사진은 그림을
+          다시 읽는 동안 칸이 하얗게 비어 깜빡인다. 가린 쪽은 손가락과 스크린 리더가 닿지 않게 한다 */}
+      {hasPhotos && (
+        <HeroLayer visible={photosVisible}>
+          <PhotoPager
+            images={images}
+            width={width}
+            height={height}
+            active={videoActive && photosVisible}
+          />
+        </HeroLayer>
+      )}
+      {hasMap && config && map && (
+        <HeroLayer visible={!photosVisible}>
+          <RouteMap
+            map={map}
+            width={width}
+            height={height}
+            config={config}
+            onTouchingChange={onMapTouchingChange}
+          />
+        </HeroLayer>
       )}
       {canToggle && (
         <Pressable
@@ -88,7 +100,22 @@ export const PostHero = memo(function PostHero({
   );
 });
 
+/** 맨 위 영역에 겹쳐 둔 지도나 사진 한 겹. 가리면 투명하게 두고 누르기와 스크린 리더를 막는다 */
+function HeroLayer({ visible, children }: { visible: boolean; children: ReactNode }) {
+  return (
+    <View
+      style={[StyleSheet.absoluteFill, !visible && styles.hidden]}
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+    >
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   toggle: {
     position: 'absolute',
     right: TOGGLE_MARGIN,
