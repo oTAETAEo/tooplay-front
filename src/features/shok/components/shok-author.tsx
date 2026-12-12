@@ -1,10 +1,9 @@
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatDateTimeDot } from '@/shared/lib/date';
 import { radius, useTheme } from '@/shared/theme';
-import { AppText, Icon } from '@/shared/ui';
+import { AppText, Avatar, Icon } from '@/shared/ui';
 
 import type { ShokPost } from '../types';
 
@@ -35,18 +34,12 @@ export function ShokAuthor({ post, canFollow, onToggleFollow }: ShokAuthorProps)
 
   return (
     <View style={styles.row}>
-      <View
-        style={[
-          styles.avatar,
-          { borderColor: colors.accent, backgroundColor: colors.surfaceSubtle },
-        ]}
-      >
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        ) : (
-          <Icon name="personFill" size={28} color={colors.textDisabled} />
-        )}
-      </View>
+      <Avatar
+        uri={imageUrl}
+        size={AVATAR_SIZE}
+        iconSize={28}
+        style={[styles.avatarRing, { borderColor: colors.accent }]}
+      />
       <View style={styles.texts}>
         <AppText variant="m" numberOfLines={1} style={inverse}>
           {post.author?.nickname ?? ''}
@@ -89,15 +82,7 @@ export function ShokAuthor({ post, canFollow, onToggleFollow }: ShokAuthorProps)
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-    borderWidth: AVATAR_BORDER,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  avatarRing: { borderWidth: AVATAR_BORDER },
   texts: { flex: 1, gap: 1 },
   address: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   shrink: { flexShrink: 1 },

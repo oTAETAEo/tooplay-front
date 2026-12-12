@@ -1,17 +1,9 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
-import { Icon, PageDots } from '@/shared/ui';
+import { PageDots, usePageIndex, VideoBadge } from '@/shared/ui';
 
 import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import type { HomePost, HomePostMedia } from '../types';
@@ -47,14 +39,10 @@ type MediaCarouselProps = {
 export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [index, setIndex] = useState(0);
+  const { index, onMomentumScrollEnd } = usePageIndex(width);
   const slides = toSlides(post);
 
   if (slides.length === 0) return null;
-
-  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
-  };
 
   const renderSlide = ({ item }: { item: Slide }) => {
     if (item.kind === 'map') {
@@ -76,7 +64,7 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
       <Pressable
         testID={`media-slide-${item.key}`}
         accessibilityRole="button"
-        accessibilityLabel={isVideo ? t('home.video') : t('home.openPost')}
+        accessibilityLabel={isVideo ? t('common.video') : t('home.openPost')}
         accessibilityHint={isVideo ? t('home.openPost') : undefined}
         onPress={onOpen}
         style={{ width, height: width, backgroundColor: colors.surfaceSubtle }}
@@ -87,11 +75,7 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
           contentFit="cover"
           transition={150}
         />
-        {isVideo && (
-          <View style={styles.videoBadge} accessibilityLabel={t('home.video')}>
-            <Icon name="playCircle" size={48} color={colors.textInverse} />
-          </View>
-        )}
+        {isVideo && <VideoBadge />}
       </Pressable>
     );
   };
@@ -105,7 +89,7 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={handleScrollEnd}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         accessibilityLabel={t('home.mediaPosition', { n: index + 1, total: slides.length })}
       />
@@ -122,14 +106,5 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
 }
 
 const styles = StyleSheet.create({
-  videoBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   dots: { paddingTop: 8 },
 });

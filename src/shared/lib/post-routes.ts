@@ -1,0 +1,40 @@
+import { router } from 'expo-router';
+import { useCallback, useRef } from 'react';
+
+/**
+ * 글 화면으로 가는 길. 홈 피드, 쇽, 글 상세가 같은 경로와 파라미터로 열도록 한 곳에 둔다.
+ * 경로 파일은 app/post/[postId]/index.tsx(글 상세), app/post/[postId]/comments.tsx(댓글 시트)다.
+ */
+
+/** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
+export const OPEN_POST_LOCK_MS = 1000;
+
+/** 글 상세를 여는 함수를 돌려준다. 연 뒤 OPEN_POST_LOCK_MS 동안은 다시 눌러도 열지 않는다. */
+export function useOpenPost() {
+  const lastOpenAt = useRef(-Infinity);
+  return useCallback((postId: number) => {
+    const now = Date.now();
+    if (now - lastOpenAt.current < OPEN_POST_LOCK_MS) return;
+    lastOpenAt.current = now;
+    router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } });
+  }, []);
+}
+
+type CommentsTarget = {
+  postId: number;
+  /** 글 작성자. 시트가 내 글인지(삭제 권한) 판단하고 머리에 이름을 보인다 */
+  authorId?: number | null;
+  authorName?: string | null;
+};
+
+/** 댓글 바텀시트를 연다. */
+export function openPostComments({ postId, authorId, authorName }: CommentsTarget) {
+  router.push({
+    pathname: '/post/[postId]/comments',
+    params: {
+      postId: String(postId),
+      authorId: String(authorId ?? ''),
+      authorName: authorName ?? '',
+    },
+  });
+}

@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { openPostComments } from '@/shared/lib/post-routes';
+import { PostActionBar, PostAuthorRow } from '@/shared/ui';
 
 import type { HomePost } from '../types';
 import { MediaCarousel } from './media-carousel';
-import { PostActions } from './post-actions';
-import { PostHeader } from './post-header';
 import { PostText } from './post-text';
 import { WorkoutStats } from './workout-stats';
 
@@ -21,11 +23,34 @@ type PostItemProps = {
  * (docs/superpowers/specs/2026-12-11-home-feed-and-tab-bar-design.md의 배치 스케치).
  */
 export function PostItem({ post, width, onToggleLike, onOpen }: PostItemProps) {
+  const { t } = useTranslation();
   return (
     <View testID="post-item" style={styles.item}>
-      <PostHeader post={post} />
+      <PostAuthorRow
+        imageUrl={post.author?.profile_image_url}
+        nickname={post.author?.nickname}
+        createdAt={post.createdAt}
+        address={post.location?.address}
+        // 주소가 없어도 위치 줄을 남겨 글마다 머리 높이를 맞춘다
+        addressFallback={t('home.unknownLocation')}
+      />
       <MediaCarousel post={post} width={width} onOpen={() => onOpen(post.id)} />
-      <PostActions post={post} onToggleLike={onToggleLike} />
+      {/* 댓글은 바텀시트(app/post/[postId]/comments)로 연다 */}
+      <PostActionBar
+        liked={post.social?.isLiked ?? false}
+        likeCount={post.social?.likeCount ?? 0}
+        commentCount={post.social?.commentCount ?? 0}
+        shareUrl={post.social?.url}
+        onToggleLike={(liked) => onToggleLike(post.id, liked)}
+        onOpenComments={() =>
+          openPostComments({
+            postId: post.id,
+            authorId: post.author?.userId,
+            authorName: post.author?.nickname,
+          })
+        }
+        style={styles.actions}
+      />
       <PostText activity={post.activity} onOpen={() => onOpen(post.id)} />
       <WorkoutStats post={post} onOpen={() => onOpen(post.id)} />
     </View>
@@ -34,4 +59,5 @@ export function PostItem({ post, width, onToggleLike, onOpen }: PostItemProps) {
 
 const styles = StyleSheet.create({
   item: { paddingBottom: 16, gap: 6 },
+  actions: { paddingVertical: 8 },
 });

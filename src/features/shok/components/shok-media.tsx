@@ -1,16 +1,9 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import {
-  FlatList,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
-import { PageDots } from '@/shared/ui';
+import { PageDots, usePageIndex } from '@/shared/ui';
 
 import type { ShokPostMedia } from '../types';
 import { ShokVideo } from './shok-video';
@@ -31,7 +24,7 @@ type ShokMediaProps = {
 export function ShokMedia({ media, width, height, active, preload, dotsTop }: ShokMediaProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [index, setIndex] = useState(0);
+  const { index, onMomentumScrollEnd } = usePageIndex(width);
 
   if (media.length === 0) return null;
 
@@ -40,7 +33,7 @@ export function ShokMedia({ media, width, height, active, preload, dotsTop }: Sh
     return (
       <View
         testID={`shok-slide-${item.id}`}
-        accessibilityLabel={t(isVideo ? 'shok.video' : 'shok.photo')}
+        accessibilityLabel={t(isVideo ? 'common.video' : 'shok.photo')}
         style={{ width, height }}
       >
         {isVideo && preload ? (
@@ -58,10 +51,6 @@ export function ShokMedia({ media, width, height, active, preload, dotsTop }: Sh
 
   if (media.length === 1) return renderSlide(media[0]!, 0);
 
-  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
-  };
-
   return (
     <View style={StyleSheet.absoluteFill}>
       <FlatList
@@ -71,7 +60,7 @@ export function ShokMedia({ media, width, height, active, preload, dotsTop }: Sh
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={handleScrollEnd}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         accessibilityLabel={t('shok.mediaPosition', { n: index + 1, total: media.length })}
       />

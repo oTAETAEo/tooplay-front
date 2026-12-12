@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MapboxConfig } from '@/shared/lib/mapbox';
 import { decodePolyline, type LatLng } from '@/shared/lib/polyline';
-import { radius, useTheme } from '@/shared/theme';
-import { AppText } from '@/shared/ui';
+import { useTheme } from '@/shared/theme';
+import { ROUTE_MARKER_DOT_SIZE as DOT_SIZE, RouteMarkerDot, RouteMarkerLabel } from '@/shared/ui';
 
 import { fitZoom } from '../route-camera';
 import { routeMarkers } from '../route-markers';
@@ -16,8 +16,6 @@ import type { PostDetail } from '../types';
 const MAP_PADDING = 48;
 /** 점이 하나이거나 아주 짧은 경로를 처음 보여 줄 때의 확대 한도. 피드 정적 지도의 MAX_ZOOM과 같다. 손으로는 더 확대할 수 있다 */
 const MAX_FIT_ZOOM = 16;
-/** 시안의 출발·도착 원 지름(약 34px ÷ 2.78) */
-const DOT_SIZE = 12;
 /** 경로선 굵기(pt) */
 const LINE_WIDTH = 4;
 /** 원 가장자리와 꼬리표 사이(pt). 피드처럼 원 중심에서 꼬리표까지 DOT_SIZE */
@@ -134,42 +132,19 @@ export function RouteMap({ map, width, height, config, onTouchingChange }: Route
         {markers.map(({ kind, point, side, shift }) => {
           // 원 양옆에 같은 꼬리표를 두고 한쪽만 보이게 한다. 그래야 원이 표시의 가운데, 곧 좌표 위에 온다
           const label = (visible: boolean) => (
-            <View
+            <RouteMarkerLabel
+              kind={kind}
               testID={visible ? `map-${kind}-label` : undefined}
               accessibilityElementsHidden={!visible}
               importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
-              style={[
-                styles.label,
-                {
-                  opacity: visible ? 1 : 0,
-                  transform: [{ translateY: SHIFT_Y[shift] }],
-                  backgroundColor: colors.surface,
-                  shadowColor: colors.shadow,
-                },
-              ]}
-            >
-              <AppText
-                variant="xs"
-                style={{ color: kind === 'start' ? colors.text : colors.accent }}
-              >
-                {t(kind === 'start' ? 'postDetail.mapStart' : 'postDetail.mapFinish')}
-              </AppText>
-            </View>
+              style={{ opacity: visible ? 1 : 0, transform: [{ translateY: SHIFT_Y[shift] }] }}
+            />
           );
           return (
             <MarkerView key={kind} id={kind} coordinate={toPosition(point)} allowOverlap>
               <View testID={`map-${kind}-marker`} style={styles.marker} pointerEvents="none">
                 {label(side === 'left')}
-                <View
-                  testID={`map-${kind}-dot`}
-                  style={[
-                    styles.dot,
-                    {
-                      backgroundColor: kind === 'start' ? colors.success : colors.accent,
-                      borderColor: colors.surface,
-                    },
-                  ]}
-                />
+                <RouteMarkerDot kind={kind} testID={`map-${kind}-dot`} />
                 {label(side === 'right')}
               </View>
             </MarkerView>
@@ -182,19 +157,4 @@ export function RouteMap({ map, width, height, config, onTouchingChange }: Route
 
 const styles = StyleSheet.create({
   marker: { flexDirection: 'row', alignItems: 'center', gap: LABEL_GAP },
-  dot: {
-    width: DOT_SIZE,
-    height: DOT_SIZE,
-    borderRadius: DOT_SIZE / 2,
-    borderWidth: 2,
-  },
-  label: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
-  },
 });

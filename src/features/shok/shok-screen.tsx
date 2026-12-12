@@ -1,5 +1,5 @@
-import { router, useIsFocused, useNavigation, usePathname } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsFocused, useNavigation, usePathname } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
+import { useOpenPost } from '@/shared/lib/post-routes';
+import { uniqueById } from '@/shared/lib/unique';
 import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
@@ -21,8 +23,6 @@ import { useShokFeed, useToggleFollow, useToggleShokLike } from './queries';
 import type { ShokPost } from './types';
 import { useAppActive } from './use-app-active';
 
-/** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
-const OPEN_LOCK_MS = 1000;
 /** 미디어가 여러 장일 때 장 위치 점을 상태 표시줄 아래 이만큼 띄운다 */
 const DOTS_TOP_GAP = 12;
 /** 댓글 시트 경로. 시트는 쇽 위에 반쯤 겹쳐 떠서, 열려 있어도 뒤의 쇽은 보인다 */
@@ -61,8 +61,8 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
   const toggleFollow = useToggleFollow({ onError: showMutationError });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeIndex, setActiveIndex] = useState(0);
-  const lastOpenAt = useRef(-Infinity);
 
+  // 서버가 최근, 팔로우, 무작위 글을 매번 섞어 페이지마다 다시 고른다. 다음 페이지에 같은 글이 또 올 수 있다
   const posts = uniqueById(feed.data?.pages.flatMap((page) => page.activitySimples) ?? []);
   const dotsTop = insets.top + DOTS_TOP_GAP;
 
@@ -77,12 +77,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
     setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
   }, []);
 
-  const openPost = (postId: number) => {
-    const now = Date.now();
-    if (now - lastOpenAt.current < OPEN_LOCK_MS) return;
-    lastOpenAt.current = now;
-    router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } });
-  };
+  const openPost = useOpenPost();
 
   const showError = (result: { isError: boolean; error: unknown }) => {
     if (result.isError) toast.show(getErrorMessage(result.error));
@@ -205,13 +200,4 @@ function useShokVisible() {
     setCoveredBySheet(!focused && overSheet);
   }
   return appActive && (focused || (coveredBySheet && overSheet));
-}
-
-/**
- * 서버가 최근, 팔로우, 무작위 글을 매번 섞어 페이지마다 다시 고른다. 다음 페이지에 같은 글이 또 올 수 있다.
- * 같은 key가 두 번 나오면 목록이 깨지니 먼저 온 것만 남긴다.
- */
-function uniqueById(posts: ShokPost[]) {
-  const seen = new Set<number>();
-  return posts.filter((post) => (seen.has(post.id) ? false : (seen.add(post.id), true)));
 }

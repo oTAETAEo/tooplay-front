@@ -20,5 +20,13 @@
     "profile": "プロフィール",
     "records": "マイ記録"
   },
-  "comingSoon": "準備中です"
+  "comingSoon": "準備中です",
+  "moreOptions": "その他のメニュー",
+  "like": "いいね",
+  "unlike": "いいねを取り消す",
+  "comment": "コメント",
+  "share": "共有",
+  "video": "動画",
+  "mapStart": "START",
+  "mapFinish": "FINISH"
 }
