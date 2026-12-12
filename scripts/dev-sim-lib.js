@@ -1,0 +1,52 @@
+// scripts/dev-sim.js에서 쓰는 순수 함수. 시뮬레이터나 프로세스를 건드리지 않아 테스트할 수 있다.
+const path = require('node:path');
+
+/** `npx expo run:ios`를 `-derivedDataPath ios/build`로 빌드했을 때 앱이 생기는 자리 */
+const APP_RELATIVE_PATH = 'ios/build/Build/Products/Debug-iphonesimulator/tooplayfront.app';
+
+/** worktree마다 하나씩 쓰는 시뮬레이터 이름. 메인 체크아웃은 tooplay-main이다. */
+function simulatorName(topLevel, mainTopLevel) {
+  const base =
+    path.resolve(topLevel) === path.resolve(mainTopLevel) ? 'main' : path.basename(topLevel);
+  return `tooplay-${base.replace(/[^A-Za-z0-9._-]+/g, '-')}`;
+}
+
+/** start부터 차례로 보며 isBusy가 아닌 첫 포트를 돌려준다. */
+function pickPort(start, isBusy, count = 50) {
+  for (let port = start; port < start + count; port += 1) {
+    if (!isBusy(port)) return port;
+  }
+  throw new Error(`${start}-${start + count - 1} 포트가 모두 쓰이고 있다.`);
+}
+
+/**
+ * 설치할 개발 빌드 .app을 고른다.
+ * 1) 직접 준 경로 2) 이 worktree에서 빌드한 앱(ios/build, DerivedData)
+ * 3) 그 밖의 빌드(메인 체크아웃의 ios/build, DerivedData) 중 가장 최근 것
+ * 메인 체크아웃 빌드를 앞세우지 않는 까닭: 오래된 빌드에는 그 뒤에 넣은 네이티브 라이브러리가 없어서
+ * 앱이 첫 화면에서 죽는다. 가장 최근 빌드가 네이티브 라이브러리를 가장 많이 갖고 있다.
+ * derivedData 항목: { workspacePath, appPath, mtimeMs }. mtimeOf는 ios/build 앱의 수정 시각을 준다.
+ */
+function pickAppPath({ explicit, topLevel, mainTopLevel, derivedData, exists, mtimeOf }) {
+  if (explicit) return explicit;
+  const local = path.join(topLevel, APP_RELATIVE_PATH);
+  if (exists(local)) return local;
+  const builds = derivedData.filter((entry) => exists(entry.appPath));
+  const own = builds.find((entry) => path.dirname(path.dirname(entry.workspacePath)) === topLevel);
+  if (own) return own.appPath;
+  const main = path.join(mainTopLevel, APP_RELATIVE_PATH);
+  if (exists(main)) builds.push({ appPath: main, mtimeMs: mtimeOf(main) });
+  const newest = [...builds].sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+  return newest?.appPath ?? null;
+}
+
+/**
+ * 개발 서버의 /json/list(디버거 페이지 목록)에서 이 시뮬레이터의 앱을 찾는다.
+ * 앱이 이 서버에서 번들을 받아 실행 중이면 deviceName이 시뮬레이터 이름으로 올라온다.
+ */
+function findInspectorPage(pages, deviceName, appId) {
+  if (!Array.isArray(pages)) return undefined;
+  return pages.find((page) => page.deviceName === deviceName && page.appId === appId);
+}
+
+module.exports = { APP_RELATIVE_PATH, findInspectorPage, pickAppPath, pickPort, simulatorName };
