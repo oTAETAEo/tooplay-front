@@ -94,7 +94,9 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 머지 전에 `git fetch && git rebase origin/main`으로 최신 `main` 위에 올리고, 위의 확인 절차(typecheck, lint, format:check, test)를 다시 통과시킨다.
 - 머지는 PR로 한다. `git push -u origin <브랜치>`, `gh pr create`로 PR을 열고, `gh pr merge --rebase --delete-branch`로 합쳐서 기록을 한 줄로 둔다. 그다음 `git switch main && git pull --ff-only`, `git branch -d <브랜치>`로 정리한다.
 - PR 본문은 `.github/pull_request_template.md`를 따른다. 화면 파일(`src/app/`, `src/features/`, `src/shared/ui|theme|i18n/`, `assets/`, `app.json`. 테스트 파일은 빼고)을 바꾼 PR은 "시뮬레이터 화면"에 시뮬레이터 사진이나 영상을 넣는다. 없으면 "PR 화면 확인" 체크(`.github/workflows/pr-media.yml`)가 실패한다. 화면이 바뀌지 않는 PR은 `no-ui` 라벨을 붙인다.
-  - `gh`로는 PR 본문에 파일을 올릴 수 없다. Claude는 시뮬레이터 스크린샷(`xcrun simctl io booted screenshot`)이나 영상(`xcrun simctl io booted recordVideo`)을 만들어 사용자에게 보내고, PR 본문에 끌어다 놓아 달라고 한다. 사진을 저장소에 커밋하지 않는다.
+  - 사진과 영상은 내 시뮬레이터에서 만든다(`xcrun simctl io <내 기기 이름 또는 UDID> screenshot <파일>.png`, 영상은 `recordVideo <파일>.mp4`). 시뮬레이터가 여러 대 켜져 있으니 `booted`를 쓰지 않는다.
+  - `gh`와 GitHub API로는 PR 본문에 파일을 올릴 수 없다. 웹에 올려야 생기는 `github.com/user-attachments/` 주소가 비공개 저장소 권한을 따르고 영상도 본문에서 재생되므로, Claude in Chrome(사용자의 크롬)으로 올린다. 순서: PR을 `gh pr create`로 연다 → 크롬 새 탭에서 PR을 열고 본문 편집 칸에 파일을 올린다 → 칸에 생긴 `user-attachments` 주소를 읽고 편집을 취소한다 → 그 주소로 `gh pr edit --body-file`로 본문을 고친다. 웹 화면에서는 파일 올리기만 하고, 본문 글은 `gh`로 쓴다.
+  - 크롬 확장 프로그램이 연결되지 않았거나 클라우드 세션이면, 파일을 사용자에게 보내고 PR 본문에 끌어다 놓아 달라고 한다. 사진을 저장소에 커밋하거나 외부 이미지 호스팅에 올리지 않는다.
   - 비공개 저장소의 GitHub Free에서는 체크로 머지를 막을 수 없다. "PR 화면 확인"이 실패한 PR은 머지하지 않는다.
 - 여러 작업을 동시에 하면 브랜치마다 `git worktree`로 폴더를 따로 둔다. 같은 파일(`app/_layout.tsx`, `shared/ui/index.ts` 등)을 크게 고치는 작업은 하나를 먼저 머지한 뒤 시작한다.
 
