@@ -148,6 +148,30 @@ const colorSyntaxRules = [
   },
 ];
 
+// 테마를 라이트로 묶는 코드. 가입 흐름(라이트 고정, ADR-0005) 파일에서만 쓴다
+const themeLockRules = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='StatusBar'] > JSXAttribute[name.name='style'] > Literal[value=/^(dark|light)$/]",
+    message:
+      '상태 표시줄 색을 고정하지 않는다. 루트 레이아웃의 style="auto"가 기기 설정을 따른다. 라이트 고정은 가입 흐름에서만 쓴다.',
+  },
+  {
+    selector: "MemberExpression[object.name='colors'][property.name=/^(light|dark)$/]",
+    message:
+      'colors.light, colors.dark를 직접 읽지 않는다. useTheme()의 colors를 쓴다. 라이트 고정은 가입 흐름에서만 쓴다.',
+  },
+];
+
+/** 가입 흐름 중 테마를 라이트로 묶는 코드를 쓰는 파일. 다크용 그림이 나와 라이트 고정을 풀면 지운다 */
+const signupThemeLockFiles = [
+  'src/app/_layout.tsx',
+  'src/features/splash/app-splash.tsx',
+  'src/features/auth/login-screen.tsx',
+  'src/features/terms/terms-screen.tsx',
+  'src/features/profile-setup/profile-setup-screen.tsx',
+];
+
 const localeFormatMessage =
   '기기 지역 설정이 아니라 앱 언어로 보여 준다. @/shared/lib의 formatCount, formatDate 등을 쓴다.';
 
@@ -176,6 +200,19 @@ const i18nRules = [
     // 화면 쪽(라우트, 기능, 공용 UI)은 에러 message와 색 값도 막는다. 같은 규칙이라 위 목록을 함께 넣는다.
     files: ['src/app/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}', 'src/shared/ui/**/*.{ts,tsx}'],
     ignores: i18nIgnores,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...i18nSyntaxRules,
+        errorMessageRule,
+        ...colorSyntaxRules,
+        ...themeLockRules,
+      ],
+    },
+  },
+  {
+    // 가입 흐름은 라이트 고정이라 테마를 묶는 코드만 허용한다. 나머지 규칙은 위와 같다
+    files: signupThemeLockFiles,
     rules: {
       'no-restricted-syntax': ['error', ...i18nSyntaxRules, errorMessageRule, ...colorSyntaxRules],
     },
