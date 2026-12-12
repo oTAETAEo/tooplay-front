@@ -66,11 +66,20 @@ export function availableStickers(workout: PostWorkout | undefined): StickerStyl
 export type StickerContent = {
   card: StickerLine[];
   distance: StickerValue | null;
+  /** 경로 스티커 아래 거리 글자("42.5 km"). 언어마다 어순을 바꿀 수 있게 문구 파일로 만든다 */
+  distanceText: string | null;
   route: LatLng[] | null;
 };
 
 export function stickerContent(workout: PostWorkout, t: TFunction): StickerContent {
-  return { ...stickerLines(workout, t), route: workout.route };
+  const lines = stickerLines(workout, t);
+  const distanceText = lines.distance
+    ? t('postEdit.editor.sticker.valueWithUnit', {
+        value: lines.distance.value,
+        unit: lines.distance.unit ?? '',
+      }).trim()
+    : null;
+  return { ...lines, distanceText, route: workout.route };
 }
 
 /**

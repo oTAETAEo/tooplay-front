@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout, useTheme } from '@/shared/theme';
@@ -21,6 +21,7 @@ import {
 } from './edit-state';
 import { textLayerBox } from './edited-photo';
 import { AdjustSheet } from './adjust-sheet';
+import { confirmDiscard, hasEdits } from './discard';
 import { EditorCanvas } from './editor-canvas';
 import { EditorThumbnails } from './editor-thumbnails';
 import { EditorToolbar, type EditorTool } from './editor-toolbar';
@@ -102,16 +103,26 @@ export function EditorStep({
   const stickers = availableStickers(workout.data);
   const sticker = workout.data ? stickerContent(workout.data, t) : null;
 
-  const setState = (next: EditState) => onEditsChange({ ...edits, [current.uri]: next });
-  const updateLayer = (id: string, patch: Partial<EditLayer>) =>
-    setState({
-      ...state,
-      layers: state.layers.map((layer) =>
-        layer.id === id ? ({ ...layer, ...patch } as EditLayer) : layer,
-      ),
-    });
+  // 같이 도는 제스처(확대+회전, 이동+확대)는 다시 그리기 전에 콜백이 잇달아 온다. 렌더 때 값으로 만들면
+  // 뒤 콜백이 앞 콜백의 값을 덮으니, 마지막으로 보낸 편집을 들고 그 위에 바꾼다
+  const latestEdits = useRef(edits);
+  useLayoutEffect(() => {
+    latestEdits.current = edits;
+  }, [edits]);
+  const updateState = (update: (state: EditState) => EditState) => {
+    const base = latestEdits.current;
+    const next = { ...base, [current.uri]: update(base[current.uri] ?? INITIAL_EDIT) };
+    latestEdits.current = next;
+    onEditsChange(next);
+  };
+  const setState = (next: EditState) => updateState(() => next);
+  const updateLayer = (id: string, update: (layer: EditLayer) => EditLayer) =>
+    updateState((s) => ({
+      ...s,
+      layers: s.layers.map((layer) => (layer.id === id ? update(layer) : layer)),
+    }));
   const removeLayer = (id: string) =>
-    setState({ ...state, layers: state.layers.filter((layer) => layer.id !== id) });
+    updateState((s) => ({ ...s, layers: s.layers.filter((layer) => layer.id !== id) }));
 
   // 텍스트 도구: 새 글자(layerId null) 또는 놓인 글자 고치기
   const [textEditing, setTextEditing] = useState<{ layerId: string | null } | null>(null);
@@ -126,7 +137,7 @@ export function EditorStep({
       const layer: TextLayer = { id: newLayerId(), kind: 'text', text, color, transform: CENTER };
       setState({ ...state, layers: [...state.layers, layer] });
     } else if (text) {
-      updateLayer(id, { text, color });
+      updateLayer(id, (l) => (l.kind === 'text' ? { ...l, text, color } : l));
     } else {
       removeLayer(id);
     }
@@ -137,14 +148,8 @@ export function EditorStep({
   );
 
   const close = () => {
-    if (!edited.some(Boolean)) {
-      onBack();
-      return;
-    }
-    Alert.alert(t('postEdit.editor.discardTitle'), t('postEdit.editor.discardMessage'), [
-      { text: t('postEdit.editor.sheet.cancel'), style: 'cancel' },
-      { text: t('postEdit.editor.discard'), style: 'destructive', onPress: onBack },
-    ]);
+    if (hasEdits(items, edits)) confirmDiscard(t, onBack);
+    else onBack();
   };
 
   const next = async () => {
@@ -222,8 +227,10 @@ export function EditorStep({
       <View style={[styles.topBar, { marginTop: insets.top }]}>
         <Pressable
           onPress={close}
+          disabled={finishing}
           accessibilityRole="button"
           accessibilityLabel={t('postEdit.close')}
+          accessibilityState={{ disabled: finishing }}
           style={[
             styles.close,
             { borderRadius: radius.full, backgroundColor: colors.mediaControl },
@@ -235,6 +242,8 @@ export function EditorStep({
 
       <View
         style={styles.canvasArea}
+        // 결과 사진을 만드는 동안 사진·글자·스티커를 옮기지 못하게 한다(옮겨도 결과에 들어가지 않는다)
+        pointerEvents={finishing ? 'none' : 'auto'}
         onLayout={(event) =>
           setBox({
             width: event.nativeEvent.layout.width,
@@ -259,7 +268,7 @@ export function EditorStep({
             look={look}
             hiddenLayerId={textEditing?.layerId ?? null}
             sticker={sticker}
-            onCropChange={(crop) => setState({ ...state, crop })}
+            onCropChange={(update) => updateState((s) => ({ ...s, crop: update(s.crop) }))}
           >
             {(frame) => (
               <>
@@ -280,7 +289,12 @@ export function EditorStep({
                         ? t('postEdit.editor.text.layer', { text: layer.text })
                         : t('postEdit.editor.overlay.layer')
                     }
-                    onChange={(transform) => updateLayer(layer.id, { transform })}
+                    onChange={(patch) =>
+                      updateLayer(layer.id, (l) => ({
+                        ...l,
+                        transform: { ...l.transform, ...patch },
+                      }))
+                    }
                     onRemove={() => removeLayer(layer.id)}
                     onEdit={
                       layer.kind === 'text'
@@ -317,7 +331,7 @@ export function EditorStep({
       ) : (
         <>
           <EditorToolbar
-            disabled={isVideo || working.isError}
+            disabled={isVideo || working.isError || finishing}
             overlayDisabled={stickers.length === 0}
             onPress={openTool}
           />
@@ -331,6 +345,7 @@ export function EditorStep({
                 canAdd={canAddMore}
                 onSelect={setIndex}
                 onAdd={onAddMore}
+                disabled={finishing}
               />
             </View>
             <Pressable

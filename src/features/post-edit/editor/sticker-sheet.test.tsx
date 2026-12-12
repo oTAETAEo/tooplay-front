@@ -9,6 +9,7 @@ beforeAll(() => setupI18n('ko'));
 const content = {
   card: [{ label: '거리', value: '10.0', unit: 'km' }],
   distance: { value: '10.0', unit: 'km' },
+  distanceText: '42.5 km',
   route: null,
 };
 

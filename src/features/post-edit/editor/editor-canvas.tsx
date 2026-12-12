@@ -20,7 +20,8 @@ type EditorCanvasProps = {
   look: EditorLook;
   hiddenLayerId?: string | null;
   sticker?: StickerContent | null;
-  onCropChange: (crop: EditCrop) => void;
+  /** 지금 자르기에서 바꾼 값을 만드는 함수. 이동과 확대가 같이 와도 서로 덮지 않게 함수로 받는다 */
+  onCropChange: (update: (crop: EditCrop) => EditCrop) => void;
   /** 틀 위에 겹칠 것(글자·스티커 손잡이, 휴지통). 틀 크기를 받는다 */
   children?: (frame: Size) => ReactNode;
 };
@@ -65,13 +66,9 @@ export function EditorCanvas({
       startY.value = state.crop.y;
     })
     .onUpdate((event) => {
-      onCropChange(
-        clamp({
-          x: startX.value + event.translationX / frame.width,
-          y: startY.value + event.translationY / frame.height,
-          scale: state.crop.scale,
-        }),
-      );
+      const x = startX.value + event.translationX / frame.width;
+      const y = startY.value + event.translationY / frame.height;
+      onCropChange((crop) => clamp({ ...crop, x, y }));
     });
   const pinch = Gesture.Pinch()
     .runOnJS(true)
@@ -79,7 +76,8 @@ export function EditorCanvas({
       startScale.value = state.crop.scale;
     })
     .onUpdate((event) => {
-      onCropChange(clamp({ ...state.crop, scale: startScale.value * event.scale }));
+      const scale = startScale.value * event.scale;
+      onCropChange((crop) => clamp({ ...crop, scale }));
     });
 
   return (

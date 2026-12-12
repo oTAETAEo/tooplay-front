@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal } from 'react-native';
 
 import { ToastProvider } from '@/shared/ui';
 
+import { confirmDiscard, hasEdits } from '../editor/discard';
 import type { EditState } from '../editor/edit-state';
 import { EditorStep } from '../editor/editor-step';
 import type { LibrarySelection } from '../library-selection';
@@ -24,26 +26,60 @@ type MediaFlowProps = {
  * 모달을 닫으면 상태를 모두 버린다(모달 안 컴포넌트가 내려간다).
  */
 export function MediaFlow({ visible, remaining, postId, onClose, onDone }: MediaFlowProps) {
+  // Android 뒤로는 모달이 받는다. 지금 단계에 맞는 뒤로(고르기 닫기 / 편집 버릴지 묻기)를 FlowBody가 넣는다
+  const backRef = useRef<() => void>(onClose);
   return (
     <Modal
       visible={visible}
       animationType="slide"
       presentationStyle="fullScreen"
-      onRequestClose={onClose}
+      testID="media-flow"
+      onRequestClose={() => backRef.current()}
     >
       <ToastProvider>
-        <FlowBody remaining={remaining} postId={postId} onClose={onClose} onDone={onDone} />
+        <FlowBody
+          remaining={remaining}
+          postId={postId}
+          onClose={onClose}
+          onDone={onDone}
+          backRef={backRef}
+        />
       </ToastProvider>
     </Modal>
   );
 }
 
-function FlowBody({ remaining, postId, onClose, onDone }: Omit<MediaFlowProps, 'visible'>) {
+type FlowBodyProps = Omit<MediaFlowProps, 'visible'> & { backRef: RefObject<() => void> };
+
+function FlowBody({ remaining, postId, onClose, onDone, backRef }: FlowBodyProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<'pick' | 'edit'>('pick');
   const [selection, setSelection] = useState<LibrarySelection | undefined>(undefined);
   const [addingMore, setAddingMore] = useState(false);
   const [picked, setPicked] = useState<PickedMedia[]>([]);
   const [edits, setEdits] = useState<Record<string, EditState>>({});
+
+  // "+"로 다시 연 고르기의 닫기는 흐름을 닫지 않고 편집으로 돌아간다(고른 것과 편집을 남긴다)
+  const closePick = () => {
+    if (addingMore) {
+      setAddingMore(false);
+      setStep('edit');
+    } else {
+      onClose();
+    }
+  };
+  const backToPick = () => {
+    setEdits({});
+    setAddingMore(false);
+    setStep('pick');
+  };
+  const back =
+    step === 'pick'
+      ? closePick
+      : () => (hasEdits(picked, edits) ? confirmDiscard(t, backToPick) : backToPick());
+  useLayoutEffect(() => {
+    backRef.current = back;
+  });
 
   if (step === 'pick') {
     return (
@@ -51,7 +87,7 @@ function FlowBody({ remaining, postId, onClose, onDone }: Omit<MediaFlowProps, '
         remaining={remaining}
         initialSelection={selection}
         initialMultiple={addingMore || undefined}
-        onClose={onClose}
+        onClose={closePick}
         onNext={(nextPicked, nextSelection) => {
           setPicked(nextPicked);
           setSelection(nextSelection);
@@ -67,11 +103,7 @@ function FlowBody({ remaining, postId, onClose, onDone }: Omit<MediaFlowProps, '
       onEditsChange={setEdits}
       postId={postId}
       canAddMore={picked.length < remaining}
-      onBack={() => {
-        setEdits({});
-        setAddingMore(false);
-        setStep('pick');
-      }}
+      onBack={backToPick}
       onAddMore={() => {
         setAddingMore(true);
         setStep('pick');

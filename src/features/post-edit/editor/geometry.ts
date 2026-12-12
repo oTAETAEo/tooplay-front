@@ -64,8 +64,8 @@ export function clampCrop(
   // 화면 이동을 사진 축으로 돌려 자르고 다시 돌린다.
   const dx = crop.x * frame.width;
   const dy = crop.y * frame.height;
-  const maxU = Math.max(0, (turned.width * s) / 2 - ex);
-  const maxV = Math.max(0, (turned.height * s) / 2 - ey);
+  const maxU = snap((turned.width * s) / 2 - ex);
+  const maxV = snap((turned.height * s) / 2 - ey);
   const u = clamp(dx * cos + dy * sin, maxU);
   const v = clamp(-dx * sin + dy * cos, maxV);
   return {
@@ -73,6 +73,12 @@ export function clampCrop(
     y: (u * sin + v * cos) / frame.height + 0,
     scale,
   };
+}
+
+/** 옮길 수 있는 거리(틀 픽셀). 계산 오차로 남는 아주 작은 값(1e-14 등)은 0으로 본다 */
+const SNAP_PX = 1e-6;
+function snap(max: number): number {
+  return max < SNAP_PX ? 0 : max;
 }
 
 function clamp(value: number, max: number): number {
