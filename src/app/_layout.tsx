@@ -9,9 +9,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
-import { connectShokToFollowChanges } from '@/features/shok/queries';
+import { connectHomeToPostRemovals } from '@/features/home/queries';
+import { connectProfileToPostRemovals } from '@/features/profile/queries';
+import { connectShokToFollowChanges, connectShokToPostRemovals } from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
+import { connectShokTilesToPostRemovals } from '@/shared/api/shok-tiles';
 import { setupI18n } from '@/shared/i18n';
 import { colors, fontAssets, navigationTheme, radius, useTheme } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
@@ -24,6 +27,11 @@ connectAuthToApiClient();
 setupI18n();
 // 프로필, 팔로우 목록에서 바꾼 팔로우를 쇽 화면의 팔로우 버튼에도 맞춘다(기능끼리는 서로 import하지 못한다).
 connectShokToFollowChanges(queryClient);
+// 메뉴 시트에서 아카이브하거나 지운 글을 모든 목록에서 뺀다(기능끼리는 서로 import하지 못한다).
+connectHomeToPostRemovals(queryClient);
+connectShokToPostRemovals(queryClient);
+connectProfileToPostRemovals(queryClient);
+connectShokTilesToPostRemovals(queryClient);
 // gorhom 바텀시트가 Reanimated 4에서 무시되는 의존성 배열을 넘겨 경고가 계속 뜬다(동작에는 영향 없음).
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);

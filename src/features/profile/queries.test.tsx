@@ -3,15 +3,19 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
+import { meKeys } from '@/shared/api/me';
+import { notifyPostRemoved } from '@/shared/api/post-removal';
 
 import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
 import {
+  connectProfileToPostRemovals,
+  profileKeys,
   useMyProfileGrid,
   useToggleUserFollow,
   useUserProfile,
   useUserProfileGrid,
 } from './queries';
-import type { UserProfile } from './types';
+import type { ProfileGridItem, UserProfile } from './types';
 
 jest.mock('./api', () => ({
   getMyProfileGrid: jest.fn(),
@@ -208,4 +212,34 @@ describe('useToggleUserFollow', () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['follows'] });
     },
   );
+});
+
+describe('connectProfileToPostRemovals', () => {
+  const item = (postId: number): ProfileGridItem => ({
+    postId,
+    title: null,
+    thumbnail: null,
+    contentType: null,
+    mediaCount: 0,
+    isShok: false,
+  });
+
+  test('아카이브하거나 지운 글을 내 격자에서 빼고 내 머리(글 수)를 다시 받게 한다', () => {
+    const client = createClient();
+    client.setQueryData(profileKeys.grid(), {
+      pages: [{ items: [item(1), item(2)], nextCursor: null, hasNext: false }],
+      pageParams: [undefined],
+    });
+    client.setQueryData(meKeys.me(), { userId: 1 });
+    const disconnect = connectProfileToPostRemovals(client);
+
+    notifyPostRemoved(1);
+    disconnect();
+
+    const data = client.getQueryData<{ pages: { items: ProfileGridItem[] }[] }>(
+      profileKeys.grid(),
+    );
+    expect(data?.pages[0]?.items.map((i) => i.postId)).toEqual([2]);
+    expect(client.getQueryState(meKeys.me())?.isInvalidated).toBe(true);
+  });
 });

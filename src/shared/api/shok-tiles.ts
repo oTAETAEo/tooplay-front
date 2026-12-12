@@ -1,6 +1,7 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
+import { subscribePostRemovals } from './post-removal';
 
 /** 쇽 격자 한 칸의 미리보기 미디어 */
 export type ShokTileMedia = {
@@ -70,5 +71,22 @@ export function useShokTiles(source: ShokTileSource, options?: { enabled?: boole
     getNextPageParam: (last) => (last.hasNext ? (last.nextCursor ?? undefined) : undefined),
     staleTime: Infinity,
     enabled: options?.enabled ?? true,
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 둘러보기와 검색 격자에서 뺀다. 돌려준 함수를 부르면 그만 듣는다. */
+export function connectShokTilesToPostRemovals(queryClient: QueryClient): () => void {
+  return subscribePostRemovals((postId) => {
+    queryClient.setQueriesData<InfiniteData<ShokTilePage, string | undefined>>(
+      { queryKey: shokTileKeys.all },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            posts: page.posts.filter((tile) => tile.postId !== postId),
+          })),
+        },
+    );
   });
 }

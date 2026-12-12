@@ -6,6 +6,8 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
+import { subscribePostRemovals } from '@/shared/api/post-removal';
+
 import { getHomeFeed, likePost, unlikePost } from './api';
 import type { HomeFeedPage, HomePost } from './types';
 
@@ -105,5 +107,21 @@ export function adjustCommentCount(queryClient: QueryClient, postId: number, del
         }),
       })),
     };
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 피드에서 뺀다. 다시 받지 않아 보던 위치가 그대로다. */
+export function connectHomeToPostRemovals(queryClient: QueryClient): () => void {
+  return subscribePostRemovals((postId) => {
+    queryClient.setQueryData<FeedData>(homeKeys.feed(), (data) => {
+      if (!data) return data;
+      return {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          activitySimples: page.activitySimples.filter((post) => post.id !== postId),
+        })),
+      };
+    });
   });
 }
