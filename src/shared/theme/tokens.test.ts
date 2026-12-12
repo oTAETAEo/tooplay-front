@@ -60,6 +60,7 @@ describe.each(['light', 'dark'] as const)('색 대비 (%s)', (scheme) => {
       ['text', 'floatingControl', 4.5],
       ['textInverse', 'surfaceInverse', 4.5],
       ['onPrimary', 'primary', 4.5],
+      ['link', 'surface', 4.5],
     ]);
   });
 
