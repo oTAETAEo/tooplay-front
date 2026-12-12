@@ -3,7 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { ApiError } from '@/shared/api/client';
 import { queryClient } from '@/shared/api/query-client';
 
-import { logout, reissueTokens } from './api';
+import { issueDevToken, logout, reissueTokens } from './api';
+import { getDevUserId } from './dev-user';
 import { useSessionStore } from './session-store';
 import {
   REFRESH_TOKEN_KEY,
@@ -32,15 +33,20 @@ jest.mock('expo-secure-store', () => {
   };
 });
 jest.mock('./api');
+// 기본은 개발 회원 id가 없는 상태(지금까지의 동작). 개발 자동 로그인 테스트에서만 값을 준다.
+jest.mock('./dev-user', () => ({ getDevUserId: jest.fn(() => null) }));
 
 const keychain = (jest.requireMock('expo-secure-store') as { __store: Map<string, string> })
   .__store;
 const mockedReissue = jest.mocked(reissueTokens);
 const mockedLogout = jest.mocked(logout);
+const mockedIssueDevToken = jest.mocked(issueDevToken);
+const mockedDevUserId = jest.mocked(getDevUserId);
 
 beforeEach(() => {
   keychain.clear();
   jest.clearAllMocks();
+  mockedDevUserId.mockReturnValue(null);
   useSessionStore.setState({ status: 'restoring', accessToken: null, signup: null, userId: null });
   queryClient.clear();
 });
@@ -286,5 +292,59 @@ describe('내 회원 id', () => {
 
     expect(keychain.has(USER_ID_KEY)).toBe(false);
     expect(useSessionStore.getState().userId).toBeNull();
+  });
+});
+
+describe('개발 빌드 자동 로그인(EXPO_PUBLIC_DEV_USER_ID)', () => {
+  test('저장된 리프레시 토큰이 없고 개발 회원 id가 있으면 임시 토큰으로 로그인한다', async () => {
+    mockedDevUserId.mockReturnValue(42);
+    mockedIssueDevToken.mockResolvedValue({ accessToken: 'dev-access' });
+
+    await restoreSession();
+
+    expect(mockedIssueDevToken).toHaveBeenCalledWith(42);
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'dev-access',
+      userId: 42,
+    });
+    // 임시 토큰은 리프레시 토큰이 없다. 키체인에 아무 토큰도 남기지 않는다
+    expect(keychain.has(REFRESH_TOKEN_KEY)).toBe(false);
+  });
+
+  test('임시 토큰이 만료되면(A004) 임시 토큰을 다시 받는다', async () => {
+    mockedDevUserId.mockReturnValue(42);
+    useSessionStore.setState({ status: 'signedIn', accessToken: 'dev-old', userId: 42 });
+    mockedIssueDevToken.mockResolvedValue({ accessToken: 'dev-new' });
+
+    await expect(refreshAccessToken()).resolves.toBe('dev-new');
+    expect(useSessionStore.getState().accessToken).toBe('dev-new');
+  });
+
+  test('저장된 리프레시 토큰이 있으면 그것을 먼저 쓰고 임시 토큰을 받지 않는다', async () => {
+    mockedDevUserId.mockReturnValue(42);
+    keychain.set(REFRESH_TOKEN_KEY, 'refresh-1');
+    mockedReissue.mockResolvedValue({ accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await restoreSession();
+
+    expect(mockedIssueDevToken).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().accessToken).toBe('access-2');
+  });
+
+  test('서버가 임시 토큰을 거절하면(없는 회원 등) 로그아웃 상태로 로그인 화면을 보여 준다', async () => {
+    mockedDevUserId.mockReturnValue(999);
+    mockedIssueDevToken.mockRejectedValue(new ApiError(404, 'U001', 'not found'));
+
+    await restoreSession();
+
+    expect(useSessionStore.getState().status).toBe('signedOut');
+  });
+
+  test('개발 회원 id가 없으면(출시 빌드 포함) 임시 토큰을 받지 않는다', async () => {
+    await restoreSession();
+
+    expect(mockedIssueDevToken).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().status).toBe('signedOut');
   });
 });

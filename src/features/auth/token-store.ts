@@ -2,13 +2,15 @@
  * 토큰 저장, 재발급, 삭제를 하는 유일한 곳(ADR-0002).
  * - 리프레시 토큰: 키체인(expo-secure-store). 액세스 토큰: 메모리(session-store).
  * - 서버가 거절(4xx)하면 세션을 지우고, 네트워크 오류면 토큰을 남겨 다음에 다시 시도한다.
+ * - 개발 빌드에서 EXPO_PUBLIC_DEV_USER_ID가 있으면, 리프레시 토큰이 없을 때 개발 서버의 임시 토큰으로 로그인한다.
  */
 import * as SecureStore from 'expo-secure-store';
 
 import { ApiError, configureApiClient } from '@/shared/api/client';
 import { queryClient } from '@/shared/api/query-client';
 
-import { logout, reissueTokens } from './api';
+import { issueDevToken, logout, reissueTokens } from './api';
+import { getDevUserId } from './dev-user';
 import { useSessionStore } from './session-store';
 import type { AuthLoginResponse, AuthTokens } from './types';
 
@@ -94,13 +96,24 @@ type RefreshResult = { accessToken: string } | { rejected: boolean };
 /** 서버는 재발급 때 리프레시 토큰을 바꾼다. 같은 토큰으로 두 번 보내면 두 번째가 거절되므로 한 번만 보낸다. */
 let inFlight: Promise<RefreshResult> | null = null;
 
-async function reissue(): Promise<RefreshResult> {
-  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
-  if (!refreshToken) return { rejected: true };
+/**
+ * 개발 빌드 전용: 정해 둔 회원의 임시 액세스 토큰을 받아 로그인한다. 리프레시 토큰이 없으므로
+ * 앱을 다시 열 때와 토큰이 만료될 때(60분)마다 새로 받는다. 개발 회원 id가 없으면 거절로 본다.
+ */
+async function issueDevSession(): Promise<RefreshResult> {
+  const userId = getDevUserId();
+  if (userId === null) return { rejected: true };
+  return settle(async () => {
+    const { accessToken } = await issueDevToken(userId);
+    await saveSession({ accessToken, userId });
+    return accessToken;
+  });
+}
+
+/** 토큰을 받아 오는 일을 RefreshResult로 바꾼다. 서버가 거절하면 세션을 지운다. */
+async function settle(getAccessToken: () => Promise<string>): Promise<RefreshResult> {
   try {
-    const tokens = await reissueTokens(refreshToken);
-    await saveSession(tokens);
-    return { accessToken: tokens.accessToken };
+    return { accessToken: await getAccessToken() };
   } catch (error) {
     if (isRejectedByServer(error)) {
       await clearSession();
@@ -108,6 +121,16 @@ async function reissue(): Promise<RefreshResult> {
     }
     return { rejected: false };
   }
+}
+
+async function reissue(): Promise<RefreshResult> {
+  const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY, KEYCHAIN_OPTIONS);
+  if (!refreshToken) return issueDevSession();
+  return settle(async () => {
+    const tokens = await reissueTokens(refreshToken);
+    await saveSession(tokens);
+    return tokens.accessToken;
+  });
 }
 
 function reissueOnce() {
