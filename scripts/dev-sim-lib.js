@@ -49,4 +49,31 @@ function findInspectorPage(pages, deviceName, appId) {
   return pages.find((page) => page.deviceName === deviceName && page.appId === appId);
 }
 
-module.exports = { APP_RELATIVE_PATH, findInspectorPage, pickAppPath, pickPort, simulatorName };
+/**
+ * 앱 Info.plist의 CFBundleURLTypes에서 expo-dev-client가 더한 스킴(exp+<slug>)을 찾는다.
+ * dev-client 없이 만든 예전 빌드면 null이다.
+ */
+function devClientScheme(urlTypes) {
+  if (!Array.isArray(urlTypes)) return null;
+  const schemes = urlTypes.flatMap((type) => type?.CFBundleURLSchemes ?? []);
+  return schemes.find((scheme) => scheme.startsWith('exp+')) ?? null;
+}
+
+/**
+ * 개발 빌드를 이 포트의 개발 서버로 바로 여는 앱 실행 인자.
+ * expo-dev-launcher가 `--initialUrl <주소>`를 읽는다(EXDevLauncherController.initialUrlFromProcessInfo).
+ * 딥링크(`simctl openurl`)는 시뮬레이터마다 처음 한 번 'tooplay-front에서 열겠습니까?'를 띄워 멈추므로 쓰지 않는다.
+ */
+function devClientLaunchArgs(port) {
+  return ['--initialUrl', `http://localhost:${port}`];
+}
+
+module.exports = {
+  APP_RELATIVE_PATH,
+  devClientLaunchArgs,
+  devClientScheme,
+  findInspectorPage,
+  pickAppPath,
+  pickPort,
+  simulatorName,
+};

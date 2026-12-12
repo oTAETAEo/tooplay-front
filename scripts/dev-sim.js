@@ -14,26 +14,30 @@
  *   --port-start <포트>     빈 포트를 찾기 시작할 번호 (DEV_SIM_PORT_START, 기본 8082)
  *   --no-open               Simulator 앱 창을 열지 않는다
  *
- * 앱(AppDelegate)은 DEBUG에서 RCTBundleURLProvider로 번들 주소를 정한다.
- * 앱 설정(NSUserDefaults)의 RCT_jsLocation을 읽고, 그 주소의 /status가
- * `packager-status:running`일 때만 쓴다. 응답이 없으면 빌드에 박힌 포트(기본 8081)로 조용히 넘어가서
- * 다른 세션의 코드를 보여 준다. 그래서 서버가 뜬 것을 확인한 뒤 앱을 켜고,
+ * 개발 빌드에는 expo-dev-client가 들어 있다(ADR-0011). 앱은 마지막으로 연 개발 서버(launchMode most-recent)를
+ * 다시 열고, 실행 인자 `--initialUrl http://localhost:<포트>`를 주면 그 서버에서 번들을 받는다.
+ * 그래서 서버가 뜬 것을 확인한 뒤 이 인자로 앱을 켜고,
  * 서버의 디버거 목록(/json/list)에 이 시뮬레이터가 올라오는지로 실제로 붙었는지 확인한다.
- *
- * 또 Expo(ExpoReactNativeFactory)는 앱을 켤 때마다 Info.plist의 RCTMetroPort로 RCT_jsLocation을 덮어쓴다.
- * 그래서 앱을 이 worktree의 .expo/dev-sim/에 복사해 RCTMetroPort를 이 포트로 바꾼 뒤 설치한다(ensureApp).
+ * 시뮬레이터는 worktree마다 따로라서, 그 뒤에 앱을 그냥 켜도 이 worktree의 서버를 다시 연다.
  */
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { findInspectorPage, pickAppPath, pickPort, simulatorName } = require('./dev-sim-lib');
+const {
+  devClientLaunchArgs,
+  devClientScheme,
+  findInspectorPage,
+  pickAppPath,
+  pickPort,
+  simulatorName,
+} = require('./dev-sim-lib');
 
 const DEFAULT_DEVICE_TYPE = 'iPhone 17 Pro';
 /**
  * 8081은 메인 체크아웃(사용자가 실기기로 확인하는 서버)용으로 비워 둔다.
- * 실기기 개발 빌드는 맥 IP의 8081(빌드 기본값)로 서버를 찾으므로, 세션이 8081을 가져가면
- * 실기기에 그 세션의 코드가 보인다.
+ * 실기기는 그 서버의 QR(맥 IP:8081)로 붙고 다음에 켤 때도 그 주소를 다시 여니,
+ * 세션이 8081을 가져가면 실기기에 그 세션의 코드가 보인다.
  */
 const DEFAULT_PORT_START = 8082;
 /** 개발 서버를 살펴볼 포트 범위. 메인 체크아웃의 8081부터 본다. */
@@ -283,57 +287,46 @@ function dataContainer(udid, bundleId) {
   return simctl(['get_app_container', udid, bundleId, 'data'], { allowFail: true }).stdout || null;
 }
 
-/**
- * 개발 빌드를 이 worktree의 .expo/dev-sim/ 아래로 복사해 Info.plist의 RCTMetroPort를 이 포트로 바꾸고 설치한다.
- *
- * Expo(ExpoReactNativeFactory.adoptInfoPlistMetroPort)는 앱을 켤 때마다 Info.plist의 RCTMetroPort로
- * RCT_jsLocation을 덮어쓴다. `npx expo run:ios --port 8083`처럼 포트를 주고 빌드한 앱에는 이 값이 박혀 있어서
- * defaults로 RCT_jsLocation만 바꿔서는 앱이 계속 그 포트(다른 세션의 서버)에 붙는다.
- * Info.plist를 고치면 서명이 깨지니 ad-hoc으로 다시 서명한다(시뮬레이터 빌드는 원래 ad-hoc 서명이다).
- */
-function ensureApp(udid, sourceApp, port, topLevel, state) {
+/** 앱 Info.plist의 URL 스킴 목록(CFBundleURLTypes). */
+function appUrlTypes(appPath) {
+  const json = run(
+    'plutil',
+    ['-extract', 'CFBundleURLTypes', 'json', '-o', '-', path.join(appPath, 'Info.plist')],
+    { allowFail: true },
+  ).stdout;
+  try {
+    return JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+}
+
+/** 개발 빌드를 시뮬레이터에 설치한다. 같은 빌드가 이미 깔려 있으면 건너뛴다. */
+function ensureApp(udid, sourceApp, state) {
   const bundleId = appBundleId(sourceApp);
+  const scheme = devClientScheme(appUrlTypes(sourceApp));
+  if (!scheme) {
+    fail(
+      `${sourceApp}에 expo-dev-client가 없다(예전 빌드). 이 worktree에서 \`LANG=en_US.UTF-8 npx expo run:ios\`로 다시 빌드하거나 --app으로 새 빌드를 준다.`,
+    );
+  }
   const sourceMtimeMs = appMtime(sourceApp);
   const installed = dataContainer(udid, bundleId) !== null;
-  const unchanged =
-    state.sourceApp === sourceApp && state.sourceMtimeMs === sourceMtimeMs && state.port === port;
+  const unchanged = state.sourceApp === sourceApp && state.sourceMtimeMs === sourceMtimeMs;
   if (installed && unchanged) {
     log(`앱이 이미 설치되어 있다(${sourceApp}).`);
   } else {
-    const app = path.join(topLevel, '.expo', 'dev-sim', 'tooplayfront.app');
-    fs.rmSync(app, { recursive: true, force: true });
-    fs.mkdirSync(path.dirname(app), { recursive: true });
-    // APFS에서는 -c로 복제해 거의 공간을 쓰지 않는다. 안 되면 그냥 복사한다.
-    if (!run('cp', ['-Rc', sourceApp, app], { allowFail: true }).ok)
-      run('cp', ['-R', sourceApp, app]);
-    run('plutil', [
-      '-replace',
-      'RCTMetroPort',
-      '-string',
-      String(port),
-      path.join(app, 'Info.plist'),
-    ]);
-    run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements', app]);
-    log(`앱을 설치한다: ${sourceApp} (RCTMetroPort ${port})`);
-    simctl(['install', udid, app]);
+    log(`앱을 설치한다: ${sourceApp}`);
+    simctl(['install', udid, sourceApp]);
   }
   return { bundleId, sourceApp, sourceMtimeMs };
 }
 
-/**
- * 앱 설정에도 번들 주소를 쓴다(RCTMetroPort와 같은 값). 앱이 켜져 있으면 앱이 들고 있는 설정이 덮어쓰니 먼저 끈다.
- * plist 파일을 직접 고치면 cfprefsd가 되돌리므로 시뮬레이터 안의 defaults로 쓴다.
- */
+/** 켜져 있는 앱을 끄고, 이 포트의 개발 서버를 여는 실행 인자로 다시 켠다. */
 function pointAppAtServer(udid, bundleId, port) {
-  simctl(['terminate', udid, bundleId], { allowFail: true });
-  const prefs = path.join(dataContainer(udid, bundleId), 'Library/Preferences', bundleId);
-  const location = `localhost:${port}`;
-  simctl(['spawn', udid, 'defaults', 'write', prefs, 'RCT_jsLocation', location]);
-  const written = simctl(['spawn', udid, 'defaults', 'read', prefs, 'RCT_jsLocation']).stdout;
-  if (written !== location) fail(`RCT_jsLocation이 ${location}로 써지지 않았다(${written}).`);
-  log(`앱 번들 주소를 ${location}로 맞췄다.`);
-  simctl(['launch', udid, bundleId]);
-  log('앱을 다시 켰다.');
+  const args = devClientLaunchArgs(port);
+  simctl(['launch', '--terminate-running-process', udid, bundleId, ...args]);
+  log(`앱을 ${args.join(' ')}로 켰다.`);
 }
 
 /** 앱이 이 포트에서 번들을 받아 실행 중인지, 다른 서버에 붙지 않았는지 확인한다. */
@@ -379,7 +372,7 @@ async function up(options) {
 
   const udid = ensureSimulator(deviceName, options.deviceType, options.open);
   const { port, serverPid } = await ensureServer(topLevel, state, options.portStart);
-  const app = ensureApp(udid, appPath, port, topLevel, state);
+  const app = ensureApp(udid, appPath, state);
   writeState(topLevel, { deviceName, udid, port, serverPid, ...app });
 
   pointAppAtServer(udid, app.bundleId, port);
@@ -397,7 +390,7 @@ async function up(options) {
   }
   if (!result.ok) {
     fail(
-      `앱이 ${port} 포트 서버에 붙지 않았다. .expo/dev-sim-metro.log를 보고, 앱이 빌드에 박힌 포트로 넘어가지 않았는지 확인한다.`,
+      `앱이 ${port} 포트 서버에 붙지 않았다. .expo/dev-sim-metro.log를 보고, 시뮬레이터에 dev-client 화면(서버 고르기)이나 에러가 떠 있는지 확인한다.`,
     );
   }
   log(
@@ -458,6 +451,7 @@ async function stop({ remove }) {
   }
   if (remove) {
     fs.rmSync(statePath(topLevel), { force: true });
+    // dev-client 전의 dev:sim이 포트를 바꿔 복사해 둔 앱이 남아 있을 수 있다.
     fs.rmSync(path.join(topLevel, '.expo', 'dev-sim'), { recursive: true, force: true });
   }
 }

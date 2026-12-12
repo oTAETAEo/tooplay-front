@@ -55,7 +55,15 @@
           "RNMapboxMapsVersion": "11.33.0"
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-dev-client",
+        {
+          "toolsButton": false,
+          "skipOnboarding": true,
+          "showMenuAtLaunch": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

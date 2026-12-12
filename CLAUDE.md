@@ -79,9 +79,10 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - Node 24를 쓴다. Expo SDK 58은 Node 22.13 이상이 필요하다.
 - Expo Go는 쓰지 않는다. 개발 빌드(`npx expo run:ios`)에서 개발하고, 개발 서버는 `npx expo start`로 띄운다. CocoaPods가 UTF-8 로케일을 요구하니 `LANG=en_US.UTF-8`로 빌드한다. 네이티브 라이브러리를 넣거나 app.json을 바꾸면 다시 빌드한다([ADR-0006](docs/adr/0006-social-login-and-development-build.md)). `ios/`, `android/`는 만들어지는 폴더라 커밋하지 않는다.
 - 여러 세션(worktree)이 동시에 일하므로 앱은 세션마다 `npm run dev:sim`으로 띄운다(`scripts/dev-sim.js`). 이 worktree 전용 시뮬레이터 `tooplay-<worktree 이름>`(메인 체크아웃은 `tooplay-main`)을 만들어 켜고, 8082부터 빈 포트로 이 worktree의 개발 서버를 띄우고, 개발 빌드를 설치해 그 포트에 붙인 뒤, 앱이 실제로 그 서버에서 번들을 받는지 확인한다. 상태는 `npm run dev:sim status`, 정리는 `npm run dev:sim:stop`(서버와 시뮬레이터 종료), `npm run dev:sim:down`(시뮬레이터까지 삭제)이다.
-- 메인 체크아웃은 사용자가 실기기로 확인하는 곳이고, 그 개발 서버는 8081을 쓴다. 실기기 개발 빌드는 맥 IP의 8081로 서버를 찾으니, 세션은 8081을 쓰지 않는다(`dev:sim`은 8082부터 고른다).
-- 다른 세션의 시뮬레이터, 그 안의 앱 설정(`RCT_jsLocation` 등), 개발 서버는 끄거나 바꾸지 않는다. 시뮬레이터 도구(스크린샷, 탭)를 쓸 때는 기기를 비워 두지 말고 내 시뮬레이터 이름(`tooplay-<worktree 이름>`)을 넘긴다. 비워 두면 다른 세션이 켠 시뮬레이터를 잡을 수 있다.
-- 앱 번들 주소는 `RCT_jsLocation`만 바꿔서는 바뀌지 않는다. Expo가 앱을 켤 때마다 Info.plist의 `RCTMetroPort`(`npx expo run:ios --port <포트>`로 빌드하면 박힌다)로 덮어쓰기 때문이다. 그래서 `dev:sim`은 개발 빌드를 worktree의 `.expo/dev-sim/`에 복사해 `RCTMetroPort`를 바꾸고 다시 서명해 설치한다. 앱이 그 주소의 서버에 닿지 못하면 빌드에 박힌 포트로 조용히 넘어가 다른 세션의 코드를 보여 주니, 화면이 이상하면 `npm run dev:sim status`로 먼저 확인한다.
+- 개발 빌드에는 `expo-dev-client`가 있다([ADR-0011](docs/adr/0011-dev-client-and-tunnel.md)). 앱은 마지막으로 연 개발 서버를 다시 열고, 닿지 않으면 서버 고르는 화면을 보인다. Xcode 27.1 이상에서 빌드한다(27.0에서는 `expo-dev-launcher`가 빌드되지 않는다).
+- 메인 체크아웃은 사용자가 실기기로 확인하는 곳이고, 그 개발 서버는 8081을 쓴다. 세션은 8081을 쓰지 않는다(`dev:sim`은 8082부터 고른다). 실기기는 `npx expo start`의 QR을 폰 카메라로 찍어 붙는다. 폰과 맥이 같은 네트워크에 없으면 `npx expo start --tunnel`로 띄운다(인터넷만 되면 붙지만 느리고 주소가 공개된다).
+- 다른 세션의 시뮬레이터, 그 안의 앱, 개발 서버는 끄거나 바꾸지 않는다. 시뮬레이터 도구(스크린샷, 탭)를 쓸 때는 기기를 비워 두지 말고 내 시뮬레이터 이름(`tooplay-<worktree 이름>`)을 넘긴다. 비워 두면 다른 세션이 켠 시뮬레이터를 잡을 수 있다.
+- `dev:sim`은 개발 빌드를 설치하고 실행 인자 `--initialUrl http://localhost:<포트>`로 켜서 이 worktree의 서버에 붙인다(`xcrun simctl launch --terminate-running-process <내 기기> com.tooplay.front --initialUrl http://localhost:<포트>`). 그 뒤로는 앱을 그냥 켜도 마지막으로 연 이 서버를 다시 연다. 딥링크(`simctl openurl`)는 시뮬레이터마다 처음 한 번 'tooplay-front에서 열겠습니까?' 확인 창을 띄워 멈추니 쓰지 않는다. dev-client가 없는 예전 빌드는 거절하니 `LANG=en_US.UTF-8 npx expo run:ios`로 다시 빌드한다. 화면이 이상하면 `npm run dev:sim status`로 먼저 확인한다.
 - 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`를 통과시킨다.
 - CI(`.github/workflows/ci.yml`)가 `main`으로 가는 PR과 `main` 푸시마다 같은 확인 절차를 돌린다. 비공개 저장소라 GitHub Free의 월 2,000분 무료 한도 안에서만 돌도록 `ubuntu-latest` 러너 한 대, 잡 하나만 쓴다. macOS 러너(1분이 10분으로 계산됨), 큰 러너, 매트릭스, 네이티브 빌드는 넣지 않는다.
 - 테스트는 대상 파일 옆에 `<이름>.test.ts(x)`로 둔다. 로직(API 클라이언트, 상태 훅, 폼 검증)은 테스트를 먼저 쓴다.
