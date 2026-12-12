@@ -23,6 +23,7 @@ export function reanimatedMock() {
     useSharedValue: sharedValue,
     makeMutable: sharedValue,
     useAnimatedStyle: (updater: () => object) => updater(),
+    withTiming: <T>(value: T) => value,
     useAnimatedKeyboard: () => ({ height: sharedValue(0), state: sharedValue(0) }),
   };
 }
