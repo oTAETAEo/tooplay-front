@@ -1,0 +1,18 @@
+{
+  "search": "検索",
+  "bookmark": "保存済み",
+  "recentTitle": "最近の検索",
+  "seeAll": "すべて見る",
+  "clearAll": "すべて削除",
+  "clearAllConfirm": "最近の検索をすべて削除しますか?",
+  "removeRecent": "検索履歴を削除",
+  "recentEmpty": "最近の検索はありません",
+  "noResults": "検索結果はありません",
+  "exploreEmpty": "まだショクがありません",
+  "relation": {
+    "FOLLOWING": "フォロー中",
+    "FRIEND": "友達"
+  },
+  "views": "再生回数 {{count}}",
+  "openShok": "ショクを見る"
+}

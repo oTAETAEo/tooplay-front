@@ -1,0 +1,18 @@
+{
+  "search": "검색",
+  "bookmark": "저장됨",
+  "recentTitle": "최근 검색",
+  "seeAll": "모두 보기",
+  "clearAll": "모두 지우기",
+  "clearAllConfirm": "최근 검색을 모두 지울까요?",
+  "removeRecent": "검색 기록 지우기",
+  "recentEmpty": "최근 검색 내역이 없어요",
+  "noResults": "검색 결과가 없어요",
+  "exploreEmpty": "아직 볼 쇽이 없어요",
+  "relation": {
+    "FOLLOWING": "팔로잉",
+    "FRIEND": "친구"
+  },
+  "views": "조회수 {{count}}",
+  "openShok": "쇽 보기"
+}
