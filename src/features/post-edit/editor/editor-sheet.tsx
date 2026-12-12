@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
+/** 올라오고 내려가는 시간(ms) */
+const ENTER_MS = 260;
+const EXIT_MS = 200;
 /** 시트 손잡이(녹화 기준 약 36×4), 아래 줄 높이(약 56) */
 const HANDLE_WIDTH = 36;
 const HANDLE_HEIGHT = 4;
@@ -18,13 +22,18 @@ type EditorSheetProps = {
   children: ReactNode;
 };
 
-/** 편집 도구 시트: 위 손잡이, 가운데 도구, 아래 "취소 | 이름 | 완료"(녹화 그대로) */
+/**
+ * 편집 도구 시트: 위 손잡이, 가운데 도구, 아래 "취소 | 이름 | 완료"(녹화 그대로).
+ * 도구 줄 자리에서 바텀시트처럼 아래에서 올라오고, 닫으면 내려간다.
+ */
 export function EditorSheet({ title, onCancel, onDone, children }: EditorSheetProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View
+    <Animated.View
+      entering={SlideInDown.duration(ENTER_MS)}
+      exiting={SlideOutDown.duration(EXIT_MS)}
       style={[
         styles.sheet,
         {
@@ -60,7 +69,7 @@ export function EditorSheet({ title, onCancel, onDone, children }: EditorSheetPr
           </AppText>
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
