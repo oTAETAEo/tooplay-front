@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
+import { userKeys } from '@/shared/api/user';
 
 import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
 import type { ProfileGridPage, RelationshipStatus, UserProfile } from './types';
@@ -8,7 +9,8 @@ import type { ProfileGridPage, RelationshipStatus, UserProfile } from './types';
 export const profileKeys = {
   all: ['profile'] as const,
   grid: () => [...profileKeys.all, 'grid'] as const,
-  user: (userId: number) => [...profileKeys.all, 'user', userId] as const,
+  /** 남의 머리. 팔로우 목록 화면과 같은 키다(shared/api/user) */
+  user: (userId: number) => userKeys.profile(userId),
   userGrid: (userId: number) => [...profileKeys.user(userId), 'grid'] as const,
 };
 

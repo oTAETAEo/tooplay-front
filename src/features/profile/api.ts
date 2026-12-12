@@ -1,6 +1,9 @@
 import { api } from '@/shared/api/client';
 
-import type { ProfileGridPage, UserProfile } from './types';
+import type { ProfileGridPage } from './types';
+
+/** 남의 프로필 머리는 팔로우 목록도 써서 shared에 있다 */
+export { getUserProfile } from '@/shared/api/user';
 
 /** 3열 격자라 3의 배수로 받는다(API는 1~50) */
 export const PROFILE_GRID_PAGE_SIZE = 30;
@@ -10,11 +13,6 @@ export function getMyProfileGrid(cursor?: string) {
   return api.get<ProfileGridPage>('/api/v2/users/me/profile/gallery', {
     params: { cursor, size: PROFILE_GRID_PAGE_SIZE },
   });
-}
-
-/** 남의 프로필 머리. 차단했거나 탈퇴한 회원이면 에러가 온다. */
-export function getUserProfile(userId: number) {
-  return api.get<UserProfile>(`/api/v1/users/${userId}`);
 }
 
 /**
