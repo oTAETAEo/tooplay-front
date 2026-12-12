@@ -36,7 +36,7 @@ connectShokTilesToPostRemovals(queryClient);
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
-// 프로필 선택 시트(가입, 편집)와 글 메뉴 시트가 함께 쓰는 formSheet 옵션.
+// 프로필 선택 시트(가입, 편집)가 함께 쓰는 formSheet 옵션.
 // 시트가 내용 아래에 더하는 안전 영역도 시트 바탕색(surface)으로 칠한다
 function optionSheetOptions(surface: string) {
   return {
@@ -88,10 +88,12 @@ export default function RootLayout() {
                     name="post/[postId]/comments"
                     options={{ presentation: 'transparentModal', animation: 'none' }}
                   />
-                  {/* 글의 ⋮ 버튼으로 여는 메뉴 시트(수정·아카이브·영구 삭제, 남의 글은 신고). 카드 몇 개라 내용 높이로 띄운다 */}
+                  {/* 글의 ⋮ 버튼으로 여는 메뉴 시트(수정·아카이브·영구 삭제, 남의 글은 신고). 높이는 카드 수에 맞춘다.
+                    iOS 26의 formSheet는 짧은 시트를 가장자리에서 띄워 작게 그려서, 댓글 시트처럼 투명한 화면 위에
+                    gorhom 바텀시트를 그린다(ADR-0008) */}
                   <Stack.Screen
                     name="post/[postId]/menu"
-                    options={optionSheetOptions(themeColors.background)}
+                    options={{ presentation: 'transparentModal', animation: 'none' }}
                   />
                   {/* 피드 글을 눌러 여는 글 상세. 보통 쌓이는 화면이다.
                   iOS 26부터는 화면 아무 데서나 옆으로 끌면 뒤로 가서, 지도를 옮기거나 그래프를 눌러 끌 때 화면이

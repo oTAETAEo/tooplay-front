@@ -8,27 +8,34 @@ jest.mock(
 
 // gorhom 바텀시트는 reanimated와 제스처로 그려서 테스트에서는 그대로 돌지 않는다.
 // 라이브러리가 주는 목은 본문만 그리므로, 손잡이(머리)와 아래 영역도 그리고 시트의 props를 testID "bottom-sheet"에 남긴다.
+// ref.close()는 onClose를 바로 부른다.
 jest.mock('@gorhom/bottom-sheet', () => {
   const mock = jest.requireActual('@gorhom/bottom-sheet/mock');
-  const { createElement } = jest.requireActual('react');
+  const { createElement, useImperativeHandle } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   const BottomSheet = ({
+    ref,
     handleComponent: Handle,
     footerComponent: Footer,
     children,
     ...props
   }: {
+    ref?: unknown;
     handleComponent?: () => unknown;
     footerComponent?: (props: object) => unknown;
     children?: unknown;
-  }) =>
-    createElement(
+    onClose?: () => void;
+  }) => {
+    // 시트를 코드로 내리면(ref.close) 애니메이션 없이 바로 onClose를 부른다
+    useImperativeHandle(ref, () => ({ close: () => props.onClose?.() }));
+    return createElement(
       View,
       { testID: 'bottom-sheet', ...props },
       Handle ? createElement(Handle) : null,
       children,
       Footer ? createElement(Footer, { animatedFooterPosition: { value: 0 } }) : null,
     );
+  };
   return {
     ...mock,
     __esModule: true,
