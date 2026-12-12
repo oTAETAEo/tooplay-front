@@ -1,5 +1,4 @@
-import { useIsFocused, useNavigation, usePathname } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -16,18 +15,16 @@ import { getErrorMessage } from '@/shared/i18n';
 import { useOpenPost } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueById } from '@/shared/lib/unique';
-import { useAppActive } from '@/shared/lib/use-app-active';
 import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
 import { ShokItem } from './components/shok-item';
 import { useShokFeed, useToggleFollow, useToggleShokLike } from './queries';
 import type { ShokPost } from './types';
+import { useLightStatusBar, useShokVisible } from './use-shok-visible';
 
 /** 미디어가 여러 장일 때 장 위치 점을 상태 표시줄 아래 이만큼 띄운다 */
 const DOTS_TOP_GAP = 12;
-/** 댓글 시트 경로. 시트는 쇽 위에 반쯤 겹쳐 떠서, 열려 있어도 뒤의 쇽은 보인다 */
-const COMMENTS_SHEET_PATH = /^\/post\/[^/]+\/comments$/;
 /** 화면에 반쯤 넘게 보이는 글을 지금 글로 본다 */
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
@@ -48,14 +45,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const visible = useShokVisible();
-  const navigation = useNavigation();
-
-  // 어두운 미디어 위라 쇽이 보일 때만 상태 표시줄 글자를 흰색으로 한다.
-  // iOS는 화면마다 상태 표시줄을 정하는 방식(UIViewControllerBasedStatusBarAppearance)이라 expo-status-bar가 듣지 않는다.
-  // 탭들을 담은 루트 Stack 화면((tabs))의 statusBarStyle 옵션을 바꾼다.
-  useEffect(() => {
-    navigation.getParent()?.setOptions({ statusBarStyle: visible ? 'light' : 'auto' });
-  }, [navigation, visible]);
+  useLightStatusBar(visible);
   const feed = useShokFeed();
   const showMutationError = (error: unknown) => toast.show(getErrorMessage(error));
   const toggleLike = useToggleShokLike({ onError: showMutationError });
@@ -184,22 +174,3 @@ const styles = StyleSheet.create({
   state: { flex: 1 },
   nextPage: { position: 'absolute', left: 0, right: 0, bottom: 16 },
 });
-
-/**
- * 쇽이 사람에게 보이는지. 쇽 탭이 맨 위에 있거나, 쇽 위에 댓글 시트만 반쯤 겹쳐 있을 때 true다.
- * 다른 탭, 글 상세가 덮거나 앱이 백그라운드에 있으면 false
- */
-function useShokVisible() {
-  const focused = useIsFocused();
-  const pathname = usePathname();
-  const appActive = useAppActive();
-  const overSheet = COMMENTS_SHEET_PATH.test(pathname);
-  // 쇽이 보이던 중에 댓글 시트가 열렸는지. 다른 탭에서 연 시트 뒤에서는 재생하지 않는다.
-  const [coveredBySheet, setCoveredBySheet] = useState(false);
-  const [wasFocused, setWasFocused] = useState(focused);
-  if (wasFocused !== focused) {
-    setWasFocused(focused);
-    setCoveredBySheet(!focused && overSheet);
-  }
-  return appActive && (focused || (coveredBySheet && overSheet));
-}
