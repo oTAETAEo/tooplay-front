@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
@@ -42,7 +42,6 @@ export function ProfileEditScreen() {
 function EditForm({ info }: { info: ProfileEditInfo }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const navigation = useNavigation();
   const toast = useToast();
   const { colors } = useTheme();
   const save = useSaveProfileEdit();
@@ -75,9 +74,11 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
     if (saved) router.back();
   }, [saved, router]);
 
-  usePreventRemove(changed && !saved, ({ data }) => {
+  // 나갈 때는 repeat()을 부른다. 막기를 먼저 풀고 막았던 이동을 다시 보낸다.
+  // navigation.dispatch(data.action)를 바로 부르면 아직 막혀 있어 확인 창이 다시 뜬다
+  usePreventRemove(changed && !saved, ({ repeat }) => {
     if (savedRef.current) {
-      navigation.dispatch(data.action);
+      repeat();
       return;
     }
     Alert.alert(t('profileSetup.edit.leaveTitle'), undefined, [
@@ -85,7 +86,7 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
       {
         text: t('profileSetup.edit.leave'),
         style: 'destructive',
-        onPress: () => navigation.dispatch(data.action),
+        onPress: repeat,
       },
     ]);
   });

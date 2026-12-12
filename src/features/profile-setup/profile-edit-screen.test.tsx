@@ -15,12 +15,10 @@ import type { ProfileEditInfo } from './types';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-const mockDispatch = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
-  useNavigation: () => ({ dispatch: mockDispatch }),
   usePreventRemove: jest.fn(),
 }));
 jest.mock('expo-image-picker', () => ({
@@ -207,8 +205,10 @@ describe('ProfileEditScreen', () => {
     await userEvent.setup().type(screen.getByLabelText('닉네임'), '2');
 
     await waitFor(() => expect(lastPrevent()[0]).toBe(true));
-    const action = { type: 'GO_BACK' };
-    (lastPrevent()[1] as (e: unknown) => void)({ data: { action } });
+    // expo-router의 repeat()은 막기를 풀고 막았던 이동을 다시 보낸다.
+    // navigation.dispatch(action)를 바로 부르면 다시 막혀 확인 창이 또 뜬다(시뮬레이터에서 확인)
+    const repeat = jest.fn();
+    (lastPrevent()[1] as (e: unknown) => void)({ data: { action: { type: 'GO_BACK' } }, repeat });
 
     expect(alert).toHaveBeenCalledWith(
       '변경사항을 저장하지 않고 나갈까요?',
@@ -216,8 +216,9 @@ describe('ProfileEditScreen', () => {
       expect.any(Array),
     );
     const buttons = alert.mock.calls[0][2] ?? [];
+    expect(repeat).not.toHaveBeenCalled();
     buttons.find((b) => b.text === '나가기')?.onPress?.();
-    expect(mockDispatch).toHaveBeenCalledWith(action);
+    expect(repeat).toHaveBeenCalledTimes(1);
     alert.mockRestore();
   });
 
@@ -241,10 +242,10 @@ describe('ProfileEditScreen', () => {
     await user.press(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
 
-    const action = { type: 'GO_BACK' };
-    (lastPrevent()[1] as (e: unknown) => void)({ data: { action } });
+    const repeat = jest.fn();
+    (lastPrevent()[1] as (e: unknown) => void)({ data: { action: { type: 'GO_BACK' } }, repeat });
 
-    expect(mockDispatch).toHaveBeenCalledWith(action);
+    expect(repeat).toHaveBeenCalledTimes(1);
     expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
   });
