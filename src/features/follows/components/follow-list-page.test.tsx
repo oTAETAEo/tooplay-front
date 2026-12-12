@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 
+import { ApiError } from '@/shared/api/client';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
@@ -60,9 +61,9 @@ afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 describe('FollowListPage', () => {
   test('검색창에 입력하면 잠시 뒤 그 검색어로 다시 부른다', async () => {
-    await render(<FollowListPage tab="followers" width={360} />);
+    await render(<FollowListPage owner="me" onUserPress={jest.fn()} tab="followers" width={360} />);
     await waitFor(() =>
-      expect(mockGetFollowList).toHaveBeenCalledWith('followers', {
+      expect(mockGetFollowList).toHaveBeenCalledWith('me', 'followers', {
         keyword: '',
         cursor: undefined,
       }),
@@ -71,13 +72,13 @@ describe('FollowListPage', () => {
     await userEvent.setup().type(screen.getByPlaceholderText('닉네임 검색'), 'ab');
 
     await waitFor(() =>
-      expect(mockGetFollowList).toHaveBeenLastCalledWith('followers', {
+      expect(mockGetFollowList).toHaveBeenLastCalledWith('me', 'followers', {
         keyword: 'ab',
         cursor: undefined,
       }),
     );
     // 글자마다 부르지 않는다
-    expect(mockGetFollowList).not.toHaveBeenCalledWith('followers', {
+    expect(mockGetFollowList).not.toHaveBeenCalledWith('me', 'followers', {
       keyword: 'a',
       cursor: undefined,
     });
@@ -87,7 +88,7 @@ describe('FollowListPage', () => {
     mockGetFollowList.mockResolvedValue(
       page([user({}), user({ userId: 8, nickName: '준호', statusMsg: null })]),
     );
-    await render(<FollowListPage tab="followers" width={360} />);
+    await render(<FollowListPage owner="me" onUserPress={jest.fn()} tab="followers" width={360} />);
 
     expect(await screen.findByText('민지')).toBeOnTheScreen();
     expect(screen.getByText('오늘도 라이딩')).toBeOnTheScreen();
@@ -99,7 +100,15 @@ describe('FollowListPage', () => {
     const minji = user({});
     mockGetFollowList.mockResolvedValue(page([minji]));
     const onRemovePress = jest.fn();
-    await render(<FollowListPage tab="followers" width={360} onRemovePress={onRemovePress} />);
+    await render(
+      <FollowListPage
+        owner="me"
+        onUserPress={jest.fn()}
+        tab="followers"
+        width={360}
+        onRemovePress={onRemovePress}
+      />,
+    );
 
     await userEvent.setup().press(await screen.findByRole('button', { name: '팔로워 삭제' }));
 
@@ -108,14 +117,22 @@ describe('FollowListPage', () => {
 
   test('팔로잉 탭의 X 이름은 팔로우 취소', async () => {
     mockGetFollowList.mockResolvedValue(page([user({})]));
-    await render(<FollowListPage tab="followings" width={360} onRemovePress={jest.fn()} />);
+    await render(
+      <FollowListPage
+        owner="me"
+        onUserPress={jest.fn()}
+        tab="followings"
+        width={360}
+        onRemovePress={jest.fn()}
+      />,
+    );
 
     expect(await screen.findByRole('button', { name: '팔로우 취소' })).toBeOnTheScreen();
   });
 
   test('onRemovePress가 없으면(친구 탭) X가 없다', async () => {
     mockGetFollowList.mockResolvedValue(page([user({ followStatus: 'FRIEND' })]));
-    await render(<FollowListPage tab="friends" width={360} />);
+    await render(<FollowListPage owner="me" onUserPress={jest.fn()} tab="friends" width={360} />);
 
     expect(await screen.findByText('민지')).toBeOnTheScreen();
     expect(screen.queryByLabelText('팔로워 삭제')).toBeNull();
@@ -123,7 +140,9 @@ describe('FollowListPage', () => {
   });
 
   test('빈 목록은 탭 문구, 검색 중 빈 목록은 검색 결과 없음', async () => {
-    await render(<FollowListPage tab="followings" width={360} />);
+    await render(
+      <FollowListPage owner="me" onUserPress={jest.fn()} tab="followings" width={360} />,
+    );
     expect(await screen.findByText('아직 팔로우하는 사람이 없어요')).toBeOnTheScreen();
 
     await userEvent.setup().type(screen.getByPlaceholderText('닉네임 검색'), 'zz');
@@ -133,7 +152,7 @@ describe('FollowListPage', () => {
 
   test('X로 지운 뒤 목록을 다시 받아도 당겨서 새로고침 표시는 켜지지 않는다', async () => {
     mockGetFollowList.mockResolvedValue(page([user({})]));
-    await render(<FollowListPage tab="followers" width={360} />);
+    await render(<FollowListPage owner="me" onUserPress={jest.fn()} tab="followers" width={360} />);
     await screen.findByText('민지');
     mockGetFollowList.mockReturnValue(new Promise(() => {}));
 
@@ -148,9 +167,40 @@ describe('FollowListPage', () => {
     );
   });
 
+  test('줄(사진, 닉네임)을 누르면 그 사람을 넘긴다', async () => {
+    const minji = user({});
+    mockGetFollowList.mockResolvedValue(page([minji]));
+    const onUserPress = jest.fn();
+    await render(
+      <FollowListPage owner="me" tab="followers" width={360} onUserPress={onUserPress} />,
+    );
+
+    await userEvent.setup().press(await screen.findByRole('button', { name: '민지' }));
+
+    expect(onUserPress).toHaveBeenCalledWith(minji);
+  });
+
+  test('남의 목록은 그 회원 id로 부른다', async () => {
+    await render(<FollowListPage owner={42} onUserPress={jest.fn()} tab="friends" width={360} />);
+
+    await waitFor(() =>
+      expect(mockGetFollowList).toHaveBeenCalledWith(42, 'friends', {
+        keyword: '',
+        cursor: undefined,
+      }),
+    );
+  });
+
+  test('볼 수 없는 계정(403 MEMBER_005)이면 그렇다고 알린다', async () => {
+    mockGetFollowList.mockRejectedValue(new ApiError(403, 'MEMBER_005', 'denied'));
+    await render(<FollowListPage owner={42} onUserPress={jest.fn()} tab="followers" width={360} />);
+
+    expect(await screen.findByText('볼 수 없는 계정이에요.')).toBeOnTheScreen();
+  });
+
   test('불러오기 실패는 에러 화면, 다시 시도를 누르면 다시 부른다', async () => {
     mockGetFollowList.mockRejectedValueOnce(new Error('boom'));
-    await render(<FollowListPage tab="friends" width={360} />);
+    await render(<FollowListPage owner="me" onUserPress={jest.fn()} tab="friends" width={360} />);
 
     await userEvent.setup().press(await screen.findByRole('button', { name: '다시 시도' }));
 

@@ -13,26 +13,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '@/shared/api/client';
 import type { MyProfile } from '@/shared/api/me';
+import type { UserProfile } from '@/shared/api/user';
 import { setupI18n } from '@/shared/i18n';
+import { openProfile } from '@/shared/lib/profile-routes';
 import { ToastProvider } from '@/shared/ui';
 
 import { getFollowList, removeFollower, unfollow } from './api';
 import { FollowsScreen } from './follows-screen';
 import type { FollowTab, FollowUser } from './types';
 
+jest.mock('@/shared/lib/profile-routes', () => ({ openProfile: jest.fn() }));
 jest.mock('./api', () => ({
   FOLLOW_PAGE_SIZE: 20,
   getFollowList: jest.fn(),
   removeFollower: jest.fn(),
   unfollow: jest.fn(),
 }));
-// 내 프로필(useMyProfile)은 shared/api/me가 같은 모듈 안의 함수를 불러서 그 함수만 바꿀 수 없다.
-// 이 화면에서 클라이언트로 가는 요청은 /users/me뿐이라(목록은 ./api 목) 클라이언트를 바꾼다.
+// 목록 주인의 머리(/users/me, /users/{id})는 shared/api가 클라이언트로 부른다.
+// 목록은 ./api 목이라 클라이언트로 가는 요청은 머리뿐이다. 경로로 내 것과 남의 것을 나눠 준다.
 jest.mock('@/shared/api/client', () => ({
   ...jest.requireActual('@/shared/api/client'),
   api: { get: jest.fn() },
 }));
-const mockGetMyProfile = jest.mocked(api.get);
+const mockApiGet = jest.mocked(api.get);
 const mockGetFollowList = jest.mocked(getFollowList);
 const mockRemoveFollower = jest.mocked(removeFollower);
 const mockUnfollow = jest.mocked(unfollow);
@@ -46,6 +49,17 @@ const profile: MyProfile = {
   friendCount: 2,
   galleryCount: 0,
   activityCount: 0,
+};
+
+const songi: UserProfile = {
+  ...profile,
+  nickName: '송이송이',
+  followerCount: 12,
+  followingCount: 8,
+  friendCount: 1,
+  profileScope: 'PUBLIC',
+  canViewProfileContents: true,
+  relationshipStatus: 'NONE',
 };
 
 const minji: FollowUser = {
@@ -74,7 +88,7 @@ const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
 
 /** 탭마다 다른 목록을 준다 */
 function listsBy(lists: Partial<Record<FollowTab, FollowUser[]>>) {
-  mockGetFollowList.mockImplementation(async (tab) => ({
+  mockGetFollowList.mockImplementation(async (_owner, tab) => ({
     items: lists[tab] ?? [],
     nextCursor: null,
     hasNext: false,
@@ -92,7 +106,11 @@ beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-  mockGetMyProfile.mockResolvedValue(profile);
+  mockApiGet.mockImplementation(async (path: string) => {
+    if (path === '/api/v1/users/me') return profile;
+    if (path === '/api/v1/users/42') return songi;
+    throw new Error(`unexpected ${path}`);
+  });
   listsBy({});
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
@@ -172,7 +190,8 @@ describe('FollowsScreen', () => {
     const friends = await screen.findByTestId('follow-list-friends');
 
     expect(await within(friends).findByText('민지')).toBeOnTheScreen();
-    expect(within(friends).queryByRole('button')).toBeNull();
+    expect(within(friends).queryByLabelText('팔로워 삭제')).toBeNull();
+    expect(within(friends).queryByLabelText('팔로우 취소')).toBeNull();
   });
 
   test('지우기에 실패하면 줄을 되돌리고 키보드를 내린 뒤 토스트로 알린다', async () => {
@@ -218,6 +237,33 @@ describe('FollowsScreen', () => {
     expect(list.props.contentContainerStyle).toEqual(
       expect.objectContaining({ paddingBottom: 34 }),
     );
+  });
+
+  test('남의 목록은 그 회원의 닉네임과 숫자를 보이고, 그 회원 id로 부르고, X가 없다', async () => {
+    listsBy({ followers: [minji], followings: [minji] });
+    await render(<FollowsScreen owner={42} initialTab="followers" onBack={jest.fn()} />);
+
+    expect(await screen.findByText('송이송이')).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '12 팔로워' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '8 팔로잉' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '1 친구' })).toBeOnTheScreen();
+    const followers = await screen.findByTestId('follow-list-followers');
+    expect(await within(followers).findByText('민지')).toBeOnTheScreen();
+    expect(mockGetFollowList).toHaveBeenCalledWith(42, 'followers', expect.anything());
+    expect(screen.queryByLabelText('팔로워 삭제')).toBeNull();
+    expect(screen.queryByLabelText('팔로우 취소')).toBeNull();
+  });
+
+  test('줄을 누르면 키보드를 내리고 그 사람의 프로필을 연다', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    listsBy({ followers: [minji] });
+    await render(<FollowsScreen owner={42} initialTab="followers" onBack={jest.fn()} />);
+    const followers = await screen.findByTestId('follow-list-followers');
+
+    await userEvent.setup().press(await within(followers).findByRole('button', { name: '민지' }));
+
+    expect(dismiss).toHaveBeenCalled();
+    expect(openProfile).toHaveBeenCalledWith(7);
   });
 
   test('뒤로 가기를 누르면 onBack', async () => {

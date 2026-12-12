@@ -14,36 +14,40 @@ import {
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useMyProfile } from '@/shared/api/me';
 import { getErrorMessage } from '@/shared/i18n';
+import { openProfile } from '@/shared/lib/profile-routes';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, Icon, useToast } from '@/shared/ui';
 
 import { FollowListPage } from './components/follow-list-page';
 import { FollowTabBar } from './components/follow-tab-bar';
-import { useRemoveFollow } from './queries';
-import { FOLLOW_TABS, type FollowTab, type FollowUser } from './types';
+import { useFollowOwner, useRemoveFollow } from './queries';
+import { FOLLOW_TABS, type FollowOwner, type FollowTab, type FollowUser } from './types';
 
 /** 위쪽 머리 높이(프로필 탭 제목 줄과 같다) */
 const HEADER_HEIGHT = 52;
 const BACK_ICON_SIZE = 28;
 
 type FollowsScreenProps = {
+  /** 누구의 목록인지. 내 목록만 X로 정리할 수 있다 */
+  owner?: FollowOwner;
   /** 프로필에서 누른 숫자의 탭 */
   initialTab: FollowTab;
   onBack: () => void;
 };
 
 /**
- * 내 팔로워·팔로잉·친구 목록(docs/superpowers/specs/2026-12-12-follow-lists-design.md).
- * 탭 세 장을 가로로 넘기고, 탭 줄의 밑줄이 손가락을 따라 움직인다.
+ * 팔로워·팔로잉·친구 목록(docs/superpowers/specs/2026-12-12-follow-lists-design.md).
+ * 남의 목록도 같은 화면이고 X만 없다(2026-12-12-user-follow-lists-design.md).
+ * 탭 세 장을 가로로 넘기고, 탭 줄의 밑줄이 손가락을 따라 움직인다. 줄을 누르면 그 사람의 프로필을 연다.
  */
-export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
+export function FollowsScreen({ owner = 'me', initialTab, onBack }: FollowsScreenProps) {
   const { t } = useTranslation();
   const { colors, layout } = useTheme();
   const { width } = useWindowDimensions();
   const toast = useToast();
-  const profile = useMyProfile();
+  const profile = useFollowOwner(owner);
+  const mine = owner === 'me';
 
   const initialIndex = FOLLOW_TABS.indexOf(initialTab);
   const [index, setIndex] = useState(initialIndex);
@@ -82,6 +86,12 @@ export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
       { text: t('common.cancel'), style: 'cancel' },
       { text: action, style: 'destructive', onPress: () => mutation.mutate(user.userId) },
     ]);
+  };
+
+  const openUser = (user: FollowUser) => {
+    // 검색하다 누르면 키보드가 다음 화면에 남는다
+    Keyboard.dismiss();
+    openProfile(user.userId);
   };
 
   const goToTab = (next: number) => {
@@ -151,9 +161,13 @@ export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
         onMomentumScrollEnd={onMomentumScrollEnd}
         renderItem={({ item: tab }) => (
           <FollowListPage
+            owner={owner}
             tab={tab}
             width={width}
-            onRemovePress={tab === 'friends' ? undefined : (user) => confirmRemove(tab, user)}
+            onRemovePress={
+              mine && tab !== 'friends' ? (user) => confirmRemove(tab, user) : undefined
+            }
+            onUserPress={openUser}
           />
         )}
       />
