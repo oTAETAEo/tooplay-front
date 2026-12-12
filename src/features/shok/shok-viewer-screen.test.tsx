@@ -14,6 +14,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { api } from '@/shared/api/client';
 import { shokTileKeysFor, type ShokTile, type ShokTilePage } from '@/shared/api/shok-tiles';
 import { setupI18n } from '@/shared/i18n';
+import { getMediaSheetTop } from '@/shared/lib/media-sheet';
 import { ToastProvider } from '@/shared/ui';
 
 import { getShokPost, recordShokView } from './api';
@@ -153,7 +154,10 @@ beforeEach(() => {
   mockRecordShokView.mockResolvedValue(undefined);
   mockGetShokPost.mockImplementation((postId) => Promise.resolve(shokPost(postId)));
 });
-afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+afterEach(() => {
+  clients.splice(0).forEach((client) => client.clear());
+  getMediaSheetTop().set(Infinity);
+});
 
 describe('ShokViewerScreen', () => {
   test('탭 바 없이 화면 끝까지 그리므로, 아래 글자와 버튼을 아래 안전 영역만큼 올린다', async () => {
@@ -291,6 +295,23 @@ describe('ShokViewerScreen', () => {
     await userEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));
 
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('댓글 시트가 없으면 뒤로 버튼이 보인다', async () => {
+    const client = createClient();
+    seedTiles(client, [2]);
+    await renderViewer(client, { postId: 2 });
+
+    expect(screen.getByTestId('shok-viewer-back')).toHaveStyle({ opacity: 1 });
+  });
+
+  test('댓글 시트가 올라오면 글 위의 다른 버튼처럼 뒤로 버튼도 흐려진다', async () => {
+    const client = createClient();
+    seedTiles(client, [2]);
+    getMediaSheetTop().set(300);
+    await renderViewer(client, { postId: 2 });
+
+    expect(screen.getByTestId('shok-viewer-back')).toHaveStyle({ opacity: 0 });
   });
 
   test('루트 Stack에 올라간 화면이라 자기 상태 표시줄을 흰색으로 바꾼다', async () => {

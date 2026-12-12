@@ -4,6 +4,14 @@ import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { useSessionStore } from '@/features/auth/session-store';
 import type { SessionStatus } from '@/features/auth/types';
 
+// expo-router/testing-library는 불러올 때 Reanimated를 라이브러리 목으로 바꾸고 바로 불러 두는데, 그 목은 이 환경에서
+// 불러오지 못해 빈 객체로 남는다(쇽 이어 보기 화면이 쓰는 makeMutable, useAnimatedStyle 등이 없다).
+// 이미 불러 둔 모듈이라 jest.doMock으로는 바뀌지 않으니, 그 빈 객체에 jest.setup.ts와 같은 가벼운 목을 채운다.
+Object.assign(
+  jest.requireMock('react-native-reanimated'),
+  jest.requireActual('../test-utils/reanimated-mock').reanimatedMock(),
+);
+
 // 라우트 파일(src/app) 전체와 실제 _layout으로 앱을 열었을 때 나오는 화면을 확인한다.
 // 테스트 파일을 src/app 안에 두면 라우트로 잡히므로 바깥에 둔다.
 //
