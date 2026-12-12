@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
@@ -16,6 +17,7 @@ import {
   useShokPost,
   useToggleFollow,
   useToggleShokLike,
+  connectShokToPostEdits,
 } from './queries';
 import { makeShokPage, makeShokPost } from './test-utils/shok-fixture';
 import type { ShokFeedPage, ShokPost } from './types';
@@ -368,5 +370,22 @@ describe('connectShokToPostRemovals', () => {
 
     expect(postsOf(client).map((post) => post.id)).toEqual([2]);
     expect(client.getQueryData(shokKeys.post(1))).toBeUndefined();
+  });
+});
+
+describe('connectShokToPostEdits', () => {
+  test('글을 고쳤다는 알림을 받으면 쇽 피드와 그 글 단건을 다시 받는다', () => {
+    const client = new QueryClient();
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const disconnect = connectShokToPostEdits(client);
+
+    notifyPostEdited(1);
+    disconnect();
+    notifyPostEdited(2);
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: shokKeys.feed() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: shokKeys.post(1), exact: true });
+    client.clear();
   });
 });

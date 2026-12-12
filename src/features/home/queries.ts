@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
+import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { subscribePostRemovals } from '@/shared/api/post-removal';
 
 import { getHomeFeed, likePost, unlikePost } from './api';
@@ -123,5 +124,12 @@ export function connectHomeToPostRemovals(queryClient: QueryClient): () => void 
         })),
       };
     });
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 고친 글이 피드에 바로 보이게 피드를 다시 받는다 */
+export function connectHomeToPostEdits(queryClient: QueryClient): () => void {
+  return subscribePostEdits(() => {
+    queryClient.invalidateQueries({ queryKey: homeKeys.feed() });
   });
 }

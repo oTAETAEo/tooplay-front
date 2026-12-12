@@ -9,12 +9,23 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
-import { connectHomeToPostRemovals } from '@/features/home/queries';
-import { connectProfileToPostRemovals } from '@/features/profile/queries';
-import { connectShokToFollowChanges, connectShokToPostRemovals } from '@/features/shok/queries';
+import { connectHomeToPostEdits, connectHomeToPostRemovals } from '@/features/home/queries';
+import { connectPostDetailToPostEdits } from '@/features/post-detail/queries';
+import {
+  connectProfileToPostEdits,
+  connectProfileToPostRemovals,
+} from '@/features/profile/queries';
+import {
+  connectShokToFollowChanges,
+  connectShokToPostEdits,
+  connectShokToPostRemovals,
+} from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
-import { connectShokTilesToPostRemovals } from '@/shared/api/shok-tiles';
+import {
+  connectShokTilesToPostEdits,
+  connectShokTilesToPostRemovals,
+} from '@/shared/api/shok-tiles';
 import { setupI18n } from '@/shared/i18n';
 import { colors, fontAssets, navigationTheme, radius, useTheme } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
@@ -32,6 +43,12 @@ connectHomeToPostRemovals(queryClient);
 connectShokToPostRemovals(queryClient);
 connectProfileToPostRemovals(queryClient);
 connectShokTilesToPostRemovals(queryClient);
+// 수정 화면에서 고친 글을 모든 목록과 글 상세에서 다시 받는다(새 미디어가 있으면 처리가 끝난 뒤).
+connectHomeToPostEdits(queryClient);
+connectShokToPostEdits(queryClient);
+connectPostDetailToPostEdits(queryClient);
+connectProfileToPostEdits(queryClient);
+connectShokTilesToPostEdits(queryClient);
 // gorhom 바텀시트가 Reanimated 4에서 무시되는 의존성 배열을 넘겨 경고가 계속 뜬다(동작에는 영향 없음).
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);

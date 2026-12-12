@@ -1,6 +1,7 @@
 import { useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 
 import { api } from './client';
+import { subscribePostEdits } from './post-edit-events';
 import { subscribePostRemovals } from './post-removal';
 
 /** 쇽 격자 한 칸의 미리보기 미디어 */
@@ -88,5 +89,12 @@ export function connectShokTilesToPostRemovals(queryClient: QueryClient): () => 
           })),
         },
     );
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 고친 글(쇽에서 빼거나 넣거나 미디어를 바꿈)이 격자에 맞게 모든 쇽 격자를 다시 받는다 */
+export function connectShokTilesToPostEdits(queryClient: QueryClient): () => void {
+  return subscribePostEdits(() => {
+    queryClient.invalidateQueries({ queryKey: shokTileKeys.all });
   });
 }

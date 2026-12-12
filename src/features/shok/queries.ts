@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef } from 'react';
 
 import { followUser, subscribeFollowChanges, unfollowUser } from '@/shared/api/follow';
+import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { subscribePostRemovals } from '@/shared/api/post-removal';
 
 import { getShokFeed, getShokPost, likePost, recordShokView, unlikePost } from './api';
@@ -192,5 +193,13 @@ export function connectShokToPostRemovals(queryClient: QueryClient): () => void 
       };
     });
     queryClient.removeQueries({ queryKey: shokKeys.post(postId), exact: true });
+  });
+}
+
+/** 앱 시작 때 한 번 불러, 고친 글(제목, 미디어, 쇽 공개 여부)이 쇽 피드와 단건에 보이게 다시 받는다 */
+export function connectShokToPostEdits(queryClient: QueryClient): () => void {
+  return subscribePostEdits((postId) => {
+    queryClient.invalidateQueries({ queryKey: shokKeys.feed() });
+    queryClient.invalidateQueries({ queryKey: shokKeys.post(postId), exact: true });
   });
 }
