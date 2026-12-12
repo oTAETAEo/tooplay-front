@@ -124,7 +124,10 @@ export function ProfileSetupScreen({ credentials, onSignupComplete }: ProfileSet
         });
       } catch (error) {
         // 백엔드 에러를 해당 칸(닉네임, 상태 메시지, 사진) 아래에 보이고, 토스트로도 알린다
-        const resolved = resolveSubmitError(error, { hadPhoto: form.photo !== null });
+        const resolved = resolveSubmitError(error, {
+          hadPhoto: form.photo !== null,
+          inSignup: true,
+        });
         resolved.fields.forEach(({ name, key }, index) =>
           setError(name, { message: key }, { shouldFocus: index === 0 }),
         );

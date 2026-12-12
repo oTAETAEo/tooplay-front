@@ -55,11 +55,12 @@ const toastOnly = (toast: string): SubmitErrorResolution => ({ fields: [], toast
 
 /**
  * 가입완료가 실패했을 때 에러를 어느 칸 아래에, 어떤 문구로 보일지 정한다.
+ * `inSignup`이 false(프로필 편집)면 가입 토큰 만료 분기를 건너뛴다.
  * 백엔드 `POST /auth/signup/complete`, `.../profile-image/presigned-upload-url`이 던지는 에러 기준이다.
  */
 export function resolveSubmitError(
   error: unknown,
-  { hadPhoto }: { hadPhoto: boolean },
+  { hadPhoto, inSignup }: { hadPhoto: boolean; inSignup: boolean },
 ): SubmitErrorResolution {
   const inUpload = error instanceof ProfilePhotoUploadError;
   const cause = inUpload ? error.reason : error;
@@ -68,7 +69,7 @@ export function resolveSubmitError(
     return inUpload ? onField('photo', 'photoUploadFailed') : toastOnly(getErrorMessage(cause));
   }
 
-  if (SIGNUP_SESSION_CODES.has(cause.code)) {
+  if (inSignup && SIGNUP_SESSION_CODES.has(cause.code)) {
     return toastOnly(t('profileSetup.errors.signupExpired'));
   }
 
