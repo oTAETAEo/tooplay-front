@@ -3,17 +3,24 @@ import { usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
-import { AppText, ErrorView, LoadingView, PrimaryButton, useToast } from '@/shared/ui';
+import {
+  AppText,
+  ErrorView,
+  LoadingView,
+  PrimaryButton,
+  ToastProvider,
+  useToast,
+} from '@/shared/ui';
 
 import { EditField } from './components/edit-field';
 import { EditHeader } from './components/edit-header';
-import { MediaPicker } from './components/media-picker';
 import { MediaStrip } from './components/media-strip';
+import { PickStep } from './components/pick-step';
 import { ScopeSelector } from './components/scope-selector';
 import { TagInput } from './components/tag-input';
 import { ToggleRow } from './components/toggle-row';
@@ -331,12 +338,20 @@ function EditForm({
         />
       </ScrollView>
 
-      <MediaPicker
+      <Modal
         visible={pickerOpen}
-        remaining={MAX_POST_MEDIA - media.length}
-        onClose={() => setPickerOpen(false)}
-        onPicked={addPicked}
-      />
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <ToastProvider>
+          <PickStep
+            remaining={MAX_POST_MEDIA - media.length}
+            onClose={() => setPickerOpen(false)}
+            onNext={(picked) => addPicked(picked, null)}
+          />
+        </ToastProvider>
+      </Modal>
     </View>
   );
 }

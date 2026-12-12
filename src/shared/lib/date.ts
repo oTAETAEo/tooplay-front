@@ -49,6 +49,15 @@ export function formatDate(value: string, options: FormatOptions = {}): string {
 }
 
 /** 2026. 12. 11. 오후 2:30 (ko) / 2026/12/11 14:30 (ja) */
+/** 9월 29일 (ko) / 9月29日 (ja). 사진 보관함 격자를 넘길 때 띄우는 날짜 */
+export function formatMonthDay(value: string, options: FormatOptions = {}): string {
+  return new Intl.DateTimeFormat(languageOf(options), {
+    month: 'long',
+    day: 'numeric',
+    timeZone: timeZoneFor(value, options),
+  }).format(parseServerDate(value));
+}
+
 export function formatDateTime(value: string, options: FormatOptions = {}): string {
   return new Intl.DateTimeFormat(languageOf(options), {
     year: 'numeric',

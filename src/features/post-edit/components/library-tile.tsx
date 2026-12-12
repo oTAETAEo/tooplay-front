@@ -19,6 +19,8 @@ type LibraryTileProps = {
   order: number | null;
   /** 큰 미리보기에 보이는 칸이면 어둡게 덮는다 */
   previewing: boolean;
+  /** 여러 장 고르기일 때만 순서 동그라미를 보인다 */
+  multiple: boolean;
   onPress: (asset: LibraryAsset) => void;
 };
 
@@ -28,6 +30,7 @@ export const LibraryTile = memo(function LibraryTile({
   size,
   order,
   previewing,
+  multiple,
   onPress,
 }: LibraryTileProps) {
   const { t } = useTranslation();
@@ -45,7 +48,7 @@ export const LibraryTile = memo(function LibraryTile({
       }
       accessibilityState={{ selected: order !== null }}
       accessibilityValue={
-        order === null ? undefined : { text: t('postEdit.picker.order', { n: order }) }
+        order === null || !multiple ? undefined : { text: t('postEdit.picker.order', { n: order }) }
       }
       style={{ width: size, height: size, backgroundColor: colors.surfaceSubtle }}
     >
@@ -58,22 +61,24 @@ export const LibraryTile = memo(function LibraryTile({
       {previewing && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.mediaScrim }]} />
       )}
-      <View
-        style={[
-          styles.badge,
-          {
-            borderRadius: radius.full,
-            borderColor: colors.mediaText,
-            backgroundColor: order === null ? colors.mediaControl : colors.primary,
-          },
-        ]}
-      >
-        {order !== null && (
-          <AppText variant="xs" style={{ color: colors.onPrimary }}>
-            {order}
-          </AppText>
-        )}
-      </View>
+      {multiple && (
+        <View
+          style={[
+            styles.badge,
+            {
+              borderRadius: radius.full,
+              borderColor: colors.mediaText,
+              backgroundColor: order === null ? colors.mediaControl : colors.primary,
+            },
+          ]}
+        >
+          {order !== null && (
+            <AppText variant="xs" style={{ color: colors.onPrimary }}>
+              {order}
+            </AppText>
+          )}
+        </View>
+      )}
       {asset.type === 'video' && (
         <AppText
           variant="xs"

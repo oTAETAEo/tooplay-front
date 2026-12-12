@@ -60,9 +60,6 @@
   },
   "picker": {
     "title": "사진·영상 선택",
-    "add": "추가",
-    "addCount": "추가 {{n}}",
-    "adding": "불러오는 중",
     "recent": "최근 항목",
     "chooseAlbum": "앨범 고르기",
     "albumCount": "{{n}}개",
@@ -75,7 +72,12 @@
     "photo": "사진",
     "video": "동영상, {{duration}}",
     "order": "{{n}}번째로 고름",
-    "preview": "미리보기"
+    "preview": "미리보기",
+    "next": "다음",
+    "preparing": "불러오는 중",
+    "multiSelect": "여러 장 선택",
+    "multiSelectShort": "선택",
+    "fitPreview": "미리보기 꽉 채우기"
   },
   "editor": {
     "sticker": {

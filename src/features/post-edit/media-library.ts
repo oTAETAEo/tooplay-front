@@ -24,6 +24,8 @@ export type LibraryAsset = {
   type: 'image' | 'video';
   /** 영상 길이(초). 사진은 0 */
   duration: number;
+  /** 찍은 시각(ms). 격자를 넘길 때 날짜를 띄운다 */
+  creationTime: number;
 };
 
 export type LibraryPage = { assets: LibraryAsset[]; endCursor: string; hasNextPage: boolean };
@@ -55,6 +57,7 @@ export async function getLibraryPage(albumId: string | null, after?: string): Pr
       uri: asset.uri,
       type: asset.mediaType === 'video' ? 'video' : 'image',
       duration: asset.duration,
+      creationTime: asset.creationTime,
     })),
     endCursor: page.endCursor,
     hasNextPage: page.hasNextPage,
