@@ -20,6 +20,8 @@ type ShokViewerPageProps = {
   /** 내 사용자 id. 내 글에는 팔로우 버튼을 보이지 않는다 */
   myUserId: number | null;
   dotsTop: number;
+  /** 상태 표시줄 높이. 댓글 시트가 올라오면 미디어가 그 아래로 줄어든다 */
+  topInset: number;
   /** 아래 안전 영역 높이. 탭 바 없이 화면 끝까지 그리므로 아래 글자와 버튼을 그만큼 올린다 */
   bottomInset: number;
   onToggleLike: (postId: number, liked: boolean) => void;

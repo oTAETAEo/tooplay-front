@@ -148,6 +148,7 @@ function ShokViewerFeed({
               preload={Math.abs(index - activeIndex) <= 1}
               myUserId={myUserId}
               dotsTop={dotsTop}
+              topInset={insets.top}
               bottomInset={insets.bottom}
               {...actions}
             />

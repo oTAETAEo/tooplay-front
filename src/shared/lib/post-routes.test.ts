@@ -38,6 +38,14 @@ describe('openPostComments', () => {
     });
   });
 
+  test('미디어 위에서 열면(쇽) 그 표시를 함께 넘긴다', () => {
+    openPostComments({ postId: 3, authorId: 9, authorName: '라이더', overMedia: true });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/comments',
+      params: { postId: '3', authorId: '9', authorName: '라이더', overMedia: '1' },
+    });
+  });
+
   test('작성자를 모르면 빈 문자열을 넘긴다', () => {
     openPostComments({ postId: 3, authorId: null, authorName: undefined });
     expect(router.push).toHaveBeenCalledWith({

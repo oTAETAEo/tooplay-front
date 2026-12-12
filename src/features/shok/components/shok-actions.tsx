@@ -43,6 +43,8 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
             postId: post.id,
             authorId: post.author?.userId,
             authorName: post.author?.nickname,
+            // 시트가 올라오면 영상이 시트 위로 줄어들어 계속 보인다
+            overMedia: true,
           })
         }
       />

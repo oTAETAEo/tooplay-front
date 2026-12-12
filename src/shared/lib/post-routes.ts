@@ -25,16 +25,22 @@ type CommentsTarget = {
   /** 글 작성자. 시트가 내 글인지(삭제 권한) 판단하고 머리에 이름을 보인다 */
   authorId?: number | null;
   authorName?: string | null;
+  /**
+   * 화면을 꽉 채운 미디어(쇽) 위에서 여는지. 그러면 시트 뒤를 어둡게 하지 않고, 미디어가 시트 위 공간에 맞게 줄어든다
+   * (shared/lib/media-sheet)
+   */
+  overMedia?: boolean;
 };
 
 /** 댓글 바텀시트를 연다. */
-export function openPostComments({ postId, authorId, authorName }: CommentsTarget) {
+export function openPostComments({ postId, authorId, authorName, overMedia }: CommentsTarget) {
   router.push({
     pathname: '/post/[postId]/comments',
     params: {
       postId: String(postId),
       authorId: String(authorId ?? ''),
       authorName: authorName ?? '',
+      ...(overMedia ? { overMedia: '1' } : {}),
     },
   });
 }
