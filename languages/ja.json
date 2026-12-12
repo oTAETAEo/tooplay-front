@@ -1,5 +1,5 @@
 {
   "ios": {
-    "NSPhotoLibraryUsageDescription": "プロフィール写真を登録するには、写真ライブラリへのアクセスが必要です。"
+    "NSPhotoLibraryUsageDescription": "プロフィール写真や投稿の写真・動画を選ぶには、写真ライブラリへのアクセスが必要です。"
   }
 }

@@ -1,19 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { launchImageLibraryAsync, type ImagePickerAsset } from 'expo-image-picker';
 import { usePreventRemove } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 
 import { ApiError } from '@/shared/api/client';
 import { untrackPostProcessing } from '@/shared/api/post-processing';
-import { uploadFileToUrl } from '@/shared/api/upload';
+import { readLocalFileSize, uploadFileToUrl } from '@/shared/api/upload';
 import { setupI18n } from '@/shared/i18n';
-import { ensurePhotoLibraryPermission } from '@/shared/lib/photo-permission';
 import { ToastProvider } from '@/shared/ui';
 
 import { getPostEdit, requestMediaUploadUrls, savePostEdit } from './api';
 import { MAX_POST_PHOTO_BYTES } from './media-file';
+import { getLibraryPage, resolveLibraryAsset } from './media-library';
 import { PostEditScreen } from './post-edit-screen';
 import type { PostEditInfo } from './types';
 
@@ -24,11 +23,15 @@ jest.mock('react-native-gesture-handler', () => ({
   ...jest.requireActual('react-native-gesture-handler'),
   GestureDetector: ({ children }: { children: ReactNode }) => children,
 }));
-jest.mock('expo-image-picker', () => ({
-  launchImageLibraryAsync: jest.fn(),
-  UIImagePickerPreferredAssetRepresentationMode: { Compatible: 'compatible' },
+jest.mock('./media-library', () => ({
+  ...jest.requireActual('./media-library'),
+  ensureLibraryAccess: jest.fn(async () => 'all'),
+  getLibraryPage: jest.fn(),
+  getLibraryAlbums: jest.fn(async () => []),
+  resolveLibraryAsset: jest.fn(),
+  subscribeLibraryChanges: jest.fn(() => () => {}),
+  openLibrarySelection: jest.fn(),
 }));
-jest.mock('@/shared/lib/photo-permission', () => ({ ensurePhotoLibraryPermission: jest.fn() }));
 jest.mock('@/shared/api/upload', () => ({
   uploadFileToUrl: jest.fn(),
   readLocalFileSize: jest.fn(),
@@ -41,7 +44,6 @@ jest.mock('./api', () => ({
 
 const mockGet = jest.mocked(getPostEdit);
 const mockSave = jest.mocked(savePostEdit);
-const mockLaunch = jest.mocked(launchImageLibraryAsync);
 const mockPrevent = jest.mocked(usePreventRemove);
 const lastPrevent = () => mockPrevent.mock.calls[mockPrevent.mock.calls.length - 1];
 
@@ -103,7 +105,6 @@ beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
   mockSave.mockResolvedValue(undefined);
-  jest.mocked(ensurePhotoLibraryPermission).mockResolvedValue('granted');
 });
 afterEach(() => {
   clients.splice(0).forEach((client) => client.clear());
@@ -226,27 +227,23 @@ describe('글 수정 화면', () => {
     expect(savedBody().tags).toEqual(['#야간']);
   });
 
-  test('앨범에서 고른 것 중 조건에 맞는 것만 넣고(남은 칸까지), 맞지 않은 것은 알린다. 저장하면 올린 뒤 보낸다', async () => {
-    const asset = (over: Partial<ImagePickerAsset>): ImagePickerAsset => ({
-      uri: 'file:///tmp/a.jpg',
-      fileName: 'a.jpg',
-      width: 1,
-      height: 1,
-      type: 'image',
-      fileSize: 100,
-      ...over,
-    });
-    mockLaunch.mockResolvedValueOnce({
-      canceled: false,
+  test('고르기 화면에서 고른 것 중 조건에 맞는 것만 넣고, 맞지 않은 것은 알린다. 저장하면 올린 뒤 보낸다', async () => {
+    jest.mocked(getLibraryPage).mockResolvedValue({
       assets: [
-        asset({
-          uri: 'file:///tmp/big.jpg',
-          fileName: 'big.jpg',
-          fileSize: MAX_POST_PHOTO_BYTES + 1,
-        }),
-        asset({}),
+        { id: 'big', uri: 'ph://big', type: 'image', duration: 0 },
+        { id: 'a', uri: 'ph://a', type: 'image', duration: 0 },
       ],
+      endCursor: 'a',
+      hasNextPage: false,
     });
+    jest.mocked(resolveLibraryAsset).mockImplementation(async (asset) => ({
+      uri: `file:///DCIM/${asset.id}.jpg`,
+      fileName: `${asset.id}.jpg`,
+      type: 'image',
+    }));
+    jest
+      .mocked(readLocalFileSize)
+      .mockImplementation(async (uri) => (uri.includes('big') ? MAX_POST_PHOTO_BYTES + 1 : 100));
     jest.mocked(requestMediaUploadUrls).mockImplementationOnce(async (slots) => ({
       media: slots.map((slot) => ({
         slotId: slot.slotId,
@@ -258,23 +255,22 @@ describe('글 수정 화면', () => {
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: '사진·영상 추가' }));
+    expect(await screen.findByText('0/2')).toBeOnTheScreen();
+    const tiles = screen.getAllByRole('button', { name: '사진' });
+    await user.press(tiles[0]);
+    await user.press(tiles[1]);
+    await user.press(screen.getByRole('button', { name: '추가 2' }));
 
-    expect(mockLaunch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        allowsMultipleSelection: true,
-        selectionLimit: 2,
-        orderedSelection: true,
-      }),
-    );
     expect(await screen.findByLabelText('3번째 사진')).toBeOnTheScreen();
     expect(screen.queryByLabelText('4번째 사진')).toBeNull();
+    expect(screen.queryByText('사진·영상 선택')).toBeNull();
     expect(screen.getByText('사진은 20MB, 영상은 50MB까지 올릴 수 있어요.')).toBeOnTheScreen();
 
     await user.press(saveButton());
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(uploadFileToUrl).toHaveBeenCalledWith('https://s3.test/put', {
-      uri: 'file:///tmp/a.jpg',
+      uri: 'file:///DCIM/a.jpg',
       contentType: 'image/jpeg',
     });
     expect(savedBody().media).toEqual([

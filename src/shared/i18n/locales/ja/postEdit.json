@@ -21,9 +21,6 @@
     "unsupportedType": "jpg、png、webp、heicの写真とmp4、movの動画のみアップロードできます。",
     "tooLarge": "写真は20MB、動画は50MBまでアップロードできます。",
     "unknownSize": "ファイルを読み込めませんでした。別のファイルを選んでください。",
-    "permissionDenied": "写真を選ぶには写真へのアクセスを許可してください。",
-    "blockedTitle": "写真へのアクセスがオフになっています",
-    "blockedMessage": "設定でTOOPLAYの写真へのアクセスを許可してください。",
     "openSettings": "設定を開く"
   },
   "titleLabel": "タイトル",
@@ -60,5 +57,24 @@
     "tooManyTags": "タグは10個まで追加できます。",
     "tooManyMedia": "写真と動画は4つまで追加できます。",
     "shokNeedsMedia": "SHOKに投稿するには写真または動画が必要です。"
+  },
+  "picker": {
+    "title": "写真・動画を選択",
+    "add": "追加",
+    "addCount": "追加 {{n}}",
+    "adding": "読み込み中",
+    "recent": "最近の項目",
+    "chooseAlbum": "アルバムを選ぶ",
+    "albumCount": "{{n}}件",
+    "selectedCount": "{{n}}/{{max}}",
+    "limit": "{{max}}件まで選べます。",
+    "limited": "許可した写真のみ表示しています。",
+    "selectMore": "さらに選択",
+    "empty": "写真や動画がありません。",
+    "noAccess": "写真や動画を選ぶには、設定でTOOPLAYの写真へのアクセスを許可してください。",
+    "photo": "写真",
+    "video": "動画、{{duration}}",
+    "order": "{{n}}番目に選択",
+    "preview": "プレビュー"
   }
 }

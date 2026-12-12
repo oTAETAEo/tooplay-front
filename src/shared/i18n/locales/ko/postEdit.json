@@ -21,9 +21,6 @@
     "unsupportedType": "jpg, png, webp, heic 사진과 mp4, mov 영상만 올릴 수 있어요.",
     "tooLarge": "사진은 20MB, 영상은 50MB까지 올릴 수 있어요.",
     "unknownSize": "파일을 읽지 못했어요. 다른 파일을 골라 주세요.",
-    "permissionDenied": "사진을 고르려면 사진 접근을 허용해 주세요.",
-    "blockedTitle": "사진 접근이 꺼져 있어요",
-    "blockedMessage": "설정에서 TOOPLAY의 사진 접근을 허용해 주세요.",
     "openSettings": "설정 열기"
   },
   "titleLabel": "제목",
@@ -60,5 +57,24 @@
     "tooManyTags": "태그는 10개까지 넣을 수 있어요.",
     "tooManyMedia": "사진과 영상은 4개까지 넣을 수 있어요.",
     "shokNeedsMedia": "쇽에 올리려면 사진이나 영상이 필요해요."
+  },
+  "picker": {
+    "title": "사진·영상 선택",
+    "add": "추가",
+    "addCount": "추가 {{n}}",
+    "adding": "불러오는 중",
+    "recent": "최근 항목",
+    "chooseAlbum": "앨범 고르기",
+    "albumCount": "{{n}}개",
+    "selectedCount": "{{n}}/{{max}}",
+    "limit": "{{max}}개까지 고를 수 있어요.",
+    "limited": "허용한 사진만 보여요.",
+    "selectMore": "더 선택하기",
+    "empty": "사진이나 영상이 없어요.",
+    "noAccess": "사진과 영상을 고르려면 설정에서 TOOPLAY의 사진 접근을 허용해 주세요.",
+    "photo": "사진",
+    "video": "동영상, {{duration}}",
+    "order": "{{n}}번째로 고름",
+    "preview": "미리보기"
   }
 }

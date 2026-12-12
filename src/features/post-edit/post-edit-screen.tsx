@@ -12,6 +12,7 @@ import { AppText, ErrorView, LoadingView, PrimaryButton, useToast } from '@/shar
 
 import { EditField } from './components/edit-field';
 import { EditHeader } from './components/edit-header';
+import { MediaPicker } from './components/media-picker';
 import { MediaStrip } from './components/media-strip';
 import { ScopeSelector } from './components/scope-selector';
 import { TagInput } from './components/tag-input';
@@ -25,10 +26,15 @@ import {
   type PostEditFormInput,
   type PostEditFormValues,
 } from './edit-form';
-import { MAX_POST_MEDIA } from './media-file';
+import { MAX_POST_MEDIA, type MediaRejectReason } from './media-file';
 import { usePostEdit, useSavePostEdit } from './queries';
-import { GRAPH_KEYS, type EditMediaItem, type GraphKey, type PostEditInfo } from './types';
-import { useMediaPicker } from './use-media-picker';
+import {
+  GRAPH_KEYS,
+  type EditMediaItem,
+  type GraphKey,
+  type PickedMedia,
+  type PostEditInfo,
+} from './types';
 
 /** 입력칸 높이와 밑줄 두께(프로필 폼과 같다) */
 const INPUT_HEIGHT = 44;
@@ -113,15 +119,17 @@ function EditForm({
     if (next.length === 0) setValue('shokVisibility', false);
   };
 
-  const pickMedia = useMediaPicker((picked) => {
-    const current = getValues('media');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const addPicked = (picked: PickedMedia[], rejected: MediaRejectReason | null) => {
+    setPickerOpen(false);
     const added = picked.map((item): EditMediaItem => ({
       kind: 'new',
       key: newMediaKey(),
       ...item,
     }));
-    setMedia([...current, ...added].slice(0, MAX_POST_MEDIA));
-  });
+    if (added.length > 0) setMedia([...getValues('media'), ...added].slice(0, MAX_POST_MEDIA));
+    if (rejected) toast.show(t(`postEdit.media.${rejected}`));
+  };
 
   const moveMedia = (from: number, to: number) => {
     const next = [...getValues('media')];
@@ -187,7 +195,7 @@ function EditForm({
         >
           <MediaStrip
             items={media}
-            onAdd={() => pickMedia(MAX_POST_MEDIA - media.length)}
+            onAdd={() => setPickerOpen(true)}
             onRemove={(key) => setMedia(getValues('media').filter((item) => item.key !== key))}
             onMove={moveMedia}
           />
@@ -322,6 +330,13 @@ function EditForm({
           disabled={!changed || save.isPending || saved}
         />
       </ScrollView>
+
+      <MediaPicker
+        visible={pickerOpen}
+        remaining={MAX_POST_MEDIA - media.length}
+        onClose={() => setPickerOpen(false)}
+        onPicked={addPicked}
+      />
     </View>
   );
 }

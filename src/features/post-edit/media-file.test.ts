@@ -1,11 +1,12 @@
-import type { ImagePickerAsset } from 'expo-image-picker';
+import {
+  MAX_POST_PHOTO_BYTES,
+  MAX_POST_VIDEO_BYTES,
+  toPickedMedia,
+  type MediaFileInput,
+} from './media-file';
 
-import { MAX_POST_PHOTO_BYTES, MAX_POST_VIDEO_BYTES, toPickedMedia } from './media-file';
-
-const asset = (over: Partial<ImagePickerAsset>): ImagePickerAsset => ({
+const asset = (over: Partial<MediaFileInput>): MediaFileInput => ({
   uri: 'file:///tmp/IMG_1.jpg',
-  width: 100,
-  height: 100,
   type: 'image',
   fileName: 'IMG_1.jpg',
   fileSize: 1000,
