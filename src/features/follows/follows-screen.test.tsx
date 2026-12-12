@@ -1,0 +1,204 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  render as rntlRender,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { Alert, type AlertButton } from 'react-native';
+
+import { api, ApiError } from '@/shared/api/client';
+import type { MyProfile } from '@/shared/api/me';
+import { setupI18n } from '@/shared/i18n';
+import { ToastProvider } from '@/shared/ui';
+
+import { getFollowList, removeFollower, unfollow } from './api';
+import { FollowsScreen } from './follows-screen';
+import type { FollowTab, FollowUser } from './types';
+
+jest.mock('./api', () => ({
+  FOLLOW_PAGE_SIZE: 20,
+  getFollowList: jest.fn(),
+  removeFollower: jest.fn(),
+  unfollow: jest.fn(),
+}));
+// 내 프로필(useMyProfile)은 shared/api/me가 같은 모듈 안의 함수를 불러서 그 함수만 바꿀 수 없다.
+// 이 화면에서 클라이언트로 가는 요청은 /users/me뿐이라(목록은 ./api 목) 클라이언트를 바꾼다.
+jest.mock('@/shared/api/client', () => ({
+  ...jest.requireActual('@/shared/api/client'),
+  api: { get: jest.fn() },
+}));
+const mockGetMyProfile = jest.mocked(api.get);
+const mockGetFollowList = jest.mocked(getFollowList);
+const mockRemoveFollower = jest.mocked(removeFollower);
+const mockUnfollow = jest.mocked(unfollow);
+
+const profile: MyProfile = {
+  nickName: 'TaeTae',
+  statusMsg: null,
+  profileImage: null,
+  followerCount: 3,
+  followingCount: 7,
+  friendCount: 2,
+  galleryCount: 0,
+  activityCount: 0,
+};
+
+const minji: FollowUser = {
+  userId: 7,
+  nickName: '민지',
+  profileImage: null,
+  statusMsg: null,
+  followStatus: 'NONE',
+};
+
+const clients: QueryClient[] = [];
+
+function Providers({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+}
+
+const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
+
+/** 탭마다 다른 목록을 준다 */
+function listsBy(lists: Partial<Record<FollowTab, FollowUser[]>>) {
+  mockGetFollowList.mockImplementation(async (tab) => ({
+    items: lists[tab] ?? [],
+    nextCursor: null,
+    hasNext: false,
+  }));
+}
+
+/** 마지막 확인 창의 제목과 버튼 */
+function lastAlert() {
+  const calls = jest.mocked(Alert.alert).mock.calls;
+  const [title, , buttons] = calls[calls.length - 1];
+  return { title, buttons: buttons as AlertButton[] };
+}
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  mockGetMyProfile.mockResolvedValue(profile);
+  listsBy({});
+});
+afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+
+describe('FollowsScreen', () => {
+  test('머리에 내 닉네임, 탭에 숫자와 이름표', async () => {
+    await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
+
+    expect(await screen.findByText('TaeTae')).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '3 팔로워' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '7 팔로잉' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '2 친구' })).toBeOnTheScreen();
+  });
+
+  test('팔로잉 탭으로 열면 팔로잉 탭이 골라져 있다', async () => {
+    await render(<FollowsScreen initialTab="followings" onBack={jest.fn()} />);
+
+    expect(await screen.findByRole('tab', { name: '7 팔로잉' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: '3 팔로워' })).not.toBeSelected();
+  });
+
+  test('탭을 누르면 그 탭이 골라진다', async () => {
+    await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
+
+    await userEvent.setup().press(await screen.findByRole('tab', { name: '2 친구' }));
+
+    expect(screen.getByRole('tab', { name: '2 친구' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: '3 팔로워' })).not.toBeSelected();
+  });
+
+  test('팔로워 X를 누르고 확인하면 removeFollower를 부르고 줄이 사라진다', async () => {
+    listsBy({ followers: [minji] });
+    mockRemoveFollower.mockResolvedValue({});
+    await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
+    const followers = await screen.findByTestId('follow-list-followers');
+
+    await userEvent
+      .setup()
+      .press(await within(followers).findByRole('button', { name: '팔로워 삭제' }));
+
+    const { title, buttons } = lastAlert();
+    expect(title).toBe('민지님을 팔로워에서 삭제할까요?');
+    expect(buttons.map((button) => button.text)).toEqual(['취소', '팔로워 삭제']);
+    // 지운 뒤 다시 받을 때 서버에서도 빠진 목록을 준다
+    listsBy({});
+    await act(async () => {
+      buttons[1].onPress?.();
+    });
+
+    expect(mockRemoveFollower).toHaveBeenCalledWith(7);
+    await waitFor(() => expect(within(followers).queryByText('민지')).toBeNull());
+  });
+
+  test('팔로잉 X를 누르고 확인하면 unfollow를 부른다', async () => {
+    listsBy({ followings: [minji] });
+    mockUnfollow.mockResolvedValue({});
+    await render(<FollowsScreen initialTab="followings" onBack={jest.fn()} />);
+    const followings = await screen.findByTestId('follow-list-followings');
+
+    await userEvent
+      .setup()
+      .press(await within(followings).findByRole('button', { name: '팔로우 취소' }));
+
+    const { title, buttons } = lastAlert();
+    expect(title).toBe('민지님 팔로우를 취소할까요?');
+    expect(buttons.map((button) => button.text)).toEqual(['취소', '팔로우 취소']);
+    await act(async () => {
+      buttons[1].onPress?.();
+    });
+
+    expect(mockUnfollow).toHaveBeenCalledWith(7);
+  });
+
+  test('친구 탭에는 X가 없다', async () => {
+    listsBy({ friends: [{ ...minji, followStatus: 'FRIEND' }] });
+    await render(<FollowsScreen initialTab="friends" onBack={jest.fn()} />);
+    const friends = await screen.findByTestId('follow-list-friends');
+
+    expect(await within(friends).findByText('민지')).toBeOnTheScreen();
+    expect(within(friends).queryByRole('button')).toBeNull();
+  });
+
+  test('지우기에 실패하면 줄을 되돌리고 토스트로 알린다', async () => {
+    listsBy({ followers: [minji] });
+    mockRemoveFollower.mockRejectedValue(new ApiError(500, 'G001', 'boom'));
+    await render(<FollowsScreen initialTab="followers" onBack={jest.fn()} />);
+    const followers = await screen.findByTestId('follow-list-followers');
+
+    await userEvent
+      .setup()
+      .press(await within(followers).findByRole('button', { name: '팔로워 삭제' }));
+    await act(async () => {
+      lastAlert().buttons[1].onPress?.();
+    });
+
+    expect(
+      await screen.findByText('요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+    ).toBeOnTheScreen();
+    expect(within(followers).getByText('민지')).toBeOnTheScreen();
+  });
+
+  test('뒤로 가기를 누르면 onBack', async () => {
+    const onBack = jest.fn();
+    await render(<FollowsScreen initialTab="followers" onBack={onBack} />);
+
+    await userEvent.setup().press(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(onBack).toHaveBeenCalled();
+  });
+});
