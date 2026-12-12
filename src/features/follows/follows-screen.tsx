@@ -85,6 +85,8 @@ export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
   };
 
   const goToTab = (next: number) => {
+    // 검색창마다 탭에 속한다. 키보드를 남기면 숨은 탭의 검색창에 글자가 들어간다
+    Keyboard.dismiss();
     setIndex(next);
     pagerRef.current?.scrollToIndex({ index: next, animated: true });
   };
@@ -131,6 +133,8 @@ export function FollowsScreen({ initialTab, onBack }: FollowsScreenProps) {
 
       <Animated.FlatList<FollowTab>
         ref={pagerRef}
+        testID="follows-pager"
+        keyboardDismissMode="on-drag"
         data={FOLLOW_TABS}
         keyExtractor={(tab) => tab}
         horizontal
