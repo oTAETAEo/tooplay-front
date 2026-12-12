@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -154,7 +153,6 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <StatusBar style="dark" />
       <ProfileFormHeader title={t('profileSetup.edit.title')} />
       <ProfileForm
         control={control}
