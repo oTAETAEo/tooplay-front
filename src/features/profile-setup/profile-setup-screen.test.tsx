@@ -133,7 +133,13 @@ describe('ProfileSetupScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  test('성별은 하나만 고르고, "선택안함"이면 보내지 않는다(null)', async () => {
+  test('성별을 고르지 않으면 선택안함(OTHER)이 골라져 있다', async () => {
+    await renderScreen();
+
+    expect(screen.getByRole('radio', { name: '선택안함' })).toBeSelected();
+  });
+
+  test('성별은 하나만 고르고, "선택안함"이면 OTHER를 보낸다', async () => {
     mockComplete.mockResolvedValue({
       isNewUser: false,
       accessToken: 'access',
@@ -151,7 +157,7 @@ describe('ProfileSetupScreen', () => {
     await user.press(screen.getByRole('button', { name: '가입완료' }));
 
     await waitFor(() => expect(mockComplete).toHaveBeenCalled());
-    expect(mockComplete.mock.calls[0][1]).toMatchObject({ gender: null, nickName: '토플' });
+    expect(mockComplete.mock.calls[0][1]).toMatchObject({ gender: 'OTHER', nickName: '토플' });
   });
 
   test('닉네임 없이 가입완료를 누르면 안내하고 보내지 않는다', async () => {
@@ -188,7 +194,7 @@ describe('ProfileSetupScreen', () => {
     expect(mockComplete).toHaveBeenCalledWith(credentials, {
       nickName: '토플',
       statusMsg: '안녕',
-      gender: null,
+      gender: 'OTHER',
       country: 'KR',
       profileScope: 'PUBLIC',
       activityScope: 'PUBLIC',

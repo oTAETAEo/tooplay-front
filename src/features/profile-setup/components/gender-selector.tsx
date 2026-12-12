@@ -11,21 +11,18 @@ const GAP = 10;
 const HEIGHT = 44;
 
 type GenderSelectorProps = {
-  value: Gender | null;
-  onChange: (value: Gender | null) => void;
+  value: Gender;
+  onChange: (value: Gender) => void;
 };
 
-/** 남성, 여성, 선택안함 중 하나. 선택안함은 null(서버에 보내지 않음) */
+/** 남성, 여성, 선택안함 중 하나. 선택안함은 OTHER */
 export function GenderSelector({ value, onChange }: GenderSelectorProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
-  const options = [
-    ...GENDERS.map((gender) => ({
-      value: gender,
-      label: t(`profileSetup.genderOption.${gender}`),
-    })),
-    { value: null, label: t('profileSetup.genderOption.none') },
-  ];
+  const options = GENDERS.map((gender) => ({
+    value: gender,
+    label: t(`profileSetup.genderOption.${gender}`),
+  }));
 
   return (
     <View style={styles.row} accessibilityRole="radiogroup">

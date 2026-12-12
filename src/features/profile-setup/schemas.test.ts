@@ -3,7 +3,7 @@ import { profileFormSchema, type ProfileFormValues } from './schemas';
 const valid: ProfileFormValues = {
   nickName: '제동은옵션',
   statusMsg: '',
-  gender: null,
+  gender: 'OTHER',
   country: 'KR',
   profileScope: 'PUBLIC',
   activityScope: 'PUBLIC',
@@ -20,6 +20,10 @@ function firstIssue(values: Partial<ProfileFormValues>) {
 describe('profileFormSchema', () => {
   it('기본값과 닉네임만 있으면 통과한다', () => {
     expect(profileFormSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('성별 null은 통과하지 않는다', () => {
+    expect(profileFormSchema.safeParse({ ...valid, gender: null }).success).toBe(false);
   });
 
   it('닉네임이 비었거나 공백뿐이면 nickNameRequired 에러다', () => {
