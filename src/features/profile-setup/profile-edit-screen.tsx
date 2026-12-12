@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -47,6 +47,8 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
   // 폼을 처음 만들 때의 서버 값. 저장해서 서버 값이 바뀌어도 이 화면은 곧 닫히므로 그대로 둔다
   const [initial] = useState(() => toEditFormValues(info));
   const [saved, setSaved] = useState(false);
+  // 막기 해제가 화면에 퍼지기 전에 back()이 불려도 확인 창이 뜨지 않게, 저장 성공을 ref로도 들고 있다
+  const savedRef = useRef(false);
 
   const { control, handleSubmit, setValue, setError, clearErrors } = useForm<
     ProfileEditFormInput,
@@ -71,7 +73,11 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
     if (saved) router.back();
   }, [saved, router]);
 
-  usePreventRemove(changed && !saved, ({ data }) =>
+  usePreventRemove(changed && !saved, ({ data }) => {
+    if (savedRef.current) {
+      navigation.dispatch(data.action);
+      return;
+    }
     Alert.alert(t('profileSetup.edit.leaveTitle'), undefined, [
       { text: t('profileSetup.edit.keepEditing'), style: 'cancel' },
       {
@@ -79,8 +85,8 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
         style: 'destructive',
         onPress: () => navigation.dispatch(data.action),
       },
-    ]),
-  );
+    ]);
+  });
 
   // 선택 시트가 "선택완료"로 돌아오며 넘긴 값(field, value)을 폼에 넣는다
   const params = useLocalSearchParams<{ field?: string; value?: string }>();
@@ -122,10 +128,11 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
     ]);
   };
 
-  const submit = handleSubmit(async (form) => {
+  const onSubmit = async (form: ProfileEditFormValues) => {
     try {
       await save.mutateAsync({ initial, form, hadImage: info.profileImage !== null });
       toast.show(t('profileSetup.edit.saved'));
+      savedRef.current = true;
       setSaved(true);
     } catch (error) {
       // 백엔드 에러를 해당 칸(닉네임, 상태 메시지, 사진) 아래에 보이고, 토스트로도 알린다
@@ -138,7 +145,8 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
       );
       toast.show(resolved.toast);
     }
-  });
+  };
+  const submit = () => handleSubmit(onSubmit)();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
