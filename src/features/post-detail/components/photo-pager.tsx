@@ -10,11 +10,12 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
-import { Icon } from '@/shared/ui';
+import { Icon, PageDots } from '@/shared/ui';
 
 import type { DetailMedia } from '../types';
 
-const DOT_SIZE = 6;
+/** 점이 사진 아래 끝에서 떨어진 거리(pt). 오른쪽 아래 바꾸기 버튼의 아래 여백(12)과 같다 */
+const DOTS_BOTTOM = 12;
 
 /** order 오름차순, order가 없는 것은 맨 뒤. 같으면 받은 순서를 지킨다 */
 function sortMedia(images: DetailMedia[]): DetailMedia[] {
@@ -48,7 +49,8 @@ export function PhotoPager({ images, width, height }: PhotoPagerProps) {
   };
 
   return (
-    <View testID="photo-pager">
+    // 점은 사진 위에 겹친다. 지도와 같은 높이를 지켜야 사진과 지도를 바꿔도 아래 내용이 움직이지 않는다
+    <View testID="photo-pager" style={{ width, height }}>
       <FlatList
         data={items}
         keyExtractor={(item, i) => `${item.url}-${i}`}
@@ -73,19 +75,16 @@ export function PhotoPager({ images, width, height }: PhotoPagerProps) {
         onMomentumScrollEnd={handleScrollEnd}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
       />
-      {items.length > 1 && (
-        <View testID="photo-dots" style={styles.dots}>
-          {items.map((item, i) => (
-            <View
-              key={`${item.url}-${i}`}
-              style={[
-                styles.dot,
-                { backgroundColor: i === index ? colors.accent : colors.borderStrong },
-              ]}
-            />
-          ))}
-        </View>
-      )}
+      <PageDots
+        testID="photo-dots"
+        count={items.length}
+        index={index}
+        activeColor={colors.accent}
+        inactiveColor={colors.textInverse}
+        // 밝은 사진 위에서도 흰 점이 보이게 옅은 그림자를 깐다
+        shadowColor={colors.mediaShadow}
+        style={styles.dots}
+      />
     </View>
   );
 }
@@ -100,6 +99,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 4, paddingTop: 8 },
-  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2 },
+  dots: { position: 'absolute', bottom: DOTS_BOTTOM, alignSelf: 'center' },
 });

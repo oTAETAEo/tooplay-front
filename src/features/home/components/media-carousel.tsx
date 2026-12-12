@@ -11,7 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
-import { Icon } from '@/shared/ui';
+import { Icon, PageDots } from '@/shared/ui';
 
 import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import type { HomePost, HomePostMedia } from '../types';
@@ -34,8 +34,6 @@ function toSlides(post: HomePost): Slide[] {
   }
   return slides;
 }
-
-const DOT_SIZE = 6;
 
 type MediaCarouselProps = {
   post: HomePost;
@@ -111,19 +109,14 @@ export function MediaCarousel({ post, width, onOpen }: MediaCarouselProps) {
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         accessibilityLabel={t('home.mediaPosition', { n: index + 1, total: slides.length })}
       />
-      {slides.length > 1 && (
-        <View testID="media-dots" style={styles.dots}>
-          {slides.map((slide, i) => (
-            <View
-              key={slide.key}
-              style={[
-                styles.dot,
-                { backgroundColor: i === index ? colors.accent : colors.borderStrong },
-              ]}
-            />
-          ))}
-        </View>
-      )}
+      <PageDots
+        testID="media-dots"
+        count={slides.length}
+        index={index}
+        activeColor={colors.accent}
+        inactiveColor={colors.borderStrong}
+        style={styles.dots}
+      />
     </View>
   );
 }
@@ -138,15 +131,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dots: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 4,
-    paddingTop: 8,
-  },
-  dot: {
-    width: DOT_SIZE,
-    height: DOT_SIZE,
-    borderRadius: DOT_SIZE / 2,
-  },
+  dots: { paddingTop: 8 },
 });
