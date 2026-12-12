@@ -96,3 +96,8 @@ export function fitRoute(route: LatLng[], box: Size): { x: number; y: number }[]
   const offsetY = (box.height - spanY * k) / 2;
   return raw.map((p) => ({ x: offsetX + (p.x - minX) * k, y: offsetY + (p.y - minY) * k }));
 }
+
+/** 글자 너비를 칸에 맞추는 배율(넘칠 때만 줄인다) */
+export function fitScale(contentWidth: number, available: number): number {
+  return contentWidth > available ? available / contentWidth : 1;
+}

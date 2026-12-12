@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -216,6 +217,8 @@ export function EditorStep({
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.mediaBackground }]}>
+      {/* 편집 화면은 테마와 상관없이 어두운 바탕이라 상태 표시줄 글자를 밝게 둔다 */}
+      <StatusBar style="light" />
       <View style={[styles.topBar, { marginTop: insets.top }]}>
         <Pressable
           onPress={close}

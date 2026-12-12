@@ -68,7 +68,10 @@ export function TextInputOverlay({ initial, look, onDone }: TextInputOverlayProp
         </Pressable>
       </View>
       <View style={styles.center}>
+        {/* iOS(RN 0.88)는 떠 있는 입력창의 글자색 바꾸기를 그리지 않아, 색이 바뀌면 새로 그린다.
+            글자는 value로 들고 있고 autoFocus로 키보드를 다시 잡는다 */}
         <TextInput
+          key={color}
           value={text}
           onChangeText={setText}
           autoFocus
