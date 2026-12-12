@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from 'react-native';
 
+import { ColorSchemeOverride } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
 import { confirmDiscard, hasEdits } from '../editor/discard';
@@ -82,18 +83,21 @@ function FlowBody({ remaining, postId, onClose, onDone, backRef }: FlowBodyProps
   });
 
   if (step === 'pick') {
+    // 고르기 화면은 라이트·다크 상관없이 어둡게 그린다(인스타그램 새 게시물처럼). 편집 화면도 어둡다
     return (
-      <PickStep
-        remaining={remaining}
-        initialSelection={selection}
-        initialMultiple={addingMore || undefined}
-        onClose={closePick}
-        onNext={(nextPicked, nextSelection) => {
-          setPicked(nextPicked);
-          setSelection(nextSelection);
-          setStep('edit');
-        }}
-      />
+      <ColorSchemeOverride scheme="dark">
+        <PickStep
+          remaining={remaining}
+          initialSelection={selection}
+          initialMultiple={addingMore || undefined}
+          onClose={closePick}
+          onNext={(nextPicked, nextSelection) => {
+            setPicked(nextPicked);
+            setSelection(nextSelection);
+            setStep('edit');
+          }}
+        />
+      </ColorSchemeOverride>
     );
   }
   return (
