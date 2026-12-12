@@ -21,7 +21,7 @@
   "genderOption": {
     "MAN": "男性",
     "WOMAN": "女性",
-    "none": "選択しない"
+    "OTHER": "選択しない"
   },
   "country": "国の設定",
   "countryOption": {

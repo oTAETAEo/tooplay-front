@@ -17,8 +17,8 @@ export const GPS_HIDE_SCOPES = [
 ] as const;
 export type GpsHideScope = (typeof GPS_HIDE_SCOPES)[number];
 
-/** 성별(백엔드 Gender). "선택안함"은 값을 보내지 않는다(null) */
-export const GENDERS = ['MAN', 'WOMAN'] as const;
+/** 성별(백엔드 Gender). OTHER가 "선택안함"이다 */
+export const GENDERS = ['MAN', 'WOMAN', 'OTHER'] as const;
 export type Gender = (typeof GENDERS)[number];
 
 /** 국가 코드(백엔드 country_code, 3자 이하). 서비스 국가만 고른다 */
@@ -66,7 +66,7 @@ export type CompleteSignupRequest = {
   nickName: string;
   statusMsg: string | null;
   profileImg: string | null;
-  gender: Gender | null;
+  gender: Gender;
   country: Country;
   profileScope: Scope;
   activityScope: Scope;

@@ -17,7 +17,7 @@ export const profileFormSchema = z.object({
     .min(1, 'nickNameRequired')
     .max(NICKNAME_MAX_LENGTH, 'nickNameTooLong'),
   statusMsg: z.string().max(STATUS_MESSAGE_MAX_LENGTH, 'statusMsgTooLong'),
-  gender: z.enum(GENDERS).nullable(),
+  gender: z.enum(GENDERS),
   country: z.enum(COUNTRIES),
   profileScope: z.enum(SCOPES),
   activityScope: z.enum(SCOPES),
@@ -41,7 +41,7 @@ export type ProfileFormValues = z.output<typeof profileFormSchema>;
 export const DEFAULT_PROFILE_FORM: ProfileFormInput = {
   nickName: '',
   statusMsg: '',
-  gender: null,
+  gender: 'OTHER',
   country: 'KR',
   profileScope: 'PUBLIC',
   activityScope: 'PUBLIC',

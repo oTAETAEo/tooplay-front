@@ -21,7 +21,7 @@
   "genderOption": {
     "MAN": "남성",
     "WOMAN": "여성",
-    "none": "선택안함"
+    "OTHER": "선택안함"
   },
   "country": "국가설정",
   "countryOption": {
