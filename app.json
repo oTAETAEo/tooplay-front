@@ -10,7 +10,10 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.tooplay.front",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,6 +24,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.tooplay.app"
+    },
+    "locales": {
+      "ko": "./languages/ko.json",
+      "ja": "./languages/ja.json"
     },
     "plugins": [
       "expo-router",
