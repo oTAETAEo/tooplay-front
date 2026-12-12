@@ -1,0 +1,18 @@
+{
+  "tabs": {
+    "followers": "フォロワー",
+    "followings": "フォロー中",
+    "friends": "友達"
+  },
+  "search": "ニックネームで検索",
+  "removeFollower": "フォロワーを削除",
+  "removeFollowerConfirm": "{{nickName}}さんをフォロワーから削除しますか？",
+  "unfollow": "フォローをやめる",
+  "unfollowConfirm": "{{nickName}}さんのフォローをやめますか？",
+  "empty": {
+    "followers": "まだフォロワーがいません",
+    "followings": "まだ誰もフォローしていません",
+    "friends": "まだ友達がいません"
+  },
+  "searchEmpty": "検索結果がありません"
+}

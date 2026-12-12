@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
@@ -26,6 +27,8 @@ export function useFollowList(tab: FollowTab, keyword: string) {
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) =>
       last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+    // 검색어를 바꾸는 동안 목록이 로딩 화면으로 깜빡이지 않게 앞 결과를 보여 둔다
+    placeholderData: keepPreviousData,
   });
 }
 
