@@ -29,14 +29,14 @@
 
 검토한 것:
 
-1. **라우트 formSheet 시트 + shared의 "글이 빠졌다" 알림(고름)**. 시트는 `app/post/[postId]/menu.tsx`, 화면은 새 기능 `features/post-menu`. 성공하면 `shared/api/post-removal`의 `notifyPostRemoved`로 알리고, 각 기능이 `connect…ToPostRemovals`로 자기 캐시에서 글을 뺀다(팔로우 변경 알림과 같은 방식, `app/_layout.tsx`에서 잇는다).
+1. **라우트 시트 + shared의 "글이 빠졌다" 알림(고름)**. 시트는 `app/post/[postId]/menu.tsx`, 화면은 새 기능 `features/post-menu`. 성공하면 `shared/api/post-removal`의 `notifyPostRemoved`로 알리고, 각 기능이 `connect…ToPostRemovals`로 자기 캐시에서 글을 뺀다(팔로우 변경 알림과 같은 방식, `app/_layout.tsx`에서 잇는다).
 2. 성공하면 `queryClient.invalidateQueries()`로 전부 다시 받기. 코드는 적지만 홈 피드와 쇽이 처음부터 다시 받아 보던 위치가 흔들린다.
 3. 각 화면 안에 시트 컴포넌트를 직접 두기. 홈, 상세, 쇽 세 곳에 같은 코드가 생기고, 쇽은 영상 위라 gorhom을 따로 다뤄야 한다.
 
 ## 화면
 
 - 시안: 사용자가 보낸 그림(밝은 회색 시트 바탕, 흰 둥근 카드에 왼쪽 글자·오른쪽 아이콘, 삭제는 빨간색).
-- `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'`, 손잡이 보임. 프로필 선택 시트와 같은 옵션이고 바탕은 `surfaceSubtle`, 카드는 `surfaceElevated`.
+- 처음에는 프로필 선택 시트처럼 `formSheet` + `fitToContents`로 띄웠지만, iOS 26이 짧은 시트를 화면 가장자리에서 띄워 작게 그려서(사용자: "다른 바텀시트와 동일한 크기로") 댓글 시트처럼 `transparentModal` 위에 `@gorhom/bottom-sheet`로 그린다(ADR-0008). 높이는 내용에 맞추고(`enableDynamicSizing`) 양옆과 아래에 붙는다. 뒤는 어둡게 하고 누르면 닫힌다. 바탕은 `background`, 카드는 `surfaceElevated`.
 - 아이콘(Material Symbols Outlined): 수정 `border_color`, 아카이브 `archive`, 삭제 `delete`, 신고 `report`.
 - 내 글 판단은 라우트 파일이 세션 `userId`와 시트 파라미터 `authorId`를 비교해서 한다.
 - 영구 삭제 확인은 `Alert.alert`(취소 / 빨간 "삭제").
