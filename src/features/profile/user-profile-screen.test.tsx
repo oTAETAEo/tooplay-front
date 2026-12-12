@@ -223,18 +223,18 @@ describe('UserProfileScreen', () => {
   });
 
   test.each([
-    ['FOLLOWER', '사진과 동영상을 보려면 이 프로필을 팔로우하세요.'],
-    ['FRIEND', '서로 팔로우하는 친구만 볼 수 있어요.'],
-    ['PRIVATE', '이 회원은 프로필을 공개하지 않아요.'],
+    ['FOLLOWER', '팔로워 전용 프로필입니다', '사진과 동영상을 보려면 이 프로필을 팔로우하세요.'],
+    ['FRIEND', '친구 전용 프로필입니다', '서로 팔로우하는 친구만 볼 수 있어요.'],
+    ['PRIVATE', '비공개 프로필입니다', '이 회원은 프로필을 공개하지 않아요.'],
   ] as const)(
-    '잠긴 프로필(%s)은 자물쇠, 제목과 그 공개 범위의 안내를 보인다',
-    async (profileScope, guide) => {
+    '잠긴 프로필(%s)은 자물쇠와 그 공개 범위의 제목, 안내를 보인다',
+    async (profileScope, title, guide) => {
       mockGetUserProfile.mockResolvedValue(
         userProfile({ profileScope, canViewProfileContents: false }),
       );
       await renderScreen();
 
-      expect(await screen.findByText('비공개 프로필입니다')).toBeOnTheScreen();
+      expect(await screen.findByText(title)).toBeOnTheScreen();
       expect(screen.getByText(guide)).toBeOnTheScreen();
       expect(screen.getByTestId('private-profile-lock')).toBeOnTheScreen();
     },
@@ -254,18 +254,35 @@ describe('UserProfileScreen', () => {
     },
   );
 
-  test.each([['FOLLOWING'], ['FRIEND']] as const)(
-    '프로필이 PRIVATE여도 이미 팔로우 중이면(%s) 팔로잉 버튼으로 언팔로우할 수 있다',
-    async (relationshipStatus) => {
+  test.each([
+    ['FOLLOWING', 'NONE'],
+    ['FRIEND', 'FOLLOWER'],
+  ] as const)(
+    '프로필이 PRIVATE여도 이미 팔로우 중이면(%s) 팔로잉 버튼으로 언팔로우할 수 있고, 그 뒤 버튼이 사라진다',
+    async (relationshipStatus, afterUnfollow) => {
       mockGetUserProfile.mockResolvedValue(
         userProfile({ profileScope: 'PRIVATE', canViewProfileContents: false, relationshipStatus }),
       );
       mockUnfollowUser.mockResolvedValue({ targetUserId: 7 });
       await renderScreen();
+      const followingButton = await screen.findByRole('button', { name: '팔로잉' });
 
-      await userEvent.setup().press(await screen.findByRole('button', { name: '팔로잉' }));
+      // 끊은 뒤 다시 받는 프로필은 팔로우하지 않은 상태다
+      mockGetUserProfile.mockResolvedValue(
+        userProfile({
+          profileScope: 'PRIVATE',
+          canViewProfileContents: false,
+          relationshipStatus: afterUnfollow,
+        }),
+      );
+      await userEvent.setup().press(followingButton);
 
       expect(mockUnfollowUser).toHaveBeenCalledWith(7);
+      // 팔로우하지 않은 비공개 계정이 되어 다시 팔로우할 버튼이 없다(ADR-0012 결과)
+      await waitFor(() => expect(mockGetUserProfile).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole('button', { name: '팔로잉' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '팔로우' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '맞팔로우' })).toBeNull();
     },
   );
 });

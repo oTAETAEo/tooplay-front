@@ -13,9 +13,9 @@ const CIRCLE_BORDER = 2;
 /** 자물쇠 크기(시안 약 120px) */
 const LOCK_SIZE = 40;
 
-/** 왜 잠겼는지 알려 주는 안내가 있는 공개 범위. PUBLIC은 잠기지 않으니 없다 */
-type GuideScope = Exclude<ProfileScope, 'PUBLIC'>;
-const hasGuide = (scope: ProfileScope): scope is GuideScope => scope !== 'PUBLIC';
+/** 제목과 안내를 따로 둔 공개 범위. PUBLIC은 잠기지 않으니 없고, 잠기면 기본 제목만 보인다 */
+type LockedScope = Exclude<ProfileScope, 'PUBLIC'>;
+const hasOwnCopy = (scope: ProfileScope): scope is LockedScope => scope !== 'PUBLIC';
 
 type PrivateProfileNoticeProps = {
   /** 그 회원의 프로필 공개 범위 */
@@ -39,11 +39,11 @@ export function PrivateProfileNotice({ scope }: PrivateProfileNoticeProps) {
         <Icon name="lock" size={LOCK_SIZE} color={colors.text} />
       </View>
       <AppText variant="xl" style={styles.center}>
-        {t('profile.locked.title')}
+        {hasOwnCopy(scope) ? t(`profile.locked.${scope}.title`) : t('profile.locked.title')}
       </AppText>
-      {hasGuide(scope) ? (
+      {hasOwnCopy(scope) ? (
         <AppText variant="s" tone="secondary" style={[styles.center, { marginTop: spacing.sm }]}>
-          {t(`profile.locked.guide.${scope}`)}
+          {t(`profile.locked.${scope}.guide`)}
         </AppText>
       ) : null}
     </View>
