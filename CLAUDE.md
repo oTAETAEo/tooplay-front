@@ -103,6 +103,15 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
     3. GitHub 편집기는 파일 선택 칸을 숨겨 두어 `file_upload`로 바로 넣을 수 없다. `javascript_tool`로 페이지에 임시 `<input type="file">`을 만들고 `file_upload`로 파일을 넣은 뒤, 그 파일을 `DataTransfer`에 담아 본문 편집 칸(`textarea`)에 `paste` 이벤트로 보낸다. 몇 초 뒤 칸 끝에 `<img ... src="https://github.com/user-attachments/assets/...">`가 붙는다. 한 번에 10MB까지다.
     4. Save를 누른다. Cancel은 확인 창을 띄워 크롬 조작이 멈추니 누르지 않는다.
     5. `gh pr view <번호> --json body`로 주소를 읽고, 본문의 "시뮬레이터 화면" 칸에 옮겨 `gh api -X PATCH repos/oTAETAEo/tooplay-front/pulls/<번호> -F body=@<파일>`로 고친다. `gh pr edit`는 Projects(classic) 오류로 실패한다.
+  - 사진은 한눈에 비교할 수 있게 모두 같은 크기로 나란히 둔다. 올릴 때 GitHub가 붙이는 `<img>`는 원본 크기(`width="1206" height="2622"`)라 한 장이 화면을 다 덮으니, 옮길 때 `width="240"`으로 바꾸고 `height`는 지운다(남기면 사진이 찌그러진다). 표 한 줄에 세 장까지, 머리 칸에 무엇을 찍었는지 쓴다. 바꾸기 전과 후는 같은 줄의 "전", "후" 칸에 둔다. 마크다운 이미지(`![]()`)는 크기를 정할 수 없으니 쓰지 않는다. 영상 주소는 표 아래 따로 한 줄에 둔다.
+
+    ```md
+    | 홈 (전)                                                                                    | 홈 (후)                                        | 글 상세                                    |
+    | ------------------------------------------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------ |
+    | <img width="240" alt="home-before" src="https://github.com/user-attachments/assets/..." /> | <img width="240" alt="home-after" src="..." /> | <img width="240" alt="detail" src="..." /> |
+    ```
+
+  - "PR 화면 확인" 체크는 `width`가 없거나 300보다 큰 `<img>`, `height`가 남은 `<img>`, 마크다운 이미지가 있으면 실패한다.
   - 크롬 확장 프로그램이 연결되지 않았거나 클라우드 세션이면, 파일을 사용자에게 보내고 PR 본문에 끌어다 놓아 달라고 한다. 사진을 저장소에 커밋하거나 외부 이미지 호스팅에 올리지 않는다.
   - 비공개 저장소의 GitHub Free에서는 체크로 머지를 막을 수 없다. "PR 화면 확인"이 실패한 PR은 머지하지 않는다.
 - 여러 작업을 동시에 하면 브랜치마다 `git worktree`로 폴더를 따로 둔다. 같은 파일(`app/_layout.tsx`, `shared/ui/index.ts` 등)을 크게 고치는 작업은 하나를 먼저 머지한 뒤 시작한다.
