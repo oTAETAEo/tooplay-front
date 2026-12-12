@@ -206,4 +206,24 @@ describe('ProfileScreen', () => {
 
     expect(await screen.findByText('준비 중이에요')).toBeOnTheScreen();
   });
+
+  test.each([
+    ['팔로워', 'followers'],
+    ['팔로잉', 'followings'],
+    ['친구', 'friends'],
+  ])('%s 숫자를 누르면 그 탭으로 목록을 연다', async (label, tab) => {
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    await user.press(await screen.findByRole('button', { name: new RegExp(label) }));
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/follows', params: { tab } });
+  });
+
+  test('운동기록 숫자는 버튼이 아니다', async () => {
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByTestId('profile-stat-운동기록')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /운동기록/ })).toBeNull();
+  });
 });

@@ -6,6 +6,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -80,6 +81,7 @@ export function ProfileScreen() {
             <ProfileHeader
               profile={profile.data}
               onEditPress={() => toast.show(t('common.comingSoon'))}
+              onStatPress={(tab) => router.push({ pathname: '/follows', params: { tab } })}
             />
           </View>
         }

@@ -68,6 +68,9 @@ export default function RootLayout() {
                   name="post/[postId]/index"
                   options={{ fullScreenGestureEnabled: false }}
                 />
+                {/* 프로필 숫자로 여는 팔로워·팔로잉·친구 목록. 탭을 옆으로 넘기므로 글 상세처럼
+                  화면 전체 끌기 뒤로 가기를 끄고 왼쪽 가장자리에서 끄는 뒤로 가기만 남긴다 */}
+                <Stack.Screen name="follows" options={{ fullScreenGestureEnabled: false }} />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" />
