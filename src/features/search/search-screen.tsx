@@ -12,8 +12,8 @@ import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '@/shared/lib/use-debounce
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
-import { KeywordRow } from './components/keyword-row';
 import { PersonRow } from './components/person-row';
+import { RecentSearchItem } from './components/recent-search-item';
 import { SearchBar } from './components/search-bar';
 import { ShokTileGrid } from './components/shok-tile-grid';
 import {
@@ -222,21 +222,14 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
             testID="recent-list"
             data={items}
             keyExtractor={(item) => String(item.recentId)}
-            renderItem={({ item }) =>
-              item.type === 'USER' ? (
-                <PersonRow
-                  user={item.user}
-                  onPress={openUser}
-                  onRemove={() => deleteRecent.mutate(item.recentId)}
-                />
-              ) : (
-                <KeywordRow
-                  keyword={item.keyword}
-                  onPress={openRecentKeyword}
-                  onRemove={() => deleteRecent.mutate(item.recentId)}
-                />
-              )
-            }
+            renderItem={({ item }) => (
+              <RecentSearchItem
+                item={item}
+                onPressUser={openUser}
+                onPressKeyword={openRecentKeyword}
+                onRemove={(recentId) => deleteRecent.mutate(recentId)}
+              />
+            )}
             ListEmptyComponent={
               <View style={styles.empty}>
                 <EmptyView title={t('search.recentEmpty')} />

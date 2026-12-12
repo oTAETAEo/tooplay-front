@@ -84,6 +84,8 @@ export default function RootLayout() {
                   name="user/[userId]/follows"
                   options={{ animation: 'slide_from_right', fullScreenGestureEnabled: false }}
                 />
+                {/* 검색 탭의 "모두 보기"로 여는 최근 검색 목록. 탭 위에 쌓여 오른쪽에서 밀려 들어온다 */}
+                <Stack.Screen name="search/recent" options={{ animation: 'slide_from_right' }} />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" />
