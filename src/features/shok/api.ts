@@ -17,12 +17,3 @@ export function likePost(postId: number) {
 export function unlikePost(postId: number) {
   return api.delete<void>(`/api/v1/post/${postId}/like`);
 }
-
-/** 작성자 팔로우. 백엔드는 팔로우한 사람의 id를 돌려준다. */
-export function followUser(userId: number) {
-  return api.post<{ targetUserId: number }>(`/api/v1/users/${userId}/follow`);
-}
-
-export function unfollowUser(userId: number) {
-  return api.delete<{ targetUserId: number }>(`/api/v1/users/${userId}/unfollow`);
-}

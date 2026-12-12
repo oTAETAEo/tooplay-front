@@ -1,0 +1,196 @@
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { MyProfile } from '@/shared/api/me';
+import { getErrorMessage } from '@/shared/i18n';
+import { useOpenPost } from '@/shared/lib/post-routes';
+import { useTheme } from '@/shared/theme';
+import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
+
+import type { ProfileGridItem, ProfileGridPage } from '../types';
+import { GridTile } from './grid-tile';
+import { ProfileHeader, type ProfileAction, type ProfileFollowStat } from './profile-header';
+
+/** 위쪽 제목 줄 높이 */
+const TITLE_BAR_HEIGHT = 52;
+/** 격자 칸 사이 간격(인스타그램 프로필 격자처럼 거의 붙인다) */
+const GRID_GAP = 1;
+const GRID_COLUMNS = 3;
+/** 뒤로 가기 버튼의 누르는 영역. 아이콘(24)은 가운데 두고, 아이콘 왼쪽 끝이 화면 여백에 맞도록 당긴다 */
+const BACK_TOUCH = 44;
+const BACK_ICON = 24;
+
+type ProfileViewProps = {
+  /** 머리(사진, 닉네임, 숫자). 내 정보와 남의 프로필이 같은 모양이다 */
+  profile: UseQueryResult<MyProfile>;
+  grid: UseInfiniteQueryResult<InfiniteData<ProfileGridPage>>;
+  /** 볼 수 없는 계정이면 격자 대신 비공개라고 알린다(격자는 부르지 않는다) */
+  contentsHidden?: boolean;
+  /** 머리 아래 버튼. 내 프로필은 프로필 편집, 남의 프로필은 팔로우 */
+  action: ProfileAction;
+  /** 팔로워·팔로잉·친구 숫자를 누르면 부른다(내 프로필만). 없으면 숫자를 누를 수 없다 */
+  onStatPress?: (stat: ProfileFollowStat) => void;
+  /** 탭 위에 쌓아 연 화면이면 뒤로 가기. 있으면 제목 왼쪽에 뒤로 가기 버튼을 둔다(탭 화면은 없음) */
+  onBack?: () => void;
+};
+
+/**
+ * 프로필 화면의 틀(docs/superpowers/specs/2026-12-12-my-profile-design.md, 2026-12-12-user-profile-design.md).
+ * 인스타그램처럼 머리 아래 3열 격자를 둔다. 칸 하나가 글 하나이고, 쇽·여러 장 표시는 칸이 붙인다.
+ * 내 프로필(ProfileScreen)과 남의 프로필(UserProfileScreen)이 데이터와 버튼만 바꿔 함께 쓴다.
+ */
+export function ProfileView({
+  profile,
+  grid,
+  contentsHidden = false,
+  action,
+  onStatPress,
+  onBack,
+}: ProfileViewProps) {
+  const { t } = useTranslation();
+  const { colors, layout } = useTheme();
+  const { width } = useWindowDimensions();
+  const toast = useToast();
+  const openPost = useOpenPost();
+  // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다. 다른 화면이 프로필을 다시 받게 할 때(팔로워 삭제, 팔로우 등)
+  // 켜면, 이 화면이 가려진 동안 표시가 켜졌다 꺼져 iOS가 목록을 아래로 밀어 둔 채 멈춘다.
+  const [pulling, setPulling] = useState(false);
+
+  // 페이지 사이에 새 글이 올라오면 같은 글이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
+  const items = contentsHidden
+    ? []
+    : uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []);
+  const tileSize = (width - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
+
+  // 이미 칸이 보이는 상태에서 실패하면 목록은 두고 토스트로만 알린다.
+  const showError = (result: { isError: boolean; error: unknown }) => {
+    if (result.isError) toast.show(getErrorMessage(result.error));
+  };
+
+  const emptyGrid = () => {
+    if (contentsHidden)
+      return (
+        <View style={styles.state}>
+          <EmptyView title={t('profile.private')} />
+        </View>
+      );
+    if (grid.isPending) return <ActivityIndicator style={styles.state} color={colors.accent} />;
+    if (grid.isError)
+      return (
+        <View style={styles.state}>
+          <ErrorView error={grid.error} onRetry={() => grid.refetch()} />
+        </View>
+      );
+    return (
+      <View style={styles.state}>
+        <EmptyView title={t('profile.gridEmpty')} />
+      </View>
+    );
+  };
+
+  const body = () => {
+    if (profile.isPending) return <LoadingView />;
+    if (profile.isError && !profile.data)
+      return <ErrorView error={profile.error} onRetry={() => profile.refetch()} />;
+    return (
+      <FlatList<ProfileGridItem>
+        testID="profile-grid"
+        data={items}
+        numColumns={GRID_COLUMNS}
+        keyExtractor={(item) => String(item.postId)}
+        renderItem={({ item }) => <GridTile item={item} size={tileSize} onPress={openPost} />}
+        ListHeaderComponent={
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            <ProfileHeader profile={profile.data} action={action} onStatPress={onStatPress} />
+          </View>
+        }
+        ListEmptyComponent={emptyGrid()}
+        ListFooterComponent={
+          grid.isFetchingNextPage ? (
+            <ActivityIndicator style={styles.footer} color={colors.accent} />
+          ) : undefined
+        }
+        columnWrapperStyle={styles.row}
+        onEndReached={() => {
+          if (!contentsHidden && grid.hasNextPage && !grid.isFetchingNextPage)
+            grid.fetchNextPage().then(showError);
+        }}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={() => {
+              setPulling(true);
+              Promise.all([
+                profile.refetch().then(showError),
+                // 비공개면 격자를 부르지 않는다(refetch는 꺼 둔 쿼리도 부른다).
+                // 칸이 없으면 격자 자리의 에러 화면이 이미 알리므로 토스트를 겹쳐 띄우지 않는다
+                contentsHidden
+                  ? undefined
+                  : grid.refetch().then((result) => {
+                      if (items.length > 0) showError(result);
+                    }),
+              ]).finally(() => setPulling(false));
+            }}
+            tintColor={colors.accent}
+          />
+        }
+      />
+    );
+  };
+
+  return (
+    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: colors.surface }]}>
+      <View style={[styles.titleBar, { paddingHorizontal: layout.screenMargin }]}>
+        {onBack && (
+          <Pressable
+            onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            hitSlop={4}
+            style={styles.back}
+          >
+            <Icon name="chevronLeft" color={colors.text} />
+          </Pressable>
+        )}
+        <AppText variant="l" accessibilityRole="header">
+          {t('profile.title')}
+        </AppText>
+      </View>
+      <View style={styles.body}>{body()}</View>
+    </SafeAreaView>
+  );
+}
+
+function uniqueByPostId(items: ProfileGridItem[]) {
+  const seen = new Set<number>();
+  return items.filter((item) => (seen.has(item.postId) ? false : (seen.add(item.postId), true)));
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  titleBar: { height: TITLE_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center' },
+  back: {
+    width: BACK_TOUCH,
+    height: BACK_TOUCH,
+    marginLeft: -(BACK_TOUCH - BACK_ICON) / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { flex: 1 },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: GRID_GAP },
+  row: { gap: GRID_GAP, marginBottom: GRID_GAP },
+  state: { paddingVertical: 48 },
+  footer: { paddingVertical: 16 },
+});

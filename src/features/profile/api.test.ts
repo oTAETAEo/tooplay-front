@@ -1,6 +1,11 @@
 import { api } from '@/shared/api/client';
 
-import { getMyProfileGrid, PROFILE_GRID_PAGE_SIZE } from './api';
+import {
+  getMyProfileGrid,
+  getUserProfile,
+  getUserProfileGrid,
+  PROFILE_GRID_PAGE_SIZE,
+} from './api';
 
 jest.mock('@/shared/api/client', () => ({ api: { get: jest.fn() } }));
 const mockApi = jest.mocked(api);
@@ -19,5 +24,23 @@ describe('프로필 API', () => {
       params: { cursor: 'abc', size: PROFILE_GRID_PAGE_SIZE },
     });
     expect(PROFILE_GRID_PAGE_SIZE).toBe(30);
+  });
+
+  test('남의 프로필 머리는 /api/v1/users/{userId}', async () => {
+    await getUserProfile(7);
+
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/users/7');
+  });
+
+  test('남의 격자는 내 격자와 같은 모양의 v2 경로를 같은 커서 방식으로 부른다', async () => {
+    await getUserProfileGrid(7);
+    await getUserProfileGrid(7, 'abc');
+
+    expect(mockApi.get).toHaveBeenNthCalledWith(1, '/api/v2/users/7/profile/gallery', {
+      params: { size: PROFILE_GRID_PAGE_SIZE },
+    });
+    expect(mockApi.get).toHaveBeenNthCalledWith(2, '/api/v2/users/7/profile/gallery', {
+      params: { cursor: 'abc', size: PROFILE_GRID_PAGE_SIZE },
+    });
   });
 });

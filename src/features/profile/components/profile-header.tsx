@@ -9,25 +9,34 @@ import { AppText, Avatar } from '@/shared/ui';
 const AVATAR_SIZE = 86;
 /** 사진 둘레의 옅은 살구색 테두리 두께(프로토타입 docs/design/profile-mockup.png) */
 const AVATAR_RING = 3;
-/** 프로필 편집 버튼 높이. 인스타그램 프로필의 회색 버튼처럼 낮게 둔다 */
-const EDIT_BUTTON_HEIGHT = 32;
+/** 머리 아래 버튼(프로필 편집, 팔로우) 높이. 인스타그램 프로필의 버튼처럼 낮게 둔다 */
+const ACTION_BUTTON_HEIGHT = 32;
+
+/** 머리 아래 버튼. primary는 주황 채움(팔로우), secondary는 회색 채움(프로필 편집, 팔로잉) */
+export type ProfileAction = {
+  label: string;
+  onPress: () => void;
+  tone: 'primary' | 'secondary';
+};
 
 /** 누르면 목록이 열리는 숫자. 팔로우 목록 화면의 탭 이름(`?tab=`)과 같다 */
 export type ProfileFollowStat = 'followers' | 'followings' | 'friends';
 
 type ProfileHeaderProps = {
   profile: MyProfile;
-  onEditPress: () => void;
-  onStatPress: (stat: ProfileFollowStat) => void;
+  action: ProfileAction;
+  /** 팔로워·팔로잉·친구 숫자를 누르면 부른다. 없으면 숫자를 누를 수 없다(남의 목록 화면은 아직 없다) */
+  onStatPress?: (stat: ProfileFollowStat) => void;
 };
 
 /**
- * 사진 오른쪽에 닉네임, 상태 메시지, 숫자 네 개(왼쪽 정렬)를 차례로 두고, 아래에 프로필 편집 버튼.
+ * 사진 오른쪽에 닉네임, 상태 메시지, 숫자 네 개(왼쪽 정렬)를 차례로 두고, 아래에 버튼 하나.
  * 간격은 인스타그램 프로필처럼 덩어리마다 넉넉히 띄운다(사용자가 준 참고 사진, 2026-12-12).
  */
-export function ProfileHeader({ profile, onEditPress, onStatPress }: ProfileHeaderProps) {
+export function ProfileHeader({ profile, action, onStatPress }: ProfileHeaderProps) {
   const { t } = useTranslation();
   const { colors, spacing, radius, layout } = useTheme();
+  const primary = action.tone === 'primary';
 
   // 운동기록은 아직 열 화면이 없어 누를 수 없다
   const stats: { label: string; count: number; opens?: ProfileFollowStat }[] = [
@@ -82,7 +91,7 @@ export function ProfileHeader({ profile, onEditPress, onStatPress }: ProfileHead
                 </>
               );
               const style = [styles.stat, { gap: spacing.xs }];
-              return opens ? (
+              return opens && onStatPress ? (
                 <Pressable
                   key={label}
                   testID={`profile-stat-${label}`}
@@ -104,19 +113,25 @@ export function ProfileHeader({ profile, onEditPress, onStatPress }: ProfileHead
 
       <Pressable
         accessibilityRole="button"
-        onPress={onEditPress}
+        onPress={action.onPress}
         style={({ pressed }) => [
-          styles.editButton,
+          styles.actionButton,
           {
             marginTop: spacing.lg,
             borderRadius: radius.sm,
-            backgroundColor: colors.secondaryButton,
+            backgroundColor: primary ? colors.accent : colors.secondaryButton,
             opacity: pressed ? 0.7 : 1,
           },
         ]}
       >
-        <AppText variant="s" style={{ fontFamily: fontFamily.semiBold }}>
-          {t('profile.editProfile')}
+        <AppText
+          variant="s"
+          style={{
+            fontFamily: fontFamily.semiBold,
+            color: primary ? colors.onPrimary : colors.text,
+          }}
+        >
+          {action.label}
         </AppText>
       </Pressable>
     </View>
@@ -129,5 +144,5 @@ const styles = StyleSheet.create({
   info: { flex: 1 },
   stats: { flexDirection: 'row' },
   stat: { flex: 1, alignItems: 'flex-start' },
-  editButton: { height: EDIT_BUTTON_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  actionButton: { height: ACTION_BUTTON_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });

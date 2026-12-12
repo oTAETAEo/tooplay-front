@@ -15,7 +15,7 @@ import { ApiError } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { openPostComments } from '@/shared/lib/post-routes';
-import { isMe, openMyProfile } from '@/shared/lib/profile-routes';
+import { openProfile } from '@/shared/lib/profile-routes';
 import { layout, useTheme } from '@/shared/theme';
 import {
   AppText,
@@ -50,8 +50,6 @@ const HEADER_GAP = 6;
 
 type PostDetailScreenProps = {
   postId: number;
-  /** 로그인한 회원 id(세션에서 라우트 파일이 넘긴다). 내 글의 작성자를 누르면 내 프로필 탭으로 간다 */
-  myUserId: number | null;
   /** 좋아요가 바뀔 때(실패해서 되돌릴 때도) 부른다. 피드 캐시는 라우트 파일이 이어 준다 */
   onLikedChange?: (postId: number, liked: boolean) => void;
   /**
@@ -68,7 +66,6 @@ type PostDetailScreenProps = {
  */
 export function PostDetailScreen({
   postId,
-  myUserId,
   onLikedChange,
   fallbackMap = null,
   onBack,
@@ -140,6 +137,7 @@ export function PostDetailScreen({
   // 그래프는 무거워(개발 빌드에서 다섯 개에 1초 넘게) 첫 그리기에 넣으면 화면이 늦게 넘어간다.
   // 화면이 다 들어온 뒤 한 프레임에 하나씩 그린다
   const channels = post ? pickChannels(post) : [];
+  const authorId = post?.author?.id;
   const transitionDone = useAfterTransition();
   const chartCount = useStaggeredCount(channels.length, transitionDone);
 
@@ -207,8 +205,7 @@ export function PostDetailScreen({
               nickname={post.author?.nickname}
               createdAt={post.created_at}
               address={post.location}
-              // 남의 프로필 화면은 아직 없어서 내 글만 누를 수 있다
-              onAuthorPress={isMe(post.author?.id, myUserId) ? openMyProfile : undefined}
+              onAuthorPress={authorId != null ? () => openProfile(authorId) : undefined}
             />
           </View>
           {post.title || post.content ? (

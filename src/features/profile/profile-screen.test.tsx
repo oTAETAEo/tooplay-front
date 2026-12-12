@@ -242,4 +242,21 @@ describe('ProfileScreen', () => {
     expect(await screen.findByTestId('profile-stat-운동기록')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /운동기록/ })).toBeNull();
   });
+
+  test('탭 화면에는 뒤로 가기 버튼이 없다', async () => {
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByRole('button', { name: '프로필 편집' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).toBeNull();
+  });
+
+  test('쌓인 화면에서는 뒤로 가기 버튼을 누르면 onBack을 부른다', async () => {
+    const user = userEvent.setup();
+    const onBack = jest.fn();
+    await render(<ProfileScreen onBack={onBack} />);
+
+    await user.press(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

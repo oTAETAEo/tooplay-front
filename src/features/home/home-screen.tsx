@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
 import { useOpenPost } from '@/shared/lib/post-routes';
-import { isMe, openMyProfile } from '@/shared/lib/profile-routes';
+import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueById } from '@/shared/lib/unique';
 import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
@@ -27,12 +27,8 @@ import { useCollapsingHeader } from './use-collapsing-header';
  * 인스타그램처럼 글을 위에서 아래로 쌓고, 끝에 닿으면 다음 페이지를, 당기면 새로 불러온다.
  * 헤더는 목록 위에 겹쳐 두고, 아래로 스크롤하면 숨었다가 위로 올리면 바로 나타난다.
  */
-type HomeScreenProps = {
-  /** 로그인한 회원 id(세션에서 라우트 파일이 넘긴다). 내 글의 작성자를 누르면 내 프로필 탭으로 간다 */
-  myUserId: number | null;
-};
 
-export function HomeScreen({ myUserId }: HomeScreenProps) {
+export function HomeScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -74,8 +70,7 @@ export function HomeScreen({ myUserId }: HomeScreenProps) {
             width={width}
             onToggleLike={(postId, liked) => toggleLike.mutate({ postId, liked })}
             onOpen={openPost}
-            // 남의 프로필 화면은 아직 없어서 내 글만 누를 수 있다
-            onAuthorPress={isMe(item.author?.userId, myUserId) ? openMyProfile : undefined}
+            onAuthorPress={openProfile}
           />
         )}
         ListEmptyComponent={<EmptyView title={t('home.emptyTitle')} />}

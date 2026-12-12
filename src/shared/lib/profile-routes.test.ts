@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 
-import { isMe, openMyProfile } from './profile-routes';
+import { isMe, openProfile } from './profile-routes';
 
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 afterEach(() => jest.clearAllMocks());
 
@@ -19,9 +19,12 @@ describe('isMe', () => {
   });
 });
 
-describe('openMyProfile', () => {
-  test('프로필 탭으로 간다', () => {
-    openMyProfile();
-    expect(router.navigate).toHaveBeenCalledWith('/profile');
+describe('openProfile', () => {
+  test('탭 위에 그 회원의 프로필 화면을 쌓는다', () => {
+    openProfile(7);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/user/[userId]',
+      params: { userId: '7' },
+    });
   });
 });

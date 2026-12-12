@@ -1,0 +1,202 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  render as rntlRender,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
+import { router } from 'expo-router';
+import type { ReactElement, ReactNode } from 'react';
+
+import { followUser, unfollowUser } from '@/shared/api/follow';
+import { setupI18n } from '@/shared/i18n';
+import { ToastProvider } from '@/shared/ui';
+
+import { getUserProfile, getUserProfileGrid } from './api';
+import type { ProfileGridItem, UserProfile } from './types';
+import { UserProfileScreen } from './user-profile-screen';
+
+jest.mock('./api', () => ({
+  PROFILE_GRID_PAGE_SIZE: 30,
+  getMyProfileGrid: jest.fn(),
+  getUserProfile: jest.fn(),
+  getUserProfileGrid: jest.fn(),
+}));
+jest.mock('@/shared/api/follow', () => ({ followUser: jest.fn(), unfollowUser: jest.fn() }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+const mockGetUserProfile = jest.mocked(getUserProfile);
+const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);
+const mockFollowUser = jest.mocked(followUser);
+const mockUnfollowUser = jest.mocked(unfollowUser);
+
+const userProfile = (over: Partial<UserProfile> = {}): UserProfile => ({
+  nickName: '최태현',
+  statusMsg: '같이 달려요',
+  profileImage: null,
+  followerCount: 10,
+  followingCount: 4,
+  friendCount: 1,
+  galleryCount: 2,
+  activityCount: 12,
+  profileScope: 'PUBLIC',
+  canViewProfileContents: true,
+  relationshipStatus: 'NONE',
+  ...over,
+});
+
+const gridItem = (over: Partial<ProfileGridItem>): ProfileGridItem => ({
+  postId: 1,
+  title: '오늘의 라이딩',
+  thumbnail: 'https://cdn.test/thumb.jpg',
+  contentType: 'PHOTO',
+  mediaCount: 1,
+  isShok: false,
+  ...over,
+});
+
+const clients: QueryClient[] = [];
+
+function Providers({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+}
+
+const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
+const renderScreen = (onBack = jest.fn()) =>
+  render(<UserProfileScreen userId={7} onBack={onBack} />);
+
+beforeAll(() => setupI18n('ko'));
+beforeEach(() => {
+  // jest.setup.ts의 safe area 목은 두고, 이 파일의 목만 구현까지 비운다
+  jest.clearAllMocks();
+  [mockGetUserProfile, mockGetUserProfileGrid, mockFollowUser, mockUnfollowUser].forEach((mock) =>
+    mock.mockReset(),
+  );
+  mockGetUserProfile.mockResolvedValue(userProfile());
+  mockGetUserProfileGrid.mockResolvedValue({ items: [], nextCursor: null, hasNext: false });
+});
+afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+
+describe('UserProfileScreen', () => {
+  test('그 회원의 닉네임, 상태 메시지, 숫자 네 개를 보여 주고 편집 버튼은 없다', async () => {
+    await renderScreen();
+
+    expect(await screen.findByText('최태현')).toBeOnTheScreen();
+    expect(mockGetUserProfile).toHaveBeenCalledWith(7);
+    expect(screen.getByText('같이 달려요')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('profile-stat-팔로워')).getByText('10')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '프로필 편집' })).toBeNull();
+  });
+
+  test('그 회원의 격자를 불러 칸을 그리고, 칸을 누르면 글 상세를 연다', async () => {
+    const user = userEvent.setup();
+    mockGetUserProfileGrid.mockResolvedValue({
+      items: [gridItem({ postId: 21 })],
+      nextCursor: null,
+      hasNext: false,
+    });
+    await renderScreen();
+
+    await user.press(await screen.findByTestId('profile-tile-21'));
+
+    expect(mockGetUserProfileGrid).toHaveBeenCalledWith(7, undefined);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]',
+      params: { postId: '21' },
+    });
+  });
+
+  test.each([
+    ['NONE', '팔로우'],
+    ['FOLLOWER', '맞팔로우'],
+    ['FOLLOWING', '팔로잉'],
+    ['FRIEND', '팔로잉'],
+    ['PENDING', '팔로우'],
+  ] as const)('관계가 %s이면 버튼은 "%s"', async (relationshipStatus, label) => {
+    mockGetUserProfile.mockResolvedValue(userProfile({ relationshipStatus }));
+    await renderScreen();
+
+    expect(await screen.findByRole('button', { name: label })).toBeOnTheScreen();
+  });
+
+  test('팔로우를 누르면 팔로우하고 버튼과 팔로워 수가 바로 바뀐다', async () => {
+    const user = userEvent.setup();
+    mockFollowUser.mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+
+    await user.press(await screen.findByRole('button', { name: '팔로우' }));
+
+    expect(mockFollowUser).toHaveBeenCalledWith(7);
+    expect(await screen.findByRole('button', { name: '팔로잉' })).toBeOnTheScreen();
+    expect(within(screen.getByTestId('profile-stat-팔로워')).getByText('11')).toBeOnTheScreen();
+  });
+
+  test('팔로잉을 누르면 언팔로우한다', async () => {
+    const user = userEvent.setup();
+    mockGetUserProfile.mockResolvedValue(userProfile({ relationshipStatus: 'FOLLOWING' }));
+    mockUnfollowUser.mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+
+    await user.press(await screen.findByRole('button', { name: '팔로잉' }));
+
+    expect(mockUnfollowUser).toHaveBeenCalledWith(7);
+    expect(await screen.findByRole('button', { name: '팔로우' })).toBeOnTheScreen();
+  });
+
+  test('팔로우가 실패하면 버튼을 되돌리고 토스트로 알린다', async () => {
+    const user = userEvent.setup();
+    mockFollowUser.mockRejectedValue(new Error('boom'));
+    await renderScreen();
+
+    await user.press(await screen.findByRole('button', { name: '팔로우' }));
+
+    expect(
+      await screen.findByText('문제가 발생했어요. 잠시 후 다시 시도해 주세요.'),
+    ).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByRole('button', { name: '팔로우' })).toBeOnTheScreen());
+  });
+
+  test('볼 수 없는 계정이면 격자를 부르지 않고 비공개라고 알린다', async () => {
+    mockGetUserProfile.mockResolvedValue(
+      userProfile({ profileScope: 'PRIVATE', canViewProfileContents: false }),
+    );
+    await renderScreen();
+
+    expect(await screen.findByText('비공개 계정이에요')).toBeOnTheScreen();
+    expect(mockGetUserProfileGrid).not.toHaveBeenCalled();
+  });
+
+  test('머리를 못 불러오면 에러 화면을 보인다', async () => {
+    mockGetUserProfile.mockRejectedValue(new Error('boom'));
+    await renderScreen();
+
+    expect(
+      await screen.findByText('문제가 발생했어요. 잠시 후 다시 시도해 주세요.'),
+    ).toBeOnTheScreen();
+  });
+
+  test('뒤로 가기 버튼을 누르면 onBack을 부른다', async () => {
+    const user = userEvent.setup();
+    const onBack = jest.fn();
+    await renderScreen(onBack);
+
+    await user.press(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('숫자는 누를 수 없다(팔로우 목록 화면은 내 목록만 연다)', async () => {
+    await renderScreen();
+
+    expect(await screen.findByTestId('profile-stat-팔로워')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /팔로워/ })).toBeNull();
+  });
+});

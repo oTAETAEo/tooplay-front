@@ -12,5 +12,9 @@
   "untitled": "タイトルなし",
   "shokBadge": "SHOKに投稿した投稿",
   "multipleBadge": "複数枚",
-  "gridEmpty": "まだ投稿がありません"
+  "gridEmpty": "まだ投稿がありません",
+  "follow": "フォロー",
+  "followBack": "フォローバック",
+  "following": "フォロー中",
+  "private": "非公開アカウントです"
 }
