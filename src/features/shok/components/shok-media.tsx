@@ -10,11 +10,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
+import { PageDots } from '@/shared/ui';
 
 import type { ShokPostMedia } from '../types';
 import { ShokVideo } from './shok-video';
-
-const DOT_SIZE = 6;
 
 type ShokMediaProps = {
   media: ShokPostMedia[];
@@ -76,17 +75,13 @@ export function ShokMedia({ media, width, height, active, preload, dotsTop }: Sh
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         accessibilityLabel={t('shok.mediaPosition', { n: index + 1, total: media.length })}
       />
-      <View style={[styles.dots, { top: dotsTop }]} pointerEvents="none">
-        {media.map((item, i) => (
-          <View
-            key={item.id}
-            style={[
-              styles.dot,
-              { backgroundColor: i === index ? colors.textInverse : colors.mediaControl },
-            ]}
-          />
-        ))}
-      </View>
+      <PageDots
+        count={media.length}
+        index={index}
+        activeColor={colors.textInverse}
+        inactiveColor={colors.mediaControl}
+        style={[styles.dots, { top: dotsTop }]}
+      />
     </View>
   );
 }
@@ -96,9 +91,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 4,
   },
-  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2 },
 });

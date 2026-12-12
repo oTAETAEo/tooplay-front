@@ -5,6 +5,7 @@ export { BottomTabBar, type BottomTabItem } from './bottom-tab-bar';
 export { ErrorView } from './error-view';
 export { Icon, type IconName } from './icon';
 export { LoadingView } from './loading-view';
+export { PageDots } from './page-dots';
 export { PRIMARY_BUTTON_HEIGHT, PrimaryButton } from './primary-button';
 export { Screen } from './screen';
 export { TOAST_DURATION_MS, ToastProvider, useToast } from './toast';
