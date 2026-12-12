@@ -100,6 +100,8 @@ const lightColors = {
   primaryTint: palette.mainTint,
   /** 대표 색 위 글자 */
   onPrimary: palette.pureWhite,
+  /** 보조 버튼(프로필 편집처럼 눈에 덜 띄워야 하는 버튼) 배경 */
+  secondaryButton: palette.background,
   /** 보조 강조(주황) */
   accent: palette.subO,
   accentSubtle: palette.subO4,
