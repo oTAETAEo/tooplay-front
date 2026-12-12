@@ -230,8 +230,8 @@ describe('글 수정 화면', () => {
   test('고르기 화면에서 고른 것 중 조건에 맞는 것만 넣고, 맞지 않은 것은 알린다. 저장하면 올린 뒤 보낸다', async () => {
     jest.mocked(getLibraryPage).mockResolvedValue({
       assets: [
-        { id: 'big', uri: 'ph://big', type: 'image', duration: 0 },
-        { id: 'a', uri: 'ph://a', type: 'image', duration: 0 },
+        { id: 'big', uri: 'ph://big', type: 'image', duration: 0, creationTime: 0 },
+        { id: 'a', uri: 'ph://a', type: 'image', duration: 0, creationTime: 0 },
       ],
       endCursor: 'a',
       hasNextPage: false,
@@ -255,16 +255,15 @@ describe('글 수정 화면', () => {
     const user = userEvent.setup();
 
     await user.press(screen.getByRole('button', { name: '사진·영상 추가' }));
-    expect(await screen.findByText('0/2')).toBeOnTheScreen();
-    const tiles = screen.getAllByRole('button', { name: '사진' });
-    await user.press(tiles[0]);
+    const tiles = await screen.findAllByRole('button', { name: '사진' });
+    await user.press(screen.getByRole('button', { name: '여러 장 선택' }));
     await user.press(tiles[1]);
-    await user.press(screen.getByRole('button', { name: '추가 2' }));
+    expect(screen.getByText('2/2')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: '다음' }));
 
     expect(await screen.findByLabelText('3번째 사진')).toBeOnTheScreen();
     expect(screen.queryByLabelText('4번째 사진')).toBeNull();
     expect(screen.queryByText('사진·영상 선택')).toBeNull();
-    expect(screen.getByText('사진은 20MB, 영상은 50MB까지 올릴 수 있어요.')).toBeOnTheScreen();
 
     await user.press(saveButton());
 

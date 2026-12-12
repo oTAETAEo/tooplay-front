@@ -39,8 +39,8 @@ describe('getLibraryPage', () => {
   test('사진과 영상을 최신순으로 60개씩, 앨범과 다음 페이지 커서를 넘겨 읽는다', async () => {
     jest.mocked(getAssetsAsync).mockResolvedValueOnce({
       assets: [
-        { id: 'a', uri: 'ph://a', mediaType: 'photo', duration: 0 },
-        { id: 'b', uri: 'ph://b', mediaType: 'video', duration: 15.4 },
+        { id: 'a', uri: 'ph://a', mediaType: 'photo', duration: 0, creationTime: 1700000000000 },
+        { id: 'b', uri: 'ph://b', mediaType: 'video', duration: 15.4, creationTime: 1600000000000 },
       ],
       endCursor: 'b',
       hasNextPage: true,
@@ -58,8 +58,8 @@ describe('getLibraryPage', () => {
     });
     expect(page).toEqual({
       assets: [
-        { id: 'a', uri: 'ph://a', type: 'image', duration: 0 },
-        { id: 'b', uri: 'ph://b', type: 'video', duration: 15.4 },
+        { id: 'a', uri: 'ph://a', type: 'image', duration: 0, creationTime: 1700000000000 },
+        { id: 'b', uri: 'ph://b', type: 'video', duration: 15.4, creationTime: 1600000000000 },
       ],
       endCursor: 'b',
       hasNextPage: true,
@@ -84,7 +84,13 @@ test('고른 칸은 iCloud에서 내려받아 실제 파일 경로(뒤의 #… �
     filename: 'IMG_1.JPG',
   } as never);
 
-  const file = await resolveLibraryAsset({ id: 'a', uri: 'ph://a', type: 'image', duration: 0 });
+  const file = await resolveLibraryAsset({
+    id: 'a',
+    uri: 'ph://a',
+    type: 'image',
+    duration: 0,
+    creationTime: 0,
+  });
 
   expect(getAssetInfoAsync).toHaveBeenCalledWith('a', { shouldDownloadFromNetwork: true });
   expect(file).toEqual({ uri: 'file:///Photos/IMG_1.JPG', fileName: 'IMG_1.JPG', type: 'image' });
@@ -95,7 +101,13 @@ test('기기에서 파일을 꺼내지 못하면(localUri 없음) uri는 null', 
     .mocked(getAssetInfoAsync)
     .mockResolvedValueOnce({ uri: 'ph://a', filename: 'IMG_2.MOV' } as never);
 
-  const file = await resolveLibraryAsset({ id: 'a', uri: 'ph://a', type: 'video', duration: 3 });
+  const file = await resolveLibraryAsset({
+    id: 'a',
+    uri: 'ph://a',
+    type: 'video',
+    duration: 3,
+    creationTime: 0,
+  });
 
   expect(file.uri).toBeNull();
 });

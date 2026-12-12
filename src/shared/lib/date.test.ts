@@ -2,6 +2,7 @@ import { setupI18n } from '@/shared/i18n';
 
 import {
   formatDate,
+  formatMonthDay,
   formatDateTime,
   formatDateTimeDot,
   formatRelativeTime,
@@ -23,6 +24,13 @@ describe('parseServerDate', () => {
     expect(parseServerDate('2026-12-11T03:00:00.123456').toISOString()).toBe(
       '2026-12-11T03:00:00.123Z',
     );
+  });
+});
+
+describe('formatMonthDay', () => {
+  test('월과 일만 기기 시간대로 보여 준다(사진 보관함 날짜)', () => {
+    expect(formatMonthDay('2026-09-28T20:00:00Z', { language: 'ko', ...seoul })).toBe('9월 29일');
+    expect(formatMonthDay('2026-09-28T20:00:00Z', { language: 'ja', ...seoul })).toBe('9月29日');
   });
 });
 

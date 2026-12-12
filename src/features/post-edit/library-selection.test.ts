@@ -1,6 +1,7 @@
 import { readLocalFileSize } from '@/shared/api/upload';
 
 import {
+  collapseToPreview,
   pickLibraryMedia,
   toggleLibrarySelection,
   type LibrarySelection,
@@ -11,32 +12,58 @@ import { resolveLibraryAsset, type LibraryAsset } from './media-library';
 jest.mock('./media-library', () => ({ resolveLibraryAsset: jest.fn() }));
 jest.mock('@/shared/api/upload', () => ({ readLocalFileSize: jest.fn() }));
 
-const a: LibraryAsset = { id: 'a', uri: 'ph://a', type: 'image', duration: 0 };
-const b: LibraryAsset = { id: 'b', uri: 'ph://b', type: 'video', duration: 12 };
-const c: LibraryAsset = { id: 'c', uri: 'ph://c', type: 'image', duration: 0 };
+const a: LibraryAsset = { id: 'a', uri: 'ph://a', type: 'image', duration: 0, creationTime: 0 };
+const b: LibraryAsset = { id: 'b', uri: 'ph://b', type: 'video', duration: 12, creationTime: 0 };
+const c: LibraryAsset = { id: 'c', uri: 'ph://c', type: 'image', duration: 0, creationTime: 0 };
 const empty: LibrarySelection = { selected: [], previewId: null };
+
+describe('한 장 고르기', () => {
+  test('칸을 누르면 그 한 장만 고르고 미리보기로 보인다', () => {
+    const one = toggleLibrarySelection(empty, a, 4, false).selection;
+    expect(toggleLibrarySelection(one, b, 4, false)).toEqual({
+      selection: { selected: [b], previewId: 'b' },
+      limitReached: false,
+    });
+  });
+
+  test('고른 칸을 다시 눌러도 빼지 않는다', () => {
+    const one = toggleLibrarySelection(empty, a, 4, false).selection;
+    expect(toggleLibrarySelection(one, a, 4, false).selection).toEqual(one);
+  });
+
+  test('여러 장에서 한 장으로 바꾸면 미리보기 한 장만 남는다', () => {
+    expect(collapseToPreview({ selected: [a, b, c], previewId: 'b' })).toEqual({
+      selected: [b],
+      previewId: 'b',
+    });
+    expect(collapseToPreview(empty)).toEqual(empty);
+  });
+});
 
 describe('toggleLibrarySelection', () => {
   test('고르지 않은 칸을 누르면 순서 끝에 넣고 미리보기로 보인다', () => {
-    const one = toggleLibrarySelection(empty, a, 2);
-    const two = toggleLibrarySelection(one.selection, b, 2);
+    const one = toggleLibrarySelection(empty, a, 2, true);
+    const two = toggleLibrarySelection(one.selection, b, 2, true);
     expect(two).toEqual({ selection: { selected: [a, b], previewId: 'b' }, limitReached: false });
   });
 
   test('고른 칸이 미리보기가 아니면 미리보기만 바꾸고, 미리보기 중이면 뺀다(남은 마지막 칸을 미리보기로)', () => {
     const state: LibrarySelection = { selected: [a, b], previewId: 'b' };
-    const previewed = toggleLibrarySelection(state, a, 2).selection;
+    const previewed = toggleLibrarySelection(state, a, 2, true).selection;
     expect(previewed).toEqual({ selected: [a, b], previewId: 'a' });
 
-    const removed = toggleLibrarySelection(previewed, a, 2).selection;
+    const removed = toggleLibrarySelection(previewed, a, 2, true).selection;
     expect(removed).toEqual({ selected: [b], previewId: 'b' });
 
-    expect(toggleLibrarySelection(removed, b, 2).selection).toEqual(empty);
+    expect(toggleLibrarySelection(removed, b, 2, true).selection).toEqual(empty);
   });
 
   test('남은 칸이 다 차면 더 고르지 않고 알린다', () => {
     const state: LibrarySelection = { selected: [a, b], previewId: 'b' };
-    expect(toggleLibrarySelection(state, c, 2)).toEqual({ selection: state, limitReached: true });
+    expect(toggleLibrarySelection(state, c, 2, true)).toEqual({
+      selection: state,
+      limitReached: true,
+    });
   });
 });
 
@@ -68,6 +95,7 @@ describe('pickLibraryMedia', () => {
           previewUri: 'ph://a',
         },
       ],
+      accepted: [a],
       rejected: 'unknownSize',
     });
   });
@@ -80,11 +108,19 @@ describe('pickLibraryMedia', () => {
     });
     jest.mocked(readLocalFileSize).mockRejectedValueOnce(new Error('read failed'));
 
-    expect(await pickLibraryMedia([a])).toEqual({ picked: [], rejected: 'unknownSize' });
+    expect(await pickLibraryMedia([a])).toEqual({
+      picked: [],
+      accepted: [],
+      rejected: 'unknownSize',
+    });
   });
 
   test('꺼내다 실패하면(iCloud 내려받기 실패 등) 그 칸만 빼고 unknownSize', async () => {
     jest.mocked(resolveLibraryAsset).mockRejectedValueOnce(new Error('network'));
-    expect(await pickLibraryMedia([a])).toEqual({ picked: [], rejected: 'unknownSize' });
+    expect(await pickLibraryMedia([a])).toEqual({
+      picked: [],
+      accepted: [],
+      rejected: 'unknownSize',
+    });
   });
 });
