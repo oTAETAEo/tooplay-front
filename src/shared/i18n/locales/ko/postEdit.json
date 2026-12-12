@@ -80,6 +80,79 @@
     "fitPreview": "미리보기 꽉 채우기"
   },
   "editor": {
+    "title": "편집",
+    "next": "다음",
+    "rendering": "사진을 만드는 중",
+    "renderFailed": "사진을 만들지 못했어요. 다시 시도해 주세요.",
+    "loadFailed": "사진을 불러오지 못했어요.",
+    "videoNoTools": "영상은 아직 편집할 수 없어요.",
+    "discardTitle": "편집한 내용을 버릴까요?",
+    "discardMessage": "돌아가면 편집한 내용이 사라져요.",
+    "discard": "버리기",
+    "addMore": "사진·영상 더 고르기",
+    "edited": "편집함",
+    "canvas": "편집 중인 사진",
+    "tools": {
+      "text": "텍스트",
+      "overlay": "오버레이",
+      "filter": "필터",
+      "adjust": "수정",
+      "ratio": "비율"
+    },
+    "sheet": {
+      "cancel": "취소",
+      "done": "완료"
+    },
+    "ratios": {
+      "original": "원본",
+      "1:1": "1:1",
+      "4:5": "4:5",
+      "16:9": "16:9"
+    },
+    "adjust": {
+      "straighten": "조정",
+      "lux": "조도",
+      "brightness": "밝기",
+      "contrast": "대비",
+      "saturation": "채도",
+      "warmth": "따뜻함",
+      "rotate": "90° 돌리기",
+      "value": "{{n}}"
+    },
+    "filters": {
+      "normal": "Normal",
+      "fade": "Fade",
+      "fadeWarm": "Fade warm",
+      "fadeCool": "Fade cool",
+      "mono": "Mono",
+      "vivid": "Vivid",
+      "warm": "Warm",
+      "cool": "Cool"
+    },
+    "text": {
+      "placeholder": "글자 입력",
+      "done": "완료",
+      "colors": {
+        "white": "흰색",
+        "black": "검정",
+        "red": "빨강",
+        "yellow": "노랑",
+        "green": "초록",
+        "blue": "파랑"
+      },
+      "layer": "글자: {{text}}",
+      "edit": "고치기",
+      "remove": "지우기",
+      "trash": "여기로 끌면 지워요"
+    },
+    "overlay": {
+      "title": "운동 기록",
+      "card": "기록 카드",
+      "route": "경로",
+      "distance": "큰 거리",
+      "unavailable": "이 글의 운동 기록을 불러오지 못했어요.",
+      "layer": "운동 기록 스티커"
+    },
     "sticker": {
       "distance": "거리",
       "movingTime": "운동 시간",

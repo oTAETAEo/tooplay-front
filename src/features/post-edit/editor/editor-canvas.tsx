@@ -1,0 +1,104 @@
+import { Canvas, type SkImage } from '@shopify/react-native-skia';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSharedValue } from 'react-native-reanimated';
+
+import type { EditCrop, EditState } from './edit-state';
+import { EditedPhoto, type EditorFonts, type EditorLook } from './edited-photo';
+import { clampCrop, frameSize, type Size } from './geometry';
+
+type EditorCanvasProps = {
+  image: SkImage | null;
+  state: EditState;
+  /** 캔버스가 차지할 수 있는 영역 */
+  box: Size;
+  fonts: EditorFonts | null;
+  look: EditorLook;
+  hiddenLayerId?: string | null;
+  onCropChange: (crop: EditCrop) => void;
+  /** 틀 위에 겹칠 것(글자·스티커 손잡이). 틀 크기를 받는다 */
+  children?: (frame: Size) => ReactNode;
+};
+
+/**
+ * 편집 화면 가운데 캔버스: 비율 틀 안에 지금 사진을 그린다.
+ * 한 손가락으로 끌어 옮기고 두 손가락으로 확대한다(틀이 비지 않게 막는다).
+ */
+export function EditorCanvas({
+  image,
+  state,
+  box,
+  fonts,
+  look,
+  hiddenLayerId,
+  onCropChange,
+  children,
+}: EditorCanvasProps) {
+  const { t } = useTranslation();
+  const startX = useSharedValue(0);
+  const startY = useSharedValue(0);
+  const startScale = useSharedValue(1);
+
+  if (!image || !fonts || box.width === 0)
+    return <View style={{ width: box.width, height: box.height }} />;
+  const imageSize = { width: image.width(), height: image.height() };
+  const frame = frameSize(state.ratio, imageSize, box, state.rotate90);
+  const clamp = (crop: EditCrop) =>
+    clampCrop(crop, imageSize, frame, state.rotate90, state.straighten);
+
+  // 손가락을 대는 동안만 JS에서 따라간다(사진 한 장이라 충분하다)
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .onStart(() => {
+      startX.value = state.crop.x;
+      startY.value = state.crop.y;
+    })
+    .onUpdate((event) => {
+      onCropChange(
+        clamp({
+          x: startX.value + event.translationX / frame.width,
+          y: startY.value + event.translationY / frame.height,
+          scale: state.crop.scale,
+        }),
+      );
+    });
+  const pinch = Gesture.Pinch()
+    .runOnJS(true)
+    .onStart(() => {
+      startScale.value = state.crop.scale;
+    })
+    .onUpdate((event) => {
+      onCropChange(clamp({ ...state.crop, scale: startScale.value * event.scale }));
+    });
+
+  return (
+    <View style={[styles.box, { width: box.width, height: box.height }]}>
+      <GestureDetector gesture={Gesture.Simultaneous(pan, pinch)}>
+        <View
+          accessible
+          accessibilityLabel={t('postEdit.editor.canvas')}
+          style={{ width: frame.width, height: frame.height }}
+        >
+          <Canvas style={StyleSheet.absoluteFill}>
+            <EditedPhoto
+              image={image}
+              state={state}
+              frame={frame}
+              fonts={fonts}
+              look={look}
+              hiddenLayerId={hiddenLayerId}
+            />
+          </Canvas>
+          {children?.(frame)}
+        </View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { alignItems: 'center', justifyContent: 'center' },
+});
