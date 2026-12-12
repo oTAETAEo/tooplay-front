@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 
@@ -15,7 +15,11 @@ import { loadWorkingImage, readSkiaImage } from './skia-photo';
 
 jest.mock('./editor-canvas', () => {
   const { View } = jest.requireActual('react-native');
-  return { EditorCanvas: () => <View testID="editor-canvas" /> };
+  return {
+    EditorCanvas: ({ children }: { children?: (frame: object) => ReactNode }) => (
+      <View testID="editor-canvas">{children?.({ width: 300, height: 300 })}</View>
+    ),
+  };
 });
 jest.mock('./use-editor-assets', () => ({
   ...jest.requireActual('./use-editor-assets'),
@@ -232,4 +236,72 @@ test('시트의 취소는 시트를 연 때 편집으로 되돌린다', async ()
 
   expect(onEditsChange).toHaveBeenLastCalledWith({ [a.uri]: mono });
   expect(screen.getByRole('button', { name: '필터' })).toBeOnTheScreen();
+});
+
+const center = { x: 0.5, y: 0.5, scale: 1, rotation: 0 };
+const hello = {
+  id: 't1',
+  kind: 'text' as const,
+  text: '안녕',
+  color: 'white' as const,
+  transform: center,
+};
+
+test('텍스트: 글자와 색을 고르고 완료하면 사진 가운데에 글자를 놓는다', async () => {
+  const a = photo('a');
+  await renderEditor([a]);
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '텍스트' }));
+  await user.type(screen.getByPlaceholderText('글자 입력'), '오늘 라이딩');
+  await user.press(screen.getByRole('button', { name: '노랑' }));
+  await user.press(screen.getByRole('button', { name: '완료' }));
+
+  expect(onEditsChange).toHaveBeenLastCalledWith({
+    [a.uri]: {
+      ...INITIAL_EDIT,
+      layers: [
+        {
+          id: expect.any(String),
+          kind: 'text',
+          text: '오늘 라이딩',
+          color: 'yellow',
+          transform: center,
+        },
+      ],
+    },
+  });
+  expect(screen.queryByPlaceholderText('글자 입력')).toBeNull();
+});
+
+test('텍스트: 비워 두고 완료하면 아무것도 놓지 않는다', async () => {
+  await renderEditor([photo('a')]);
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '텍스트' }));
+  await user.press(screen.getByRole('button', { name: '완료' }));
+
+  expect(onEditsChange).not.toHaveBeenCalled();
+});
+
+test('놓인 글자는 고치기로 다시 열고, 지우기로 뺀다', async () => {
+  const a = photo('a');
+  await renderEditor([a], { [a.uri]: { ...INITIAL_EDIT, layers: [hello] } });
+  const user = userEvent.setup();
+  const layer = screen.getByLabelText('글자: 안녕');
+
+  await fireEvent(layer, 'accessibilityAction', { nativeEvent: { actionName: 'edit' } });
+  const input = screen.getByPlaceholderText('글자 입력');
+  expect(input).toHaveDisplayValue('안녕');
+  await user.clear(input);
+  await user.type(input, '반가워');
+  await user.press(screen.getByRole('button', { name: '완료' }));
+  expect(onEditsChange).toHaveBeenLastCalledWith({
+    [a.uri]: { ...INITIAL_EDIT, layers: [{ ...hello, text: '반가워' }] },
+  });
+
+  await fireEvent(screen.getByLabelText('글자: 안녕'), 'accessibilityAction', {
+    nativeEvent: { actionName: 'remove' },
+  });
+  expect(onEditsChange).toHaveBeenLastCalledWith({ [a.uri]: { ...INITIAL_EDIT, layers: [] } });
 });
