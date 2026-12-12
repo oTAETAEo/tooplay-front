@@ -23,17 +23,17 @@ describe('팔로우 목록 API', () => {
       .mockResolvedValueOnce({ followings: [user], nextCursor: null, hasNext: false, size: 20 })
       .mockResolvedValueOnce({ friends: [user], nextCursor: null, hasNext: false, size: 20 });
 
-    await expect(getFollowList('followers', {})).resolves.toEqual({
+    await expect(getFollowList('me', 'followers', {})).resolves.toEqual({
       items: [user],
       nextCursor: 5,
       hasNext: true,
     });
-    await expect(getFollowList('followings', {})).resolves.toEqual({
+    await expect(getFollowList('me', 'followings', {})).resolves.toEqual({
       items: [user],
       nextCursor: null,
       hasNext: false,
     });
-    await expect(getFollowList('friends', {})).resolves.toEqual({
+    await expect(getFollowList('me', 'friends', {})).resolves.toEqual({
       items: [user],
       nextCursor: null,
       hasNext: false,
@@ -50,14 +50,39 @@ describe('팔로우 목록 API', () => {
   test('검색어는 앞뒤 공백을 빼고, 비면 보내지 않는다', async () => {
     mockApi.get.mockResolvedValue({ followers: [], nextCursor: null, hasNext: false, size: 20 });
 
-    await getFollowList('followers', { keyword: '  ab ', cursor: 5 });
-    await getFollowList('followers', { keyword: '   ' });
+    await getFollowList('me', 'followers', { keyword: '  ab ', cursor: 5 });
+    await getFollowList('me', 'followers', { keyword: '   ' });
 
     expect(mockApi.get).toHaveBeenNthCalledWith(1, '/api/v1/users/me/followers', {
       params: { keyword: 'ab', cursor: 5, size: 20 },
     });
     const secondParams = (mockApi.get.mock.calls[1][1] as { params: object }).params;
     expect(secondParams).not.toHaveProperty('keyword');
+  });
+
+  test('남의 목록은 /api/v1/users/{userId}/{탭}이고 members를 items로, 문자열 커서를 그대로 넘긴다', async () => {
+    mockApi.get.mockResolvedValue({ members: [user], nextCursor: 'YWJj', hasNext: true });
+
+    await expect(
+      getFollowList(42, 'followings', { keyword: ' 민 ', cursor: 'eHl6' }),
+    ).resolves.toEqual({
+      items: [user],
+      nextCursor: 'YWJj',
+      hasNext: true,
+    });
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/users/42/followings', {
+      params: { keyword: '민', cursor: 'eHl6', size: 20 },
+    });
+  });
+
+  test('남의 목록에 members가 없으면 빈 목록', async () => {
+    mockApi.get.mockResolvedValue({ nextCursor: null, hasNext: false });
+
+    await expect(getFollowList(42, 'friends', {})).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+      hasNext: false,
+    });
   });
 
   test('unfollow는 DELETE /api/v1/users/{id}/unfollow, removeFollower는 DELETE /api/v1/users/me/followers/{id}', async () => {

@@ -2,29 +2,45 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 
-import { meKeys } from '@/shared/api/me';
+import { getMyProfile, meKeys, type MyProfile } from '@/shared/api/me';
+import { getUserProfile, userKeys } from '@/shared/api/user';
 
 import { getFollowList, removeFollower, unfollow } from './api';
-import type { FollowPage, FollowTab } from './types';
+import type { FollowCursor, FollowOwner, FollowPage, FollowTab } from './types';
 
-type FollowListData = InfiniteData<FollowPage, number | undefined>;
+type FollowListData = InfiniteData<FollowPage, FollowCursor | undefined>;
 
 export const followKeys = {
   all: ['follows'] as const,
-  tab: (tab: FollowTab) => [...followKeys.all, tab] as const,
-  list: (tab: FollowTab, keyword: string) => [...followKeys.tab(tab), keyword] as const,
+  tab: (owner: FollowOwner, tab: FollowTab) => [...followKeys.all, owner, tab] as const,
+  list: (owner: FollowOwner, tab: FollowTab, keyword: string) =>
+    [...followKeys.tab(owner, tab), keyword] as const,
 };
 
+/**
+ * 목록 주인의 제목(닉네임)과 숫자. 내 목록이면 내 정보, 남의 목록이면 그 회원의 머리다.
+ * 프로필 화면과 같은 키라 프로필에서 열면 바로 보인다.
+ */
+export function useFollowOwner(owner: FollowOwner): UseQueryResult<MyProfile> {
+  return useQuery<MyProfile>(
+    owner === 'me'
+      ? { queryKey: meKeys.me(), queryFn: getMyProfile }
+      : { queryKey: userKeys.profile(owner), queryFn: () => getUserProfile(owner) },
+  );
+}
+
 /** 탭 하나의 목록. 검색어마다 따로 캐시하고, 끝은 hasNext로 판단한다. */
-export function useFollowList(tab: FollowTab, keyword: string) {
+export function useFollowList(owner: FollowOwner, tab: FollowTab, keyword: string) {
   return useInfiniteQuery({
-    queryKey: followKeys.list(tab, keyword),
-    queryFn: ({ pageParam }) => getFollowList(tab, { keyword, cursor: pageParam }),
-    initialPageParam: undefined as number | undefined,
+    queryKey: followKeys.list(owner, tab, keyword),
+    queryFn: ({ pageParam }) => getFollowList(owner, tab, { keyword, cursor: pageParam }),
+    initialPageParam: undefined as FollowCursor | undefined,
     getNextPageParam: (last) =>
       last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
     // 검색어를 바꾸는 동안 목록이 로딩 화면으로 깜빡이지 않게 앞 결과를 보여 둔다
@@ -33,7 +49,7 @@ export function useFollowList(tab: FollowTab, keyword: string) {
 }
 
 /**
- * 팔로워 탭은 나를 팔로우하는 사람을 지우고(removeFollower), 팔로잉 탭은 언팔로우한다.
+ * 내 목록에서만 쓴다. 팔로워 탭은 나를 팔로우하는 사람을 지우고(removeFollower), 팔로잉 탭은 언팔로우한다.
  * 그 줄을 그 탭의 모든 검색어 목록에서 먼저 빼고, 실패하면 되돌린다.
  * 끝나면 세 탭 목록과 내 프로필 숫자를 다시 받는다(맞팔이었다면 친구 목록도 바뀐다).
  */
@@ -42,7 +58,7 @@ export function useRemoveFollow(
   { onError }: { onError?: (error: unknown) => void } = {},
 ) {
   const queryClient = useQueryClient();
-  const tabKey = followKeys.tab(tab);
+  const tabKey = followKeys.tab('me', tab);
 
   return useMutation({
     mutationFn: (userId: number) =>

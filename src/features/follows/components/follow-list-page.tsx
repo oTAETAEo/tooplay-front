@@ -15,7 +15,7 @@ import { useTheme } from '@/shared/theme';
 import { EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 
 import { useFollowList } from '../queries';
-import type { FollowTab, FollowUser } from '../types';
+import type { FollowOwner, FollowTab, FollowUser } from '../types';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '../use-debounced-value';
 import { FollowRow } from './follow-row';
 
@@ -24,15 +24,25 @@ const SEARCH_HEIGHT = 36;
 const SEARCH_ICON_SIZE = 20;
 
 type FollowListPageProps = {
+  /** 누구의 목록인지 */
+  owner: FollowOwner;
   tab: FollowTab;
   /** 가로 목록 한 장의 폭 */
   width: number;
-  /** 있으면 줄마다 X를 둔다. 친구 탭은 넘기지 않는다 */
+  /** 있으면 줄마다 X를 둔다. 친구 탭과 남의 목록은 넘기지 않는다 */
   onRemovePress?: (user: FollowUser) => void;
+  /** 줄을 누르면 부른다 */
+  onUserPress: (user: FollowUser) => void;
 };
 
 /** 탭 한 장. 검색어와 목록은 탭마다 따로 가진다. */
-export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProps) {
+export function FollowListPage({
+  owner,
+  tab,
+  width,
+  onRemovePress,
+  onUserPress,
+}: FollowListPageProps) {
   const { t } = useTranslation();
   const { colors, spacing, radius, layout, typography } = useTheme();
   const toast = useToast();
@@ -40,7 +50,7 @@ export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProp
 
   const [text, setText] = useState('');
   const keyword = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
-  const list = useFollowList(tab, keyword);
+  const list = useFollowList(owner, tab, keyword);
   // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다. X로 지운 뒤 목록을 다시 받을 때마다 켜면 목록이 출렁인다
   const [pulling, setPulling] = useState(false);
 
@@ -68,7 +78,12 @@ export function FollowListPage({ tab, width, onRemovePress }: FollowListPageProp
         data={users}
         keyExtractor={(item) => String(item.userId)}
         renderItem={({ item }) => (
-          <FollowRow user={item} removeLabel={removeLabel} onRemovePress={onRemovePress} />
+          <FollowRow
+            user={item}
+            removeLabel={removeLabel}
+            onRemovePress={onRemovePress}
+            onPress={onUserPress}
+          />
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
