@@ -12,6 +12,15 @@ import { createComment, deleteComment, getComments } from './api';
 import { CommentsSheetScreen } from './comments-sheet-screen';
 import { makeComment, makeCommentPage } from './test-utils/comment-fixture';
 
+const EMPTY_COUNTS = {
+  statusMsg: null,
+  followerCount: 0,
+  followingCount: 0,
+  friendCount: 0,
+  galleryCount: 0,
+  activityCount: 0,
+};
+
 jest.mock('./api', () => ({
   COMMENT_PAGE_SIZE: 20,
   COMMENT_MAX_LENGTH: 500,
@@ -35,7 +44,9 @@ const clients: QueryClient[] = [];
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(getMyProfile).mockResolvedValue({ nickName: '나', profileImage: null });
+  jest
+    .mocked(getMyProfile)
+    .mockResolvedValue({ nickName: '나', profileImage: null, ...EMPTY_COUNTS });
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 

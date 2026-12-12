@@ -2,10 +2,18 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from './client';
 
-/** GET /api/v1/users/me 중 화면에서 쓰는 값. 홈 머리와 댓글 입력창이 함께 쓴다. */
+/** GET /api/v1/users/me(UserDetailResponse). 홈 머리, 댓글 입력창, 프로필 탭이 함께 쓴다. */
 export type MyProfile = {
   nickName: string;
+  statusMsg: string | null;
   profileImage: string | null;
+  followerCount: number;
+  followingCount: number;
+  friendCount: number;
+  /** 갤러리의 사진·영상 개수(글 수가 아니다) */
+  galleryCount: number;
+  /** 운동 기록 수 */
+  activityCount: number;
 };
 
 export function getMyProfile() {

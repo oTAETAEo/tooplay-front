@@ -18,6 +18,15 @@ import { getHomeFeed, likePost } from './api';
 import { HomeScreen } from './home-screen';
 import { makePage, makePost } from './test-utils/home-fixture';
 
+const EMPTY_COUNTS = {
+  statusMsg: null,
+  followerCount: 0,
+  followingCount: 0,
+  friendCount: 0,
+  galleryCount: 0,
+  activityCount: 0,
+};
+
 jest.mock('./api', () => ({
   HOME_FEED_PAGE_SIZE: 20,
   getHomeFeed: jest.fn(),
@@ -52,7 +61,7 @@ const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
-  mockGetMyProfile.mockResolvedValue({ nickName: '나', profileImage: null });
+  mockGetMyProfile.mockResolvedValue({ nickName: '나', profileImage: null, ...EMPTY_COUNTS });
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 

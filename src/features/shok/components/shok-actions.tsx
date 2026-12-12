@@ -1,10 +1,10 @@
-import { Platform, Pressable, Share, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatCount } from '@/shared/lib/number-format';
 import { openPostComments } from '@/shared/lib/post-routes';
 import { useTheme } from '@/shared/theme';
-import { AppText, Icon, type IconName } from '@/shared/ui';
+import { AppText, ICON_SHADOW_RADIUS, Icon, iconShadow, type IconName } from '@/shared/ui';
 
 import type { ShokPost } from '../types';
 
@@ -12,8 +12,6 @@ import type { ShokPost } from '../types';
 const ICON_SIZE = 30;
 /** 버튼 사이 간격 */
 const GAP = 18;
-/** 아이콘 아래 그림자 퍼짐. 흰 미디어 위에서도 아이콘 테두리가 보일 만큼만 옅게 */
-const SHADOW_RADIUS = 3;
 
 type ShokActionsProps = {
   post: ShokPost;
@@ -61,24 +59,6 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
   );
 }
 
-/**
- * 흰 아이콘 둘레의 옅은 그림자. iOS는 배경 없는 뷰의 그림자가 내용(아이콘) 모양을 따른다.
- * Android는 그림자 속성이 배경이 있어야 그려져서 filter의 dropShadow를 쓴다.
- */
-function iconShadow(color: string): ViewStyle {
-  return Platform.select<ViewStyle>({
-    ios: {
-      shadowColor: color,
-      shadowOpacity: 1,
-      shadowRadius: SHADOW_RADIUS,
-      shadowOffset: { width: 0, height: 1 },
-    },
-    default: {
-      filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: SHADOW_RADIUS, color } }],
-    },
-  });
-}
-
 type ActionButtonProps = {
   icon: IconName;
   iconColor?: string;
@@ -115,5 +95,5 @@ function ActionButton({ icon, iconColor, label, count, onPress }: ActionButtonPr
 const styles = StyleSheet.create({
   column: { alignItems: 'center', gap: GAP },
   action: { alignItems: 'center', gap: 2 },
-  count: { textShadowOffset: { width: 0, height: 1 }, textShadowRadius: SHADOW_RADIUS },
+  count: { textShadowOffset: { width: 0, height: 1 }, textShadowRadius: ICON_SHADOW_RADIUS },
 });
