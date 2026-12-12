@@ -1,0 +1,101 @@
+const { describe, expect, it } = require('@jest/globals');
+
+const {
+  APP_RELATIVE_PATH,
+  findInspectorPage,
+  pickAppPath,
+  pickPort,
+  simulatorName,
+} = require('./dev-sim-lib');
+
+describe('simulatorName', () => {
+  it('worktree 폴더 이름을 붙인다', () => {
+    expect(
+      simulatorName(
+        '/Users/me/tooplay-front/.claude/worktrees/quirky-noyce-5cbc65',
+        '/Users/me/tooplay-front',
+      ),
+    ).toBe('tooplay-quirky-noyce-5cbc65');
+  });
+
+  it('메인 체크아웃은 main으로 부른다', () => {
+    expect(simulatorName('/Users/me/tooplay-front', '/Users/me/tooplay-front')).toBe(
+      'tooplay-main',
+    );
+  });
+
+  it('기기 이름에 쓰기 곤란한 글자는 -로 바꾼다', () => {
+    expect(simulatorName('/x/my work tree', '/y')).toBe('tooplay-my-work-tree');
+  });
+});
+
+describe('pickPort', () => {
+  it('시작 포트부터 비어 있는 첫 포트를 고른다', () => {
+    const busy = new Set([8081, 8082, 8083, 8085]);
+    expect(pickPort(8081, (port) => busy.has(port))).toBe(8084);
+  });
+
+  it('범위 안에 빈 포트가 없으면 에러를 던진다', () => {
+    expect(() => pickPort(8081, () => true, 3)).toThrow('8081-8083');
+  });
+});
+
+describe('pickAppPath', () => {
+  const topLevel = '/r/.claude/worktrees/a';
+  const mainTopLevel = '/r';
+  const derivedData = [
+    {
+      workspacePath: '/r/.claude/worktrees/b/ios/tooplayfront.xcworkspace',
+      appPath: '/dd/b',
+      mtimeMs: 300,
+    },
+    { workspacePath: '/r/ios/tooplayfront.xcworkspace', appPath: '/dd/main', mtimeMs: 100 },
+    {
+      workspacePath: '/r/.claude/worktrees/a/ios/tooplayfront.xcworkspace',
+      appPath: '/dd/a',
+      mtimeMs: 50,
+    },
+  ];
+  const mtimeOf = () => 200;
+  const pick = (overrides) =>
+    pickAppPath({ topLevel, mainTopLevel, derivedData, exists: () => true, mtimeOf, ...overrides });
+
+  it('직접 준 경로를 가장 먼저 쓴다', () => {
+    expect(pick({ explicit: '/given.app' })).toBe('/given.app');
+  });
+
+  it('이 worktree에서 빌드한 앱을 먼저 고른다(ios/build, DerivedData 순)', () => {
+    expect(pick({})).toBe(`${topLevel}/${APP_RELATIVE_PATH}`);
+    expect(pick({ exists: (p) => p.startsWith('/dd/') })).toBe('/dd/a');
+  });
+
+  it('이 worktree 빌드가 없으면 메인 체크아웃 빌드를 포함해 가장 최근 빌드를 고른다', () => {
+    const others = derivedData.slice(0, 2);
+    expect(pick({ derivedData: others, exists: (p) => p.startsWith('/dd/') })).toBe('/dd/b');
+    expect(
+      pick({
+        derivedData: others,
+        mtimeOf: () => 400,
+        exists: (p) => p !== `${topLevel}/${APP_RELATIVE_PATH}`,
+      }),
+    ).toBe(`${mainTopLevel}/${APP_RELATIVE_PATH}`);
+  });
+
+  it('찾지 못하면 null', () => {
+    expect(pick({ derivedData: [], exists: () => false })).toBeNull();
+  });
+});
+
+describe('findInspectorPage', () => {
+  const page = { appId: 'com.tooplay.front', deviceName: 'tooplay-a' };
+
+  it('이 시뮬레이터 이름과 번들 ID가 같은 페이지를 찾는다', () => {
+    expect(findInspectorPage([page], 'tooplay-a', 'com.tooplay.front')).toBe(page);
+  });
+
+  it('다른 기기나 다른 앱이면 찾지 않는다', () => {
+    expect(findInspectorPage([page], 'iPhone 17 Pro', 'com.tooplay.front')).toBeUndefined();
+    expect(findInspectorPage([page], 'tooplay-a', 'com.other')).toBeUndefined();
+    expect(findInspectorPage(null, 'tooplay-a', 'com.tooplay.front')).toBeUndefined();
+  });
+});
