@@ -54,7 +54,8 @@
         {
           "RNMapboxMapsVersion": "11.33.0"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

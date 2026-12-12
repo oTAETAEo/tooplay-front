@@ -93,3 +93,40 @@ jest.mock('react-native-gifted-charts', () => {
     LineChart: (props: object) => createElement(View, { testID: 'line-chart', ...props }),
   };
 });
+
+// expo-video는 네이티브 플레이어라 테스트에서 돌지 않는다. useVideoPlayer는 play, pause를 jest.fn으로 가진 가짜 플레이어를
+// 컴포넌트마다 한 번 만들고, 만든 플레이어를 __players에 모은다(테스트에서 jest.requireMock('expo-video').__players로 본다).
+// VideoView는 props를 그대로 받는 View이고 testID "video-view"로 찾는다.
+type MockVideoPlayer = {
+  source: unknown;
+  muted: boolean;
+  loop: boolean;
+  play: jest.Mock;
+  pause: jest.Mock;
+};
+jest.mock('expo-video', () => {
+  const { createElement, useState } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const players: MockVideoPlayer[] = [];
+  const useVideoPlayer = (source: unknown, setup?: (player: MockVideoPlayer) => void) => {
+    const [player] = useState(() => {
+      const created: MockVideoPlayer = {
+        source,
+        muted: false,
+        loop: false,
+        play: jest.fn(),
+        pause: jest.fn(),
+      };
+      setup?.(created);
+      players.push(created);
+      return created;
+    });
+    return player;
+  };
+  return {
+    __esModule: true,
+    __players: players,
+    useVideoPlayer,
+    VideoView: (props: object) => createElement(View, { testID: 'video-view', ...props }),
+  };
+});
