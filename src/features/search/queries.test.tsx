@@ -137,10 +137,13 @@ test('useClearRecentSearches는 성공하면 두 캐시를 빈 목록으로 만�
   client.setQueryData(searchKeys.recent('preview'), page([1, 2]));
   client.setQueryData(searchKeys.recent('all'), allData([1, 2]));
   mockClear.mockResolvedValue({});
+  const cancelQueries = jest.spyOn(client, 'cancelQueries');
   const { result } = await renderHook(() => useClearRecentSearches(), { wrapper });
   await act(async () => {
     await result.current.mutateAsync();
   });
+  // 날아가는 최근 검색 요청이 지운 줄을 되살리지 못하게 먼저 취소한다
+  expect(cancelQueries).toHaveBeenCalledWith({ queryKey: searchKeys.recentAll() });
   expect(client.getQueryData<RecentSearchPage>(searchKeys.recent('preview'))?.items).toEqual([]);
   expect(
     client.getQueryData<InfiniteData<RecentSearchPage>>(searchKeys.recent('all'))?.pages[0]?.items,

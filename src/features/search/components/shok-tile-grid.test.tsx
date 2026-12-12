@@ -40,6 +40,15 @@ describe('ShokTileGrid', () => {
     expect(screen.queryByText('405만')).toBeNull();
   });
 
+  it('조회수가 보이는 칸은 접근성 이름에도 조회수를 넣는다', async () => {
+    await renderGrid([tile(1, 'VIDEO', 4_050_000), tile(2, 'PHOTO', 10)]);
+
+    expect(screen.getByTestId('shok-tile-1').props.accessibilityLabel).toBe(
+      '쇽 보기, 조회수 405만',
+    );
+    expect(screen.getByTestId('shok-tile-2').props.accessibilityLabel).toBe('쇽 보기');
+  });
+
   it('칸을 누르면 postId로 onPressTile을 부른다', async () => {
     const onPressTile = jest.fn();
     await renderGrid([tile(1, 'VIDEO', 10), tile(2, 'PHOTO', null)], onPressTile);

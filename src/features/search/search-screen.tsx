@@ -123,6 +123,7 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
   const onCancel = () => {
     setText('');
     setSubmitted('');
+    inputRef.current?.blur();
     Keyboard.dismiss();
     setMode('explore');
   };

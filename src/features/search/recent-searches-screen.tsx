@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import {
   useAllRecentSearches,
   useClearRecentSearches,
   useDeleteRecentSearch,
+  useRefreshSearchRelations,
 } from './queries';
 import type { RecentSearch, SearchUser } from './types';
 
@@ -44,6 +46,19 @@ export function RecentSearchesScreen({ onBack }: RecentSearchesScreenProps) {
   const addRecent = useAddRecentSearch();
   const deleteRecent = useDeleteRecentSearch({ onError: showError });
   const clearRecent = useClearRecentSearches({ onError: showError });
+
+  // 프로필에서 팔로우를 바꾸고 돌아오면 관계 표시가 맞게 다시 받는다. 처음 보일 때는 건너뛴다
+  const refreshRelations = useRefreshSearchRelations();
+  const focusedBefore = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedBefore.current) {
+        focusedBefore.current = true;
+        return;
+      }
+      refreshRelations();
+    }, [refreshRelations]),
+  );
 
   const items = uniqueByRecentId(recent.data?.pages.flatMap((page) => page.items) ?? []);
 

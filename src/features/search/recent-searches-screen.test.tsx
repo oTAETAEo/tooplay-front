@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render as rntlRender, screen, userEvent, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  render as rntlRender,
+  screen,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 import { Alert, type AlertButton } from 'react-native';
@@ -12,9 +18,18 @@ import { addRecentSearch, clearRecentSearches, deleteRecentSearch, getRecentSear
 import { RecentSearchesScreen } from './recent-searches-screen';
 import type { RecentSearchPage, SearchUser } from './types';
 
-jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), dismissTo: jest.fn() },
-}));
+// 화면이 다시 보이는 것을 흉내 낸다. 처음 그릴 때 한 번 부르고(첫 포커스), 테스트가 mockFocusAgain()으로 또 부른다.
+let mockFocusEffect: (() => void) | undefined;
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    router: { push: jest.fn(), dismissTo: jest.fn() },
+    useFocusEffect: (effect: () => void) => {
+      mockFocusEffect = effect;
+      useEffect(() => effect(), [effect]);
+    },
+  };
+});
 jest.mock('@/shared/lib/profile-routes', () => ({ openProfile: jest.fn() }));
 jest.mock('./api', () => ({
   getRecentSearches: jest.fn(),
@@ -58,6 +73,7 @@ function Providers({ children }: { children: ReactNode }) {
   );
 }
 
+const mockFocusAgain = () => act(() => mockFocusEffect?.());
 const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
 
 beforeAll(() => setupI18n('ko'));
@@ -120,6 +136,16 @@ describe('RecentSearchesScreen', () => {
     await waitFor(() =>
       expect(mockAddRecent).toHaveBeenCalledWith({ type: 'USER', userId: 7 }, expect.anything()),
     );
+  });
+
+  test('프로필에서 돌아와 다시 보이면 최근 검색을 다시 받는다(처음 보일 때는 건너뛴다)', async () => {
+    await render(<RecentSearchesScreen onBack={jest.fn()} />);
+    await screen.findByText('민지');
+    expect(mockGetRecent).toHaveBeenCalledTimes(1);
+
+    await mockFocusAgain();
+
+    await waitFor(() => expect(mockGetRecent).toHaveBeenCalledTimes(2));
   });
 
   test('뒤로 버튼은 onBack을 부른다', async () => {
