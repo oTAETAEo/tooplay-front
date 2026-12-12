@@ -32,7 +32,7 @@ export function ShokAuthor({ post, canFollow, onToggleFollow, onAuthorPress }: S
   const address = post.location?.address;
   const userId = post.author?.userId;
   const following = post.social?.isFollowing ?? false;
-  const inverse = { color: colors.textInverse };
+  const onMedia = { color: colors.mediaText };
 
   return (
     <View style={styles.row}>
@@ -52,16 +52,16 @@ export function ShokAuthor({ post, canFollow, onToggleFollow, onAuthorPress }: S
           style={[styles.avatarRing, { borderColor: colors.accent }]}
         />
         <View style={styles.texts}>
-          <AppText variant="m" numberOfLines={1} style={inverse}>
+          <AppText variant="m" numberOfLines={1} style={onMedia}>
             {post.author?.nickname ?? ''}
           </AppText>
-          <AppText variant="s" style={inverse}>
+          <AppText variant="s" style={onMedia}>
             {formatDateTimeDot(post.createdAt)}
           </AppText>
           {address ? (
             <View style={styles.address}>
-              <Icon name="locationOn" size={14} color={colors.textInverse} />
-              <AppText variant="xs" numberOfLines={1} style={[inverse, styles.shrink]}>
+              <Icon name="locationOn" size={14} color={colors.mediaText} />
+              <AppText variant="xs" numberOfLines={1} style={[onMedia, styles.shrink]}>
                 {address}
               </AppText>
             </View>
@@ -78,12 +78,12 @@ export function ShokAuthor({ post, canFollow, onToggleFollow, onAuthorPress }: S
           style={[
             styles.follow,
             {
-              borderColor: colors.textInverse,
+              borderColor: colors.mediaText,
               backgroundColor: following ? colors.mediaControl : undefined,
             },
           ]}
         >
-          <AppText variant="s" style={inverse}>
+          <AppText variant="s" style={onMedia}>
             {t(following ? 'shok.following' : 'shok.follow')}
           </AppText>
         </Pressable>

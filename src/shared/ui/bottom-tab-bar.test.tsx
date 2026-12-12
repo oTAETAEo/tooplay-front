@@ -69,7 +69,7 @@ describe('BottomTabBar', () => {
     });
     expect(screen.getByTestId('tab-icon-index-path', { includeHiddenElements: true })).toHaveProp(
       'fill',
-      svgFill(colors.light.textInverse),
+      svgFill(colors.light.mediaText),
     );
     expect(screen.getByTestId('tab-icon-shok-path', { includeHiddenElements: true })).toHaveProp(
       'fill',

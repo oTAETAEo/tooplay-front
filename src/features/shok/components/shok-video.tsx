@@ -74,7 +74,7 @@ export function ShokVideo({ media, active }: ShokVideoProps) {
       ) : null}
       {pausedByUser ? (
         <View style={styles.paused} pointerEvents="none">
-          <Icon name="playArrowFill" size={PAUSED_ICON_SIZE} color={colors.textInverse} />
+          <Icon name="playArrowFill" size={PAUSED_ICON_SIZE} color={colors.mediaText} />
         </View>
       ) : null}
     </Pressable>

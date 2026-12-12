@@ -29,7 +29,7 @@ export function ShokActions({ post, onToggleLike }: ShokActionsProps) {
     <View style={styles.column}>
       <ActionButton
         icon={liked ? 'favoriteFill' : 'favorite'}
-        iconColor={liked ? colors.accent : colors.textInverse}
+        iconColor={liked ? colors.accent : colors.mediaText}
         label={t(liked ? 'common.unlike' : 'common.like')}
         count={post.social?.likeCount ?? 0}
         onPress={() => onToggleLike(post.id, !liked)}
@@ -78,12 +78,12 @@ function ActionButton({ icon, iconColor, label, count, onPress }: ActionButtonPr
       style={styles.action}
     >
       <View style={iconShadow(colors.mediaShadow)}>
-        <Icon name={icon} size={ICON_SIZE} color={iconColor ?? colors.textInverse} />
+        <Icon name={icon} size={ICON_SIZE} color={iconColor ?? colors.mediaText} />
       </View>
       {count !== undefined ? (
         <AppText
           variant="xs"
-          style={[styles.count, { color: colors.textInverse, textShadowColor: colors.mediaShadow }]}
+          style={[styles.count, { color: colors.mediaText, textShadowColor: colors.mediaShadow }]}
         >
           {formatCount(count)}
         </AppText>

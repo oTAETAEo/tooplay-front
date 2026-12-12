@@ -44,7 +44,7 @@ export function BottomTabBar({
   const media = appearance === 'media';
   const background = media ? colors.mediaBackground : colors.surface;
   const border = media ? colors.mediaBorder : colors.border;
-  const iconColor = media ? colors.textInverse : colors.text;
+  const iconColor = media ? colors.mediaText : colors.text;
 
   return (
     <View

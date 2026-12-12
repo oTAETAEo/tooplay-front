@@ -56,8 +56,8 @@ export function ShokTile({ tile, width, onPress }: ShokTileProps) {
             iconShadow(colors.mediaShadow),
           ]}
         >
-          <Icon name="visibility" size={VIEW_ICON_SIZE} color={colors.textInverse} />
-          <AppText variant="xs" style={{ color: colors.textInverse }}>
+          <Icon name="visibility" size={VIEW_ICON_SIZE} color={colors.mediaText} />
+          <AppText variant="xs" style={{ color: colors.mediaText }}>
             {formatCompactCount(tile.viewCount ?? 0, language)}
           </AppText>
         </View>

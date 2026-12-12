@@ -63,7 +63,7 @@ export const ShokItem = memo(function ShokItem({
   const { colors } = useTheme();
   const title = post.activity?.title;
   const body = post.activity?.body;
-  const inverse = { color: colors.textInverse };
+  const onMedia = { color: colors.mediaText };
   const authorId = post.author?.userId;
 
   return (
@@ -109,12 +109,12 @@ export const ShokItem = memo(function ShokItem({
               style={styles.texts}
             >
               {title ? (
-                <AppText variant="m" numberOfLines={1} style={inverse}>
+                <AppText variant="m" numberOfLines={1} style={onMedia}>
                   {title}
                 </AppText>
               ) : null}
               {body ? (
-                <AppText variant="s" numberOfLines={2} style={inverse}>
+                <AppText variant="s" numberOfLines={2} style={onMedia}>
                   {body}
                 </AppText>
               ) : null}

@@ -67,7 +67,7 @@ export function ShokMedia({ media, width, height, active, preload, dotsTop }: Sh
       <PageDots
         count={media.length}
         index={index}
-        activeColor={colors.textInverse}
+        activeColor={colors.mediaText}
         inactiveColor={colors.mediaControl}
         style={[styles.dots, { top: dotsTop }]}
       />

@@ -62,7 +62,7 @@ export function ShokViewerPage({
   if (post.isError)
     return (
       <View style={[frame, styles.center]}>
-        <AppText variant="m" style={{ color: colors.textInverse }}>
+        <AppText variant="m" style={{ color: colors.mediaText }}>
           {t('shok.unavailable')}
         </AppText>
       </View>
