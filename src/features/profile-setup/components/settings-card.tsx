@@ -13,12 +13,15 @@ type SettingsCardProps = {
   note?: string;
 };
 
-/** 시안 "공개 설정", "GPS 숨김 설정" 카드: 테두리 카드 안에 제목 줄과 설정 줄들 */
+/**
+ * 시안 "공개 설정", "GPS 숨김 설정" 묶음: 제목 줄과 설정 줄들.
+ * 시안은 테두리 카드였지만 입력 칸을 밑줄로 바꾸면서 테두리 상자를 없앴다(줄 사이 구분선은 둔다).
+ */
 export function SettingsCard({ title, icon, iconColor, rows, note }: SettingsCardProps) {
-  const { colors, radius } = useTheme();
+  const { colors } = useTheme();
 
   return (
-    <View style={[styles.card, { borderColor: colors.border, borderRadius: radius.card }]}>
+    <View style={styles.card}>
       <View style={styles.header}>
         <Icon name={icon} color={iconColor} />
         <AppText variant="s" style={styles.title}>
@@ -44,8 +47,6 @@ export function SettingsCard({ title, icon, iconColor, rows, note }: SettingsCar
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
-    paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 8,
   },
