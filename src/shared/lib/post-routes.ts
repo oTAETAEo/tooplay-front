@@ -3,7 +3,8 @@ import { useCallback, useRef } from 'react';
 
 /**
  * 글 화면으로 가는 길. 홈 피드, 쇽, 글 상세가 같은 경로와 파라미터로 열도록 한 곳에 둔다.
- * 경로 파일은 app/post/[postId]/index.tsx(글 상세), app/post/[postId]/comments.tsx(댓글 시트)다.
+ * 경로 파일은 app/post/[postId]/index.tsx(글 상세), app/post/[postId]/comments.tsx(댓글 시트),
+ * app/post/[postId]/menu.tsx(더 보기 메뉴 시트)다.
  */
 
 /** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
@@ -42,5 +43,16 @@ export function openPostComments({ postId, authorId, authorName, overMedia }: Co
       authorName: authorName ?? '',
       ...(overMedia ? { overMedia: '1' } : {}),
     },
+  });
+}
+
+/**
+ * ⋮ 버튼의 메뉴 시트를 연다. 라우트 파일이 작성자 id와 내 id를 비교해 내 글 메뉴(수정·아카이브·영구 삭제)나
+ * 남의 글 메뉴(신고)를 보인다.
+ */
+export function openPostMenu({ postId, authorId }: { postId: number; authorId?: number | null }) {
+  router.push({
+    pathname: '/post/[postId]/menu',
+    params: { postId: String(postId), authorId: String(authorId ?? '') },
   });
 }

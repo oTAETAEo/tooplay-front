@@ -15,9 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/shared/api/client';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
-import { openPostComments } from '@/shared/lib/post-routes';
+import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { useAppActive } from '@/shared/lib/use-app-active';
+import { useLeaveWhenPostRemoved } from '@/shared/lib/use-leave-when-post-removed';
 import { layout, useTheme } from '@/shared/theme';
 import {
   AppText,
@@ -92,6 +93,8 @@ export function PostDetailScreen({
 
   const detail = usePostDetail(postId);
   useRecordView(postId);
+  // 메뉴 시트에서 이 글을 아카이브하거나 지우면 시트가 닫힌 뒤 이 화면도 닫는다
+  useLeaveWhenPostRemoved(postId, onBack);
   const toggleLike = useToggleDetailLike({
     onError: (error) => toast.show(getErrorMessage(error)),
     onLikedChange,
@@ -213,6 +216,7 @@ export function PostDetailScreen({
               createdAt={post.created_at}
               address={post.location}
               onAuthorPress={authorId != null ? () => openProfile(authorId) : undefined}
+              onMorePress={() => openPostMenu({ postId, authorId })}
             />
           </View>
           {post.title || post.content ? (

@@ -5,6 +5,7 @@ import jaErrors from './locales/ja/errors.json';
 import jaFollows from './locales/ja/follows.json';
 import jaHome from './locales/ja/home.json';
 import jaPostDetail from './locales/ja/postDetail.json';
+import jaPostMenu from './locales/ja/postMenu.json';
 import jaProfile from './locales/ja/profile.json';
 import jaProfileSetup from './locales/ja/profileSetup.json';
 import jaSearch from './locales/ja/search.json';
@@ -17,6 +18,7 @@ import koErrors from './locales/ko/errors.json';
 import koFollows from './locales/ko/follows.json';
 import koHome from './locales/ko/home.json';
 import koPostDetail from './locales/ko/postDetail.json';
+import koPostMenu from './locales/ko/postMenu.json';
 import koProfile from './locales/ko/profile.json';
 import koProfileSetup from './locales/ko/profileSetup.json';
 import koSearch from './locales/ko/search.json';
@@ -37,6 +39,7 @@ export const resources = {
       terms: koTerms,
       profileSetup: koProfileSetup,
       postDetail: koPostDetail,
+      postMenu: koPostMenu,
       shok: koShok,
       search: koSearch,
       profile: koProfile,
@@ -53,6 +56,7 @@ export const resources = {
       terms: jaTerms,
       profileSetup: jaProfileSetup,
       postDetail: jaPostDetail,
+      postMenu: jaPostMenu,
       shok: jaShok,
       search: jaSearch,
       profile: jaProfile,

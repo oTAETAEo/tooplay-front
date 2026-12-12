@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { OPEN_POST_LOCK_MS, openPostComments, useOpenPost } from './post-routes';
+import { OPEN_POST_LOCK_MS, openPostComments, openPostMenu, useOpenPost } from './post-routes';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -51,6 +51,24 @@ describe('openPostComments', () => {
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/post/[postId]/comments',
       params: { postId: '3', authorId: '', authorName: '' },
+    });
+  });
+});
+
+describe('openPostMenu', () => {
+  test('글 id와 작성자 id를 들고 메뉴 시트를 연다', () => {
+    openPostMenu({ postId: 3, authorId: 9 });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/menu',
+      params: { postId: '3', authorId: '9' },
+    });
+  });
+
+  test('작성자를 모르면 빈 값으로 넘긴다', () => {
+    openPostMenu({ postId: 3, authorId: null });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]/menu',
+      params: { postId: '3', authorId: '' },
     });
   });
 });

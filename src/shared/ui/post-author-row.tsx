@@ -21,6 +21,8 @@ type PostAuthorRowProps = {
   addressFallback?: string;
   /** 사진과 닉네임을 누르면 부른다(작성자 프로필 열기). 없으면 누를 수 없다 */
   onAuthorPress?: () => void;
+  /** ⋮ 버튼을 누르면 부른다(글 메뉴 시트 열기) */
+  onMorePress?: () => void;
 };
 
 /** 글 머리: 작성자 사진, 닉네임, 작성 시각과 위치, 더 보기 버튼. 홈 피드와 글 상세가 같이 쓴다. */
@@ -31,6 +33,7 @@ export function PostAuthorRow({
   address,
   addressFallback,
   onAuthorPress,
+  onMorePress,
 }: PostAuthorRowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -66,10 +69,10 @@ export function PostAuthorRow({
           ) : null}
         </View>
       </Pressable>
-      {/* 메뉴(신고, 수정 등)는 아직 없다 */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.moreOptions')}
+        onPress={onMorePress}
         hitSlop={8}
         style={styles.more}
       >
