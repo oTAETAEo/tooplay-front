@@ -26,11 +26,25 @@ type BottomTabBarProps = {
   items: BottomTabItem[];
   activeKey: string;
   onPress: (key: string) => void;
+  /**
+   * default: 흰 바탕(테마를 따름). media: 쇽처럼 어두운 미디어 화면 아래에 붙을 때의 어두운 바탕.
+   * media는 라이트, 다크 모드와 상관없이 항상 어둡다(사용자 결정, 2026-12-12)
+   */
+  appearance?: 'default' | 'media';
 };
 
-export function BottomTabBar({ items, activeKey, onPress }: BottomTabBarProps) {
+export function BottomTabBar({
+  items,
+  activeKey,
+  onPress,
+  appearance = 'default',
+}: BottomTabBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const media = appearance === 'media';
+  const background = media ? colors.mediaBackground : colors.surface;
+  const border = media ? colors.mediaBorder : colors.border;
+  const iconColor = media ? colors.textInverse : colors.text;
 
   return (
     <View
@@ -40,8 +54,8 @@ export function BottomTabBar({ items, activeKey, onPress }: BottomTabBarProps) {
         styles.bar,
         {
           paddingBottom: insets.bottom,
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: background,
+          borderTopColor: border,
         },
       ]}
     >
@@ -57,9 +71,10 @@ export function BottomTabBar({ items, activeKey, onPress }: BottomTabBarProps) {
             style={styles.tab}
           >
             <Icon
+              testID={`tab-icon-${item.key}`}
               name={item.icon}
               size={ICON_SIZE}
-              color={selected ? colors.accent : colors.text}
+              color={selected ? colors.accent : iconColor}
             />
           </Pressable>
         );

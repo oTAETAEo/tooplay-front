@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   View,
@@ -15,9 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
 import { useTheme } from '@/shared/theme';
-import { EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
+import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
-import { SHOK_CONTROL_SIZE } from './components/shok-actions';
 import { ShokItem } from './components/shok-item';
 import { useShokFeed, useToggleFollow, useToggleShokLike } from './queries';
 import type { ShokPost } from './types';
@@ -25,13 +23,8 @@ import { useAppActive } from './use-app-active';
 
 /** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
 const OPEN_LOCK_MS = 1000;
-/**
- * 시안(shok-mockup.png, 2.5배)에서 소리 버튼 원의 위쪽은 상태 표시줄 아래 약 5pt다
- * (원 위쪽 122px ÷ 2.5 = 49, 시안 기기의 상태 표시줄 약 44)
- */
-const CONTROL_TOP_GAP = 5;
-/** 시안 소리 버튼 오른쪽 여백 147px ÷ 2.5 ≈ 59. 오른쪽 버튼 줄(16)보다 안쪽이다(검색 버튼을 뺀 자리) */
-const MUTE_RIGHT = 16;
+/** 미디어가 여러 장일 때 장 위치 점을 상태 표시줄 아래 이만큼 띄운다 */
+const DOTS_TOP_GAP = 12;
 /** 댓글 시트 경로. 시트는 쇽 위에 반쯤 겹쳐 떠서, 열려 있어도 뒤의 쇽은 보인다 */
 const COMMENTS_SHEET_PATH = /^\/post\/[^/]+\/comments$/;
 /** 화면에 반쯤 넘게 보이는 글을 지금 글로 본다 */
@@ -68,12 +61,10 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
   const toggleFollow = useToggleFollow({ onError: showMutationError });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeIndex, setActiveIndex] = useState(0);
-  // 시안처럼 처음에는 소리를 끈 채로 재생한다
-  const [muted, setMuted] = useState(true);
   const lastOpenAt = useRef(-Infinity);
 
   const posts = uniqueById(feed.data?.pages.flatMap((page) => page.activitySimples) ?? []);
-  const controlTop = insets.top + CONTROL_TOP_GAP;
+  const dotsTop = insets.top + DOTS_TOP_GAP;
 
   // FlatList는 이 콜백이 바뀌면 에러를 낸다. 한 번만 만든다.
   const onViewableItemsChanged = useCallback<ViewableItemsChanged>(({ viewableItems }) => {
@@ -130,15 +121,14 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
             height={size.height}
             active={visible && index === activeIndex}
             preload={Math.abs(index - activeIndex) <= 1}
-            muted={muted}
             canFollow={item.social != null && item.author?.userId !== myUserId}
-            dotsTop={controlTop + SHOK_CONTROL_SIZE / 2}
+            dotsTop={dotsTop}
             onToggleLike={(postId, liked) => toggleLike.mutate({ postId, liked })}
             onToggleFollow={(userId, following) => toggleFollow.mutate({ userId, following })}
             onOpen={openPost}
           />
         )}
-        extraData={`${activeIndex}-${visible}-${muted}`}
+        extraData={`${activeIndex}-${visible}`}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         decelerationRate="fast"
@@ -165,7 +155,7 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
               feed.refetch().then(showError);
             }}
             tintColor={colors.textInverse}
-            progressViewOffset={controlTop}
+            progressViewOffset={insets.top}
           />
         }
       />
@@ -188,20 +178,6 @@ export function ShokScreen({ myUserId }: ShokScreenProps) {
           pointerEvents="none"
         />
       ) : null}
-      {posts.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(muted ? 'shok.unmute' : 'shok.mute')}
-          onPress={() => setMuted((value) => !value)}
-          hitSlop={8}
-          style={[
-            styles.mute,
-            { top: controlTop, right: MUTE_RIGHT, backgroundColor: colors.mediaControl },
-          ]}
-        >
-          <Icon name={muted ? 'noSound' : 'volumeUp'} size={22} color={colors.textInverse} />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -210,14 +186,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   state: { flex: 1 },
   nextPage: { position: 'absolute', left: 0, right: 0, bottom: 16 },
-  mute: {
-    position: 'absolute',
-    width: SHOK_CONTROL_SIZE,
-    height: SHOK_CONTROL_SIZE,
-    borderRadius: SHOK_CONTROL_SIZE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });
 
 /**
