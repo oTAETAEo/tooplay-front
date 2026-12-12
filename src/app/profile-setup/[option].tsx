@@ -10,7 +10,7 @@ export default function ProfileOptionSheetRoute() {
   // 가입 흐름은 다크용 그림이 나올 때까지 라이트로 고정한다(ADR-0005)
   return (
     <ColorSchemeOverride scheme="light">
-      <OptionSheetScreen option={option} value={value} />
+      <OptionSheetScreen option={option} value={value} returnTo="/profile-setup" />
     </ColorSchemeOverride>
   );
 }
