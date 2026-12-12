@@ -13,7 +13,7 @@ import { connectShokToFollowChanges } from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
 import { setupI18n } from '@/shared/i18n';
-import { colors, fontAssets, radius } from '@/shared/theme';
+import { colors, fontAssets, radius, useTheme } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
 // 네이티브 스플래시가 저절로 사라지지 않게 잡아 둔다. AppSplash가 준비되면 직접 내린다.
@@ -28,10 +28,24 @@ connectShokToFollowChanges(queryClient);
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
+// 프로필 선택 시트(가입, 편집)가 함께 쓰는 formSheet 옵션.
+// 시트가 내용 아래에 더하는 안전 영역도 시트 바탕색(surface)으로 칠한다
+function optionSheetOptions(surface: string) {
+  return {
+    presentation: 'formSheet',
+    sheetAllowedDetents: 'fitToContents',
+    sheetGrabberVisible: true,
+    sheetCornerRadius: radius.lg,
+    contentStyle: { backgroundColor: surface },
+  } as const;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const status = useSessionStore((state) => state.status);
   const [splashDone, setSplashDone] = useState(false);
+  // 편집 화면의 선택 시트는 기기 설정(라이트/다크)을 따른다
+  const { colors: themeColors } = useTheme();
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
   // 스플래시 동안 키체인의 리프레시 토큰으로 로그인 상태를 복구한다.
@@ -91,6 +105,16 @@ export default function RootLayout() {
                 {/* 검색 탭 격자에서 연 쇽 이어 보기. 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
                   지도가 없으니 iOS 26의 화면 아무 데서나 옆으로 밀어 뒤로 가기를 그대로 둔다 */}
                 <Stack.Screen name="shok/[postId]" options={{ animation: 'slide_from_right' }} />
+                {/* 프로필 탭의 "프로필 편집"으로 여는 화면. 탭 위에 쌓여 오른쪽에서 밀려 들어오고,
+                  공개 범위 같은 선택은 가입 화면과 같은 시트로 고른다 */}
+                <Stack.Screen
+                  name="profile-edit/index"
+                  options={{ animation: 'slide_from_right' }}
+                />
+                <Stack.Screen
+                  name="profile-edit/[option]"
+                  options={optionSheetOptions(themeColors.surface)}
+                />
               </Stack.Protected>
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="login" />
@@ -107,17 +131,10 @@ export default function RootLayout() {
                 />
                 {/* 약관 동의 다음 단계. 가입완료를 누르면 로그인 상태가 되어 홈으로 넘어간다 */}
                 <Stack.Screen name="profile-setup/index" />
+                {/* 가입 흐름은 라이트로 고정이라 기기 설정과 상관없이 라이트 색을 쓴다(ADR-0005) */}
                 <Stack.Screen
                   name="profile-setup/[option]"
-                  options={{
-                    presentation: 'formSheet',
-                    sheetAllowedDetents: 'fitToContents',
-                    sheetGrabberVisible: true,
-                    sheetCornerRadius: radius.lg,
-                    // 시트가 내용 아래에 더하는 안전 영역도 흰색으로 칠한다.
-                    // 가입 흐름은 라이트로 고정이라 기기 설정과 상관없이 라이트 색을 쓴다(ADR-0005)
-                    contentStyle: { backgroundColor: colors.light.surface },
-                  }}
+                  options={optionSheetOptions(colors.light.surface)}
                 />
               </Stack.Protected>
             </Stack>

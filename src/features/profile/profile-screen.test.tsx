@@ -198,13 +198,13 @@ describe('ProfileScreen', () => {
     expect(screen.getAllByText('문제가 발생했어요. 잠시 후 다시 시도해 주세요.')).toHaveLength(1);
   });
 
-  test('프로필 편집을 누르면 준비 중이라고 알린다', async () => {
+  test('프로필 편집을 누르면 편집 화면을 연다', async () => {
     const user = userEvent.setup();
     await render(<ProfileScreen />);
 
     await user.press(await screen.findByRole('button', { name: '프로필 편집' }));
 
-    expect(await screen.findByText('준비 중이에요')).toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith('/profile-edit');
   });
 
   test.each([

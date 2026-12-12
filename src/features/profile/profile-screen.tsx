@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useMyProfile } from '@/shared/api/me';
-import { useToast } from '@/shared/ui';
 
 import { ProfileView } from './components/profile-view';
 import { useMyProfileGrid } from './queries';
@@ -18,7 +17,6 @@ type ProfileScreenProps = {
  */
 export function ProfileScreen({ onBack }: ProfileScreenProps) {
   const { t } = useTranslation();
-  const toast = useToast();
   const profile = useMyProfile();
   const grid = useMyProfileGrid();
 
@@ -29,7 +27,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
       action={{
         label: t('profile.editProfile'),
         tone: 'secondary',
-        onPress: () => toast.show(t('common.comingSoon')),
+        onPress: () => router.push('/profile-edit'),
       }}
       onStatPress={(tab) => router.push({ pathname: '/follows', params: { tab } })}
       onBack={onBack}
