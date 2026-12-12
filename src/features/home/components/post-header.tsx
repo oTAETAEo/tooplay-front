@@ -33,15 +33,13 @@ export function PostHeader({ post }: { post: HomePost }) {
         <AppText variant="xs" tone="secondary">
           {formatDateTimeDot(post.createdAt)}
         </AppText>
-        {/* 위치는 시각 아래 줄에 둔다 */}
-        {address ? (
-          <View style={styles.address}>
-            <Icon name="locationOn" size={12} color={colors.textSecondary} />
-            <AppText variant="xs" tone="secondary" numberOfLines={1} style={styles.shrink}>
-              {address}
-            </AppText>
-          </View>
-        ) : null}
+        {/* 위치는 시각 아래 줄에 둔다. 주소가 없어도 줄을 남겨 카드 높이를 맞춘다 */}
+        <View style={styles.address}>
+          <Icon name="locationOn" size={12} color={colors.textSecondary} />
+          <AppText variant="xs" tone="secondary" numberOfLines={1} style={styles.shrink}>
+            {address || t('home.unknownLocation')}
+          </AppText>
+        </View>
       </View>
       {/* 메뉴(신고, 수정 등)는 아직 없다 */}
       <Pressable
