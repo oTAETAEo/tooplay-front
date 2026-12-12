@@ -15,3 +15,9 @@ export function isMe(authorId: number | null | undefined, myUserId: number | nul
 export function openProfile(userId: number) {
   router.push({ pathname: '/user/[userId]', params: { userId: String(userId) } });
 }
+
+/** 프로필 라우트의 `[userId]` 파라미터(문자열)를 id로 바꾼다. 빈 값이나 양의 정수가 아니면 null */
+export function parseUserId(value: string | undefined) {
+  const id = Number(value);
+  return value && Number.isInteger(id) && id > 0 ? id : null;
+}
