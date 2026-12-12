@@ -1,0 +1,91 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { api } from './client';
+import {
+  getShokExplore,
+  isSearchableKeyword,
+  searchShoks,
+  shokTileKeysFor,
+  useShokTiles,
+} from './shok-tiles';
+
+jest.mock('./client', () => ({ api: { get: jest.fn() } }));
+const mockApi = jest.mocked(api);
+
+const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+function Wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+beforeEach(() => jest.clearAllMocks());
+afterEach(() => client.clear());
+
+const tile = (postId: number) => ({ postId, previewMedia: null, viewCount: null });
+
+describe('쇽 격자 API', () => {
+  test('둘러보기는 커서와 크기를 넘긴다', async () => {
+    await getShokExplore('abc');
+
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/post/shok/explore', {
+      params: { cursor: 'abc', size: 30 },
+    });
+  });
+
+  test('검색은 앞뒤 공백을 뺀 검색어를 보낸다', async () => {
+    await searchShoks(' run ');
+
+    expect(mockApi.get).toHaveBeenCalledWith('/api/v1/post/shok/search', {
+      params: { keyword: 'run', cursor: undefined, size: 30 },
+    });
+  });
+
+  test('공백과 #만 있으면 검색할 수 없다', () => {
+    expect(isSearchableKeyword('  # ')).toBe(false);
+    expect(isSearchableKeyword('')).toBe(false);
+    expect(isSearchableKeyword('#run')).toBe(true);
+  });
+
+  test('쿼리 키는 출처별이고 검색어는 다듬어 쓴다', () => {
+    expect(shokTileKeysFor({})).toEqual(['shokTiles', 'explore']);
+    expect(shokTileKeysFor({ keyword: ' run ' })).toEqual(['shokTiles', 'search', 'run']);
+  });
+});
+
+describe('useShokTiles', () => {
+  test('두 번째 페이지에 첫 페이지의 nextCursor를 넘기고, hasNext가 false면 멈춘다', async () => {
+    mockApi.get
+      .mockResolvedValueOnce({ posts: [tile(1)], nextCursor: 'c1', hasNext: true })
+      .mockResolvedValueOnce({ posts: [tile(2)], nextCursor: null, hasNext: false });
+
+    const { result } = await renderHook(() => useShokTiles({}), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+
+    expect(mockApi.get).toHaveBeenLastCalledWith('/api/v1/post/shok/explore', {
+      params: { cursor: 'c1', size: 30 },
+    });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(false));
+    expect(result.current.data?.pages).toHaveLength(2);
+  });
+
+  test('검색어가 있으면 검색 API를 쓰고 enabled가 false면 부르지 않는다', async () => {
+    mockApi.get.mockResolvedValue({ posts: [], nextCursor: null, hasNext: false });
+
+    await renderHook(() => useShokTiles({ keyword: ' run ' }, { enabled: false }), {
+      wrapper: Wrapper,
+    });
+    expect(mockApi.get).not.toHaveBeenCalled();
+
+    await renderHook(() => useShokTiles({ keyword: ' run ' }), { wrapper: Wrapper });
+    await waitFor(() =>
+      expect(mockApi.get).toHaveBeenCalledWith('/api/v1/post/shok/search', {
+        params: { keyword: 'run', cursor: undefined, size: 30 },
+      }),
+    );
+  });
+});
