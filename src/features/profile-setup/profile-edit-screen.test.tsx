@@ -85,11 +85,13 @@ describe('ProfileEditScreen', () => {
     mockGet.mockReturnValue(new Promise(() => {}));
     const first = await render(<ProfileEditScreen />, { wrapper: Providers });
     expect(screen.getByLabelText('불러오는 중')).toBeOnTheScreen();
+    expect(screen.getByLabelText('뒤로 가기')).toBeOnTheScreen();
     await first.unmount();
 
     mockGet.mockRejectedValue(new Error('boom'));
     await render(<ProfileEditScreen />, { wrapper: Providers });
     expect(await screen.findByRole('button', { name: '다시 시도' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('뒤로 가기')).toBeOnTheScreen();
   });
 
   test('받은 값으로 폼을 채운다', async () => {
@@ -159,6 +161,28 @@ describe('ProfileEditScreen', () => {
 
     await waitFor(() => expect(screen.queryByTestId('profile-photo')).toBeNull());
     expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
+    alert.mockRestore();
+  });
+
+  test('원래 사진이 없으면 새 사진을 골랐다가 기본 사진으로 되돌려도 바뀐 것이 없다', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockPermission.mockResolvedValue('granted');
+    mockLaunch.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///new.jpg', width: 10, height: 10, mimeType: 'image/jpeg' }],
+    });
+    await renderScreen({ profileImage: null });
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole('button', { name: '프로필 사진 등록' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '저장' })).toBeEnabled());
+
+    await user.press(screen.getByRole('button', { name: '프로필 사진 등록' }));
+    const buttons = alert.mock.calls[0][2] ?? [];
+    await act(async () => buttons.find((b) => b.text === '기본 사진으로 변경')?.onPress?.());
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '저장' })).toBeDisabled());
+    expect(lastPrevent()[0]).toBe(false);
     alert.mockRestore();
   });
 
