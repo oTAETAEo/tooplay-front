@@ -11,7 +11,7 @@
  * 옵션(환경 변수로도 줄 수 있다)
  *   --app <경로>            설치할 개발 빌드 .app (TOOPLAY_APP)
  *   --device-type <이름>    새로 만들 시뮬레이터 기종 (DEV_SIM_DEVICE_TYPE, 기본 iPhone 17 Pro)
- *   --port-start <포트>     빈 포트를 찾기 시작할 번호 (DEV_SIM_PORT_START, 기본 8081)
+ *   --port-start <포트>     빈 포트를 찾기 시작할 번호 (DEV_SIM_PORT_START, 기본 8082)
  *   --no-open               Simulator 앱 창을 열지 않는다
  *
  * 앱(AppDelegate)은 DEBUG에서 RCTBundleURLProvider로 번들 주소를 정한다.
@@ -30,8 +30,14 @@ const path = require('node:path');
 const { findInspectorPage, pickAppPath, pickPort, simulatorName } = require('./dev-sim-lib');
 
 const DEFAULT_DEVICE_TYPE = 'iPhone 17 Pro';
-const DEFAULT_PORT_START = 8081;
-/** 다른 세션의 서버를 살펴볼 포트 범위(8081부터) */
+/**
+ * 8081은 메인 체크아웃(사용자가 실기기로 확인하는 서버)용으로 비워 둔다.
+ * 실기기 개발 빌드는 맥 IP의 8081(빌드 기본값)로 서버를 찾으므로, 세션이 8081을 가져가면
+ * 실기기에 그 세션의 코드가 보인다.
+ */
+const DEFAULT_PORT_START = 8082;
+/** 개발 서버를 살펴볼 포트 범위. 메인 체크아웃의 8081부터 본다. */
+const SCAN_START = 8081;
 const SCAN_PORTS = 20;
 const SERVER_START_TIMEOUT_MS = 120_000;
 const APP_CONNECT_TIMEOUT_MS = 180_000;
@@ -138,8 +144,8 @@ async function inspectorPages(port) {
 }
 
 /** 이 worktree의 서버가 이미 떠 있으면 그 포트를 찾는다(기록된 포트를 먼저 본다). */
-async function findOwnServer(topLevel, state, portStart) {
-  const ports = [state.port, ...Array.from({ length: SCAN_PORTS }, (_, i) => portStart + i)];
+async function findOwnServer(topLevel, state) {
+  const ports = [state.port, ...Array.from({ length: SCAN_PORTS }, (_, i) => SCAN_START + i)];
   for (const port of ports) {
     if (port && (await serverProjectRoot(port)) === topLevel) return port;
   }
@@ -147,7 +153,7 @@ async function findOwnServer(topLevel, state, portStart) {
 }
 
 async function ensureServer(topLevel, state, portStart) {
-  const existing = await findOwnServer(topLevel, state, portStart);
+  const existing = await findOwnServer(topLevel, state);
   if (existing) {
     log(`이 worktree의 개발 서버가 이미 ${existing} 포트에서 돌고 있어 그대로 쓴다.`);
     return { port: existing, serverPid: existing === state.port ? state.serverPid : undefined };
@@ -331,7 +337,7 @@ function pointAppAtServer(udid, bundleId, port) {
 }
 
 /** 앱이 이 포트에서 번들을 받아 실행 중인지, 다른 서버에 붙지 않았는지 확인한다. */
-async function verifyConnection({ port, deviceName, bundleId, portStart, timeoutMs }) {
+async function verifyConnection({ port, deviceName, bundleId, timeoutMs }) {
   const deadline = Date.now() + timeoutMs;
   while (true) {
     if (findInspectorPage(await inspectorPages(port), deviceName, bundleId)) break;
@@ -342,7 +348,7 @@ async function verifyConnection({ port, deviceName, bundleId, portStart, timeout
 
   async function findElsewhere() {
     const others = [];
-    for (let other = portStart; other < portStart + SCAN_PORTS; other += 1) {
+    for (let other = SCAN_START; other < SCAN_START + SCAN_PORTS; other += 1) {
       if (other === port || (await serverProjectRoot(other)) === null) continue;
       if (findInspectorPage(await inspectorPages(other), deviceName, bundleId)) others.push(other);
     }
@@ -382,7 +388,6 @@ async function up(options) {
     port,
     deviceName,
     bundleId: app.bundleId,
-    portStart: options.portStart,
     timeoutMs: APP_CONNECT_TIMEOUT_MS,
   });
   if (result.elsewhere.length > 0) {
@@ -392,7 +397,7 @@ async function up(options) {
   }
   if (!result.ok) {
     fail(
-      `앱이 ${port} 포트 서버에 붙지 않았다. .expo/dev-sim-metro.log를 보고, 앱이 빌드 기본값(8081)으로 넘어가지 않았는지 확인한다.`,
+      `앱이 ${port} 포트 서버에 붙지 않았다. .expo/dev-sim-metro.log를 보고, 앱이 빌드에 박힌 포트로 넘어가지 않았는지 확인한다.`,
     );
   }
   log(
@@ -421,12 +426,12 @@ async function status() {
   log(`앱 연결: ${connected ? '이 서버에서 번들을 받아 실행 중' : '연결 안 됨'}`);
 }
 
-async function stop({ remove, portStart }) {
+async function stop({ remove }) {
   const { topLevel, mainTopLevel } = gitPaths();
   const state = readState(topLevel);
 
   // 이 worktree의 서버만 끈다(포트의 프로젝트 폴더가 이 worktree인지 확인한다).
-  const port = await findOwnServer(topLevel, state, portStart);
+  const port = await findOwnServer(topLevel, state);
   if (port) {
     const pids =
       port === state.port && state.serverPid
@@ -462,7 +467,7 @@ async function main() {
   if (process.platform !== 'darwin') fail('macOS에서만 쓸 수 있다.');
   if (options.command === 'up') await up(options);
   else if (options.command === 'status') await status();
-  else await stop({ remove: options.command === 'down', portStart: options.portStart });
+  else await stop({ remove: options.command === 'down' });
 }
 
 main().catch((error) => fail(error.stack ?? String(error)));

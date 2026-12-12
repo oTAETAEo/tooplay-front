@@ -75,7 +75,8 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 
 - Node 24를 쓴다. Expo SDK 58은 Node 22.13 이상이 필요하다.
 - Expo Go는 쓰지 않는다. 개발 빌드(`npx expo run:ios`)에서 개발하고, 개발 서버는 `npx expo start`로 띄운다. CocoaPods가 UTF-8 로케일을 요구하니 `LANG=en_US.UTF-8`로 빌드한다. 네이티브 라이브러리를 넣거나 app.json을 바꾸면 다시 빌드한다([ADR-0006](docs/adr/0006-social-login-and-development-build.md)). `ios/`, `android/`는 만들어지는 폴더라 커밋하지 않는다.
-- 여러 세션(worktree)이 동시에 일하므로 앱은 세션마다 `npm run dev:sim`으로 띄운다(`scripts/dev-sim.js`). 이 worktree 전용 시뮬레이터 `tooplay-<worktree 이름>`(메인 체크아웃은 `tooplay-main`)을 만들어 켜고, 8081부터 빈 포트로 이 worktree의 개발 서버를 띄우고, 개발 빌드를 설치해 그 포트에 붙인 뒤, 앱이 실제로 그 서버에서 번들을 받는지 확인한다. 상태는 `npm run dev:sim status`, 정리는 `npm run dev:sim:stop`(서버와 시뮬레이터 종료), `npm run dev:sim:down`(시뮬레이터까지 삭제)이다.
+- 여러 세션(worktree)이 동시에 일하므로 앱은 세션마다 `npm run dev:sim`으로 띄운다(`scripts/dev-sim.js`). 이 worktree 전용 시뮬레이터 `tooplay-<worktree 이름>`(메인 체크아웃은 `tooplay-main`)을 만들어 켜고, 8082부터 빈 포트로 이 worktree의 개발 서버를 띄우고, 개발 빌드를 설치해 그 포트에 붙인 뒤, 앱이 실제로 그 서버에서 번들을 받는지 확인한다. 상태는 `npm run dev:sim status`, 정리는 `npm run dev:sim:stop`(서버와 시뮬레이터 종료), `npm run dev:sim:down`(시뮬레이터까지 삭제)이다.
+- 메인 체크아웃은 사용자가 실기기로 확인하는 곳이고, 그 개발 서버는 8081을 쓴다. 실기기 개발 빌드는 맥 IP의 8081로 서버를 찾으니, 세션은 8081을 쓰지 않는다(`dev:sim`은 8082부터 고른다).
 - 다른 세션의 시뮬레이터, 그 안의 앱 설정(`RCT_jsLocation` 등), 개발 서버는 끄거나 바꾸지 않는다. 시뮬레이터 도구(스크린샷, 탭)를 쓸 때는 기기를 비워 두지 말고 내 시뮬레이터 이름(`tooplay-<worktree 이름>`)을 넘긴다. 비워 두면 다른 세션이 켠 시뮬레이터를 잡을 수 있다.
 - 앱 번들 주소는 `RCT_jsLocation`만 바꿔서는 바뀌지 않는다. Expo가 앱을 켤 때마다 Info.plist의 `RCTMetroPort`(`npx expo run:ios --port <포트>`로 빌드하면 박힌다)로 덮어쓰기 때문이다. 그래서 `dev:sim`은 개발 빌드를 worktree의 `.expo/dev-sim/`에 복사해 `RCTMetroPort`를 바꾸고 다시 서명해 설치한다. 앱이 그 주소의 서버에 닿지 못하면 빌드에 박힌 포트로 조용히 넘어가 다른 세션의 코드를 보여 주니, 화면이 이상하면 `npm run dev:sim status`로 먼저 확인한다.
 - 끝내기 전에 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`를 통과시킨다.
