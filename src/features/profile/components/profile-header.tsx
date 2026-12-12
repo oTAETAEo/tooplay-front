@@ -9,15 +9,18 @@ import { AppText, Avatar } from '@/shared/ui';
 const AVATAR_SIZE = 86;
 /** 사진 둘레의 옅은 살구색 테두리 두께(프로토타입 docs/design/profile-mockup.png) */
 const AVATAR_RING = 3;
-/** 프로필 편집 버튼 높이 */
-const EDIT_BUTTON_HEIGHT = 36;
+/** 프로필 편집 버튼 높이. 인스타그램 프로필의 회색 버튼처럼 낮게 둔다 */
+const EDIT_BUTTON_HEIGHT = 32;
 
 type ProfileHeaderProps = {
   profile: MyProfile;
   onEditPress: () => void;
 };
 
-/** 사진, 숫자 네 개, 닉네임, 상태 메시지, 프로필 편집 버튼 */
+/**
+ * 사진 오른쪽에 닉네임, 상태 메시지, 숫자 네 개(왼쪽 정렬)를 차례로 두고, 아래에 프로필 편집 버튼.
+ * 간격은 인스타그램 프로필처럼 덩어리마다 넉넉히 띄운다(사용자가 준 참고 사진, 2026-12-12).
+ */
 export function ProfileHeader({ profile, onEditPress }: ProfileHeaderProps) {
   const { t } = useTranslation();
   const { colors, spacing, radius, layout } = useTheme();
@@ -30,7 +33,13 @@ export function ProfileHeader({ profile, onEditPress }: ProfileHeaderProps) {
   ];
 
   return (
-    <View style={{ paddingHorizontal: layout.screenMargin, paddingBottom: spacing.md }}>
+    <View
+      style={{
+        paddingHorizontal: layout.screenMargin,
+        paddingTop: spacing.sm,
+        paddingBottom: spacing.lg,
+      }}
+    >
       <View style={styles.row}>
         <View
           accessibilityLabel={t('profile.photo')}
@@ -41,30 +50,38 @@ export function ProfileHeader({ profile, onEditPress }: ProfileHeaderProps) {
         >
           <Avatar uri={profile.profileImage} size={AVATAR_SIZE} />
         </View>
-        <View style={[styles.stats, { marginLeft: spacing.sm }]}>
-          {stats.map(({ label, count }) => (
-            <View key={label} testID={`profile-stat-${label}`} style={styles.stat}>
-              <AppText variant="l">{count.toLocaleString()}</AppText>
-              <AppText variant="xs" tone="secondary" numberOfLines={1}>
-                {label}
-              </AppText>
-            </View>
-          ))}
+        <View style={[styles.info, { marginLeft: spacing.lg }]}>
+          <AppText variant="l" numberOfLines={1}>
+            {profile.nickName}
+          </AppText>
+          {profile.statusMsg ? (
+            <AppText
+              variant="s"
+              tone="secondary"
+              numberOfLines={2}
+              style={{ marginTop: spacing.xs }}
+            >
+              {profile.statusMsg}
+            </AppText>
+          ) : null}
+          <View style={[styles.stats, { marginTop: spacing.md }]}>
+            {stats.map(({ label, count }) => (
+              <View
+                key={label}
+                testID={`profile-stat-${label}`}
+                style={[styles.stat, { gap: spacing.xs }]}
+              >
+                <AppText variant="m" style={{ fontFamily: fontFamily.semiBold }}>
+                  {count.toLocaleString()}
+                </AppText>
+                <AppText variant="xs" tone="secondary" numberOfLines={1}>
+                  {label}
+                </AppText>
+              </View>
+            ))}
+          </View>
         </View>
       </View>
-
-      <AppText
-        variant="m"
-        style={{ fontFamily: fontFamily.semiBold, marginTop: spacing.md }}
-        numberOfLines={1}
-      >
-        {profile.nickName}
-      </AppText>
-      {profile.statusMsg ? (
-        <AppText variant="s" tone="secondary" style={{ marginTop: spacing.xs }}>
-          {profile.statusMsg}
-        </AppText>
-      ) : null}
 
       <Pressable
         accessibilityRole="button"
@@ -72,14 +89,14 @@ export function ProfileHeader({ profile, onEditPress }: ProfileHeaderProps) {
         style={({ pressed }) => [
           styles.editButton,
           {
-            marginTop: spacing.md,
+            marginTop: spacing.lg,
             borderRadius: radius.sm,
-            backgroundColor: colors.accentSubtle,
+            backgroundColor: colors.secondaryButton,
             opacity: pressed ? 0.7 : 1,
           },
         ]}
       >
-        <AppText variant="s" style={{ color: colors.accent, fontFamily: fontFamily.semiBold }}>
+        <AppText variant="s" style={{ fontFamily: fontFamily.semiBold }}>
           {t('profile.editProfile')}
         </AppText>
       </Pressable>
@@ -90,7 +107,8 @@ export function ProfileHeader({ profile, onEditPress }: ProfileHeaderProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   ring: { borderWidth: AVATAR_RING },
-  stats: { flex: 1, flexDirection: 'row' },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  info: { flex: 1 },
+  stats: { flexDirection: 'row' },
+  stat: { flex: 1, alignItems: 'flex-start' },
   editButton: { height: EDIT_BUTTON_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });
