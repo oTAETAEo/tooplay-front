@@ -1,4 +1,4 @@
-import type { AspectRatio, EditCrop } from './edit-state';
+import type { AspectRatio, EditCrop, EditState } from './edit-state';
 
 export type Size = { width: number; height: number };
 
@@ -84,4 +84,17 @@ export function outputSize(frame: Size, sourceLongEdge: number): Size {
   const longEdge = Math.min(sourceLongEdge, MAX_OUTPUT_EDGE);
   const k = longEdge / Math.max(frame.width, frame.height);
   return { width: Math.round(frame.width * k), height: Math.round(frame.height * k) };
+}
+
+/** 사진을 틀에 그리는 변환: 가운데 위치(틀 픽셀), 회전(라디안), 배율(사진 픽셀 → 틀 픽셀). */
+export type PhotoTransform = { centerX: number; centerY: number; rotation: number; scale: number };
+
+/** 화면 캔버스와 결과 파일이 같은 함수로 사진 위치를 정한다(틀 크기만 다르다). */
+export function photoTransform(image: Size, state: EditState, frame: Size): PhotoTransform {
+  return {
+    centerX: frame.width / 2 + state.crop.x * frame.width,
+    centerY: frame.height / 2 + state.crop.y * frame.height,
+    rotation: ((state.rotate90 * 90 + state.straighten) * Math.PI) / 180,
+    scale: minCoverScale(image, frame, state.rotate90, state.straighten) * state.crop.scale,
+  };
 }

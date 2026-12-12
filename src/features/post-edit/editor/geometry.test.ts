@@ -1,4 +1,5 @@
-import { clampCrop, frameSize, minCoverScale, outputSize } from './geometry';
+import { INITIAL_EDIT } from './edit-state';
+import { clampCrop, frameSize, minCoverScale, outputSize, photoTransform } from './geometry';
 
 const photo = { width: 4000, height: 3000 };
 const box = { width: 360, height: 400 };
@@ -66,5 +67,41 @@ describe('outputSize', () => {
 
   it('원본이 작으면 원본 긴 변을 쓴다', () => {
     expect(outputSize({ width: 360, height: 450 }, 1000)).toEqual({ width: 800, height: 1000 });
+  });
+});
+
+describe('photoTransform', () => {
+  const frame = { width: 400, height: 300 };
+
+  it('처음 상태는 틀 가운데에 꽉 채운다', () => {
+    expect(photoTransform(photo, INITIAL_EDIT, frame)).toEqual({
+      centerX: 200,
+      centerY: 150,
+      rotation: 0,
+      scale: expect.closeTo(0.1),
+    });
+  });
+
+  it('이동, 확대, 90° 돌리기, 기울기를 함께 반영한다', () => {
+    const state = {
+      ...INITIAL_EDIT,
+      crop: { x: 0.25, y: -0.1, scale: 2 },
+      rotate90: 1 as const,
+      straighten: 10,
+    };
+    const result = photoTransform(photo, state, frame);
+    expect(result.centerX).toBeCloseTo(300);
+    expect(result.centerY).toBeCloseTo(120);
+    expect(result.rotation).toBeCloseTo((100 * Math.PI) / 180);
+    expect(result.scale).toBeCloseTo(minCoverScale(photo, frame, 1, 10) * 2);
+  });
+
+  it('크기만 다른 틀(화면과 결과 파일)에서 같은 비율로 그린다', () => {
+    const big = { width: 4000, height: 3000 };
+    const state = { ...INITIAL_EDIT, crop: { x: 0.1, y: 0, scale: 1.5 } };
+    const small = photoTransform(photo, state, frame);
+    const large = photoTransform(photo, state, big);
+    expect(large.centerX / big.width).toBeCloseTo(small.centerX / frame.width);
+    expect(large.scale / small.scale).toBeCloseTo(10);
   });
 });
