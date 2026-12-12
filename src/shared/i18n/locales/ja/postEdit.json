@@ -157,7 +157,8 @@
       "distance": "距離",
       "movingTime": "運動時間",
       "elevation": "獲得標高",
-      "avgPace": "平均ペース"
+      "avgPace": "平均ペース",
+      "valueWithUnit": "{{value}} {{unit}}"
     }
   }
 }

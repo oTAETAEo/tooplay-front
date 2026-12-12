@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { setupI18n } from '@/shared/i18n';
 
@@ -127,4 +128,63 @@ test('편집의 닫기는 편집을 버리고 고르기로 돌아간다', async 
 
   await user.press(screen.getByRole('button', { name: '고르기 다음' }));
   expect(mockEditorProps).toHaveBeenLastCalledWith(expect.objectContaining({ edits: {} }));
+});
+
+const lastPickProps = () => mockPickProps.mock.lastCall?.[0] as { onClose: () => void };
+const androidBack = () => fireEvent(screen.getByTestId('media-flow'), 'requestClose');
+
+test('+ 뒤 고르기의 닫기는 편집으로 돌아가고 편집을 남긴다(흐름을 닫지 않는다)', async () => {
+  await renderFlow();
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '고르기 다음' }));
+  await user.press(screen.getByRole('button', { name: '편집하기' }));
+  await user.press(screen.getByRole('button', { name: '편집 더하기' }));
+  await act(() => lastPickProps().onClose());
+
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByText('편집 단계')).toBeOnTheScreen();
+  expect(mockEditorProps).toHaveBeenLastCalledWith(
+    expect.objectContaining({ items: [mockA], edits: { [mockA.uri]: { filter: 'mono' } } }),
+  );
+});
+
+describe('Android 뒤로', () => {
+  test('처음 고르기에서는 흐름을 닫는다', async () => {
+    await renderFlow();
+    await androidBack();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test('+ 뒤 고르기에서는 편집으로 돌아간다', async () => {
+    await renderFlow();
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('button', { name: '고르기 다음' }));
+    await user.press(screen.getByRole('button', { name: '편집 더하기' }));
+
+    await androidBack();
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('편집 단계')).toBeOnTheScreen();
+  });
+
+  test('편집한 것이 있으면 버릴지 묻고, 버리면 고르기로 돌아간다', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    await renderFlow();
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('button', { name: '고르기 다음' }));
+    await user.press(screen.getByRole('button', { name: '편집하기' }));
+
+    await androidBack();
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(
+      '편집한 내용을 버릴까요?',
+      expect.any(String),
+      expect.any(Array),
+    );
+    const buttons = alert.mock.lastCall?.[2] as { style?: string; onPress?: () => void }[];
+    await act(() => buttons.find((b) => b.style === 'destructive')?.onPress?.());
+    expect(screen.getByText('고르기 단계')).toBeOnTheScreen();
+  });
 });

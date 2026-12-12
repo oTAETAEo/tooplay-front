@@ -22,6 +22,8 @@ type EditorThumbnailsProps = {
   canAdd: boolean;
   onSelect: (index: number) => void;
   onAdd: () => void;
+  /** 결과 사진을 만드는 동안 막는다 */
+  disabled?: boolean;
 };
 
 /** 편집 화면 아래 왼쪽: 고른 사진·영상(지금 것에 흰 테두리)과 + */
@@ -32,6 +34,7 @@ export function EditorThumbnails({
   canAdd,
   onSelect,
   onAdd,
+  disabled = false,
 }: EditorThumbnailsProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
@@ -45,12 +48,13 @@ export function EditorThumbnails({
         <Pressable
           key={item.uri}
           onPress={() => onSelect(index)}
+          disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel={t('postEdit.media.item', {
             n: index + 1,
             type: t(item.type === 'VIDEO' ? 'postEdit.media.video' : 'postEdit.media.photo'),
           })}
-          accessibilityState={{ selected: index === current }}
+          accessibilityState={{ selected: index === current, disabled }}
           accessibilityValue={edited[index] ? { text: t('postEdit.editor.edited') } : undefined}
           style={[
             styles.thumb,
@@ -76,6 +80,8 @@ export function EditorThumbnails({
       {canAdd && (
         <Pressable
           onPress={onAdd}
+          disabled={disabled}
+          accessibilityState={{ disabled }}
           accessibilityRole="button"
           accessibilityLabel={t('postEdit.editor.addMore')}
           style={[

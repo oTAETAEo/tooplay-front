@@ -20,7 +20,8 @@ type LayerHandleProps = {
   /** 레이어의 기본 크기(틀 픽셀, 배율 1). 손잡이 영역을 맞춘다 */
   baseSize: Size;
   label: string;
-  onChange: (transform: LayerTransform) => void;
+  /** 이 제스처가 바꾼 값만 보낸다(확대와 회전이 같이 와도 서로 덮지 않게) */
+  onChange: (patch: Partial<LayerTransform>) => void;
   onRemove: () => void;
   /** 글자만: 눌러서 고치기 */
   onEdit?: () => void;
@@ -61,7 +62,6 @@ export function LayerHandle({
     })
     .onUpdate((event) => {
       onChange({
-        ...layer.transform,
         x: start.value.x + event.translationX / frame.width,
         y: start.value.y + event.translationY / frame.height,
       });
@@ -79,7 +79,7 @@ export function LayerHandle({
     })
     .onUpdate((event) => {
       const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, start.value.scale * event.scale));
-      onChange({ ...layer.transform, scale });
+      onChange({ scale });
     });
   const rotate = Gesture.Rotation()
     .runOnJS(true)
@@ -87,7 +87,7 @@ export function LayerHandle({
       start.value = layer.transform;
     })
     .onUpdate((event) => {
-      onChange({ ...layer.transform, rotation: start.value.rotation + event.rotation });
+      onChange({ rotation: start.value.rotation + event.rotation });
     });
   const tap = Gesture.Tap()
     .runOnJS(true)

@@ -157,7 +157,8 @@
       "distance": "거리",
       "movingTime": "운동 시간",
       "elevation": "고도",
-      "avgPace": "평균 페이스"
+      "avgPace": "평균 페이스",
+      "valueWithUnit": "{{value}} {{unit}}"
     }
   }
 }

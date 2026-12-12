@@ -104,7 +104,7 @@ export function WorkoutSticker({ style, content, frameWidth, fonts, look }: Work
     );
     const path = builder.build();
     const font = Skia.Font(fonts.bold, 18 * unit);
-    const text = content.distance ? `${content.distance.value} ${content.distance.unit ?? ''}` : '';
+    const text = content.distanceText ?? '';
     return (
       <Group>
         <Path

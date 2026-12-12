@@ -105,3 +105,23 @@ describe('photoTransform', () => {
     expect(large.scale / small.scale).toBeCloseTo(10);
   });
 });
+
+describe('clampCrop의 소수 오차', () => {
+  // 원본 비율·배율 1이면 틀이 사진과 꼭 맞아 옮길 수 없다. 오차(1e-14)로 아주 작은 이동이 남으면
+  // 안 고친 사진이 고친 것으로 보여 다시 압축된다(리뷰에서 찾은 크기들)
+  it.each([
+    [
+      { width: 2160, height: 1440 },
+      { width: 430, height: 700 },
+    ],
+    [
+      { width: 1440, height: 2160 },
+      { width: 375, height: 455.5 },
+    ],
+  ])('사진 %o, 영역 %o에서 원본 비율 배율 1은 이동이 정확히 0이다', (image, box) => {
+    const frame = frameSize('original', image, box, 0);
+    const crop = clampCrop({ x: 0.3, y: -0.2, scale: 1 }, image, frame, 0, 0);
+    expect(crop.x).toBe(0);
+    expect(crop.y).toBe(0);
+  });
+});

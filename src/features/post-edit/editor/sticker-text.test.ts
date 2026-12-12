@@ -1,7 +1,13 @@
 import { i18n, setupI18n } from '@/shared/i18n';
 
 import type { PostWorkout } from '../types';
-import { availableStickers, fitRoute, fitScale, stickerLines } from './sticker-text';
+import {
+  availableStickers,
+  fitRoute,
+  fitScale,
+  stickerContent,
+  stickerLines,
+} from './sticker-text';
 
 beforeAll(() => setupI18n('ko'));
 
@@ -117,5 +123,16 @@ describe('fitScale', () => {
   });
   test('빈 글자는 그대로 둔다', () => {
     expect(fitScale(0, 80)).toBe(1);
+  });
+});
+
+describe('stickerContent', () => {
+  // 숫자와 단위를 코드에서 이어 붙이지 않고 문구 파일의 보간 키로 만든다(언어마다 어순을 바꿀 수 있게)
+  test('경로 스티커 아래 거리 글자는 문구 파일로 만든다', () => {
+    expect(stickerContent(cycling, t).distanceText).toBe('42.5 km');
+  });
+
+  test('거리가 없으면 거리 글자도 없다', () => {
+    expect(stickerContent({ ...cycling, distanceKm: null }, t).distanceText).toBeNull();
   });
 });

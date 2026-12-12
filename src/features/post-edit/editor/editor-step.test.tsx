@@ -8,17 +8,37 @@ import { ToastProvider } from '@/shared/ui';
 
 import { getPostWorkout } from '../api';
 import type { PickedMedia } from '../types';
-import { INITIAL_EDIT, type EditState } from './edit-state';
+import { INITIAL_EDIT, type EditCrop, type EditState, type LayerTransform } from './edit-state';
 import { EditorStep } from './editor-step';
 import { renderEditedPhoto } from './render-photo';
 import { loadWorkingImage, readSkiaImage } from './skia-photo';
 
+// 제스처는 테스트에서 돌지 않아, 캔버스·손잡이가 받은 콜백을 잡아 두고 직접 부른다
+const mockCanvasProps: { onCropChange?: (update: (crop: EditCrop) => EditCrop) => void } = {};
+const mockHandleProps: Record<string, { onChange: (patch: Partial<LayerTransform>) => void }> = {};
 jest.mock('./editor-canvas', () => {
   const { View } = jest.requireActual('react-native');
   return {
-    EditorCanvas: ({ children }: { children?: (frame: object) => ReactNode }) => (
-      <View testID="editor-canvas">{children?.({ width: 300, height: 300 })}</View>
-    ),
+    EditorCanvas: (props: {
+      children?: (frame: object) => ReactNode;
+      onCropChange: (update: (crop: EditCrop) => EditCrop) => void;
+    }) => {
+      mockCanvasProps.onCropChange = props.onCropChange;
+      return <View testID="editor-canvas">{props.children?.({ width: 300, height: 300 })}</View>;
+    },
+  };
+});
+jest.mock('./layer-handle', () => {
+  const actual = jest.requireActual('./layer-handle');
+  return {
+    ...actual,
+    LayerHandle: (props: {
+      layer: { id: string };
+      onChange: (patch: Partial<LayerTransform>) => void;
+    }) => {
+      mockHandleProps[props.layer.id] = props;
+      return <actual.LayerHandle {...props} />;
+    },
   };
 });
 jest.mock('./use-editor-assets', () => ({
@@ -333,4 +353,54 @@ test('운동 기록을 받지 못하면 오버레이를 끈다', async () => {
 
   await waitFor(() => expect(screen.getByRole('button', { name: '오버레이' })).toBeDisabled());
   expect(screen.getByRole('button', { name: '텍스트' })).toBeEnabled();
+});
+
+describe('같이 도는 제스처', () => {
+  // 두 손가락 확대·회전은 다시 그리기 전에 콜백이 잇달아 온다. 각자 바꾼 값만 보내 서로 덮어쓰지 않아야 한다
+  test('글자 손잡이: 확대와 회전이 한꺼번에 와도 둘 다 남는다', async () => {
+    const a = photo('a');
+    await renderEditor([a], { [a.uri]: { ...INITIAL_EDIT, layers: [hello] } });
+
+    await act(async () => {
+      mockHandleProps.t1.onChange({ scale: 2 });
+      mockHandleProps.t1.onChange({ rotation: 0.5 });
+    });
+
+    expect(onEditsChange).toHaveBeenLastCalledWith({
+      [a.uri]: {
+        ...INITIAL_EDIT,
+        layers: [{ ...hello, transform: { ...center, scale: 2, rotation: 0.5 } }],
+      },
+    });
+  });
+
+  test('캔버스: 이동과 확대가 한꺼번에 와도 둘 다 남는다', async () => {
+    const a = photo('a');
+    await renderEditor([a]);
+
+    await act(async () => {
+      mockCanvasProps.onCropChange?.((crop) => ({ ...crop, x: 0.1 }));
+      mockCanvasProps.onCropChange?.((crop) => ({ ...crop, scale: 2 }));
+    });
+
+    expect(onEditsChange).toHaveBeenLastCalledWith({
+      [a.uri]: { ...INITIAL_EDIT, crop: { x: 0.1, y: 0, scale: 2 } },
+    });
+  });
+});
+
+test('결과 사진을 만드는 동안에는 닫기·도구·사진 고르기·더 고르기를 막는다', async () => {
+  // 만드는 중에 버리거나 고치면, 버린 편집이 넘어가거나 고친 것이 결과에서 빠진다
+  const a = photo('a');
+  const b = photo('b');
+  jest.mocked(renderEditedPhoto).mockReturnValueOnce(new Promise(() => {}));
+  await renderEditor([a, b], { [a.uri]: mono });
+  const user = userEvent.setup();
+
+  await user.press(screen.getByRole('button', { name: '다음' }));
+
+  await waitFor(() => expect(screen.getByRole('button', { name: '닫기' })).toBeDisabled());
+  expect(screen.getByRole('button', { name: '필터' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '2번째 사진' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '사진·영상 더 고르기' })).toBeDisabled();
 });
