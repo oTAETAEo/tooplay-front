@@ -57,7 +57,7 @@ export function ShokVideo({ media, active }: ShokVideoProps) {
         nativeControls={false}
         contentFit="cover"
         allowsPictureInPicture={false}
-        // 멈췄을 때 iOS가 영상 속 글자 인식(Live Text) 버튼을 오른쪽 아래에 띄워 소리 버튼을 가린다
+        // 멈췄을 때 iOS가 영상 속 글자 인식(Live Text) 버튼을 오른쪽 아래에 띄워 글 위 버튼과 겹친다
         allowsVideoFrameAnalysis={false}
         // Android에서 cover 뷰가 겹치면 밖으로 삐져나오는 문제가 있어 textureView를 쓴다(expo-video 문서)
         surfaceType="textureView"

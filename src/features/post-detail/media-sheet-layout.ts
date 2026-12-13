@@ -17,9 +17,9 @@ const GRABBER_BOTTOM_GAP = 16;
 /** 손잡이 영역 높이(8 + 5 + 16). 아래로 내렸을 때 이만큼만 화면에 걸친다 */
 export const SHEET_HANDLE_HEIGHT = GRABBER_TOP_GAP + GRABBER_HEIGHT + GRABBER_BOTTOM_GAP;
 
-/** 지도·사진 바꾸기 버튼(post-hero.tsx)의 한 변과, 시트 윗변에서 띄우는 거리 */
-const TOGGLE_SIZE = 40;
-const TOGGLE_MARGIN = 12;
+/** 지도·사진 바꾸기 버튼(post-hero.tsx)의 한 변과, 시트 윗변·화면 오른쪽에서 띄우는 거리(pt) */
+export const TOGGLE_SIZE = 40;
+export const TOGGLE_MARGIN = 12;
 /** 시트가 아래 상태에서 이만큼 올라오는 동안 본문이 나타난다. 아래 상태에서는 손잡이만 보이게 한다 */
 const BODY_FADE_DISTANCE = 80;
 /** 아래 상태에서 사진·지도를 위로 이만큼 쓸면 시트를 올린다(pt) */

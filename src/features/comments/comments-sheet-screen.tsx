@@ -299,7 +299,7 @@ export function CommentsSheetScreen({
     [colors, t, overMedia],
   );
 
-  // 이모지 줄과 입력창은 시트 아래에 붙고, 키보드가 올라오면 gorhom이 키보드 위로 올린다
+  // 이모지 줄과 입력창은 시트 아래에 붙고, 키보드가 올라오면 KeyboardSyncedFooter가 키보드를 따라 올린다
   const footer = (
     <View
       onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}

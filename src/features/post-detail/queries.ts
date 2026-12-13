@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { likePost, recordPostView, unlikePost } from '@/shared/api/post-actions';
+import { withCommentDelta, withLike } from '@/shared/lib/post-social';
 import { ApiError } from '@/shared/api/client';
 import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { shouldRetry } from '@/shared/api/query-client';
 
-import { getPostDetail, likePost, recordPostView, unlikePost } from './api';
+import { getPostDetail } from './api';
 import type { PostDetailResponse } from './types';
 
 export const postDetailKeys = {
@@ -48,11 +50,7 @@ function setDetailLiked(queryClient: QueryClient, { postId, liked }: ToggleLike)
   queryClient.setQueryData<PostDetailResponse>(postDetailKeys.detail(postId), (data) => {
     const social = data?.activity?.social;
     if (!data?.activity || !social || social.isLiked === liked) return data;
-    const likeCount = Math.max(0, social.likeCount + (liked ? 1 : -1));
-    return {
-      ...data,
-      activity: { ...data.activity, social: { ...social, isLiked: liked, likeCount } },
-    };
+    return { ...data, activity: { ...data.activity, social: withLike(social, liked) } };
   });
 }
 
@@ -89,8 +87,7 @@ export function adjustDetailCommentCount(queryClient: QueryClient, postId: numbe
   queryClient.setQueryData<PostDetailResponse>(postDetailKeys.detail(postId), (data) => {
     const social = data?.activity?.social;
     if (!data?.activity || !social) return data;
-    const commentCount = Math.max(0, social.commentCount + delta);
-    return { ...data, activity: { ...data.activity, social: { ...social, commentCount } } };
+    return { ...data, activity: { ...data.activity, social: withCommentDelta(social, delta) } };
   });
 }
 

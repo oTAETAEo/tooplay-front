@@ -6,10 +6,12 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
+import { likePost, unlikePost } from '@/shared/api/post-actions';
+import { withCommentDelta, withLike } from '@/shared/lib/post-social';
 import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { subscribePostRemovals } from '@/shared/api/post-removal';
 
-import { getHomeFeed, likePost, unlikePost } from './api';
+import { getHomeFeed } from './api';
 import type { HomeFeedPage, HomePost } from './types';
 
 export const homeKeys = {
@@ -40,8 +42,7 @@ function setLiked(data: FeedData | undefined, { postId, liked }: ToggleLike) {
       ...page,
       activitySimples: page.activitySimples.map((post) => {
         if (post.id !== postId || !post.social || post.social.isLiked === liked) return post;
-        const likeCount = Math.max(0, post.social.likeCount + (liked ? 1 : -1));
-        return { ...post, social: { ...post.social, isLiked: liked, likeCount } };
+        return { ...post, social: withLike(post.social, liked) };
       }),
     })),
   };
@@ -103,8 +104,7 @@ export function adjustCommentCount(queryClient: QueryClient, postId: number, del
         ...page,
         activitySimples: page.activitySimples.map((post) => {
           if (post.id !== postId || !post.social) return post;
-          const commentCount = Math.max(0, post.social.commentCount + delta);
-          return { ...post, social: { ...post.social, commentCount } };
+          return { ...post, social: withCommentDelta(post.social, delta) };
         }),
       })),
     };

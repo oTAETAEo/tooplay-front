@@ -92,10 +92,6 @@ export function PostDetailScreen({
   const topReserve = insets.top + BACK_SIZE + 2 * BACK_TOP_GAP;
   // 그래프를 끌어 값을 보는 동안 시트와 본문이 위아래로 움직이지 않게 한다
   const [chartScrubbing, setChartScrubbing] = useState(false);
-  const handleChartScrubbing = useCallback(
-    (scrubbing: boolean) => setChartScrubbing(scrubbing),
-    [],
-  );
 
   const detail = usePostDetail(postId);
   useRecordView(postId);
@@ -231,7 +227,7 @@ export function PostDetailScreen({
               channelKey={key}
               channel={channel}
               width={chartWidth}
-              onScrubbingChange={handleChartScrubbing}
+              onScrubbingChange={setChartScrubbing}
             />
           </View>
         ))}
@@ -257,10 +253,7 @@ export function PostDetailScreen({
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="never"
         >
-          <View
-            testID="hero-spacer"
-            style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
-          />
+          <View testID="hero-spacer" style={{ height: topReserve }} />
           {body}
         </ScrollView>
         {statusStrip}

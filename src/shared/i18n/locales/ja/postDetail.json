@@ -39,5 +39,8 @@
   "maxElevation": "最高標高",
   "legendAvg": "Avg",
   "axisMinutes": "{{n}}分",
-  "axisKm": "{{n}}km"
+  "axisKm": "{{n}}km",
+  "valueWithUnit": "{{value}} {{unit}}",
+  "valueAt": "{{value}} {{unit}} · {{position}}",
+  "legendWithUnit": "{{name}}（{{unit}}）"
 }

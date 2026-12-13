@@ -1,6 +1,6 @@
 import { api } from '@/shared/api/client';
 
-import { getHomeFeed, HOME_FEED_PAGE_SIZE, likePost, unlikePost } from './api';
+import { getHomeFeed, HOME_FEED_PAGE_SIZE } from './api';
 
 jest.mock('@/shared/api/client', () => ({
   api: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -17,13 +17,5 @@ describe('홈 API', () => {
       params: { page: 2, size: HOME_FEED_PAGE_SIZE },
     });
     expect(HOME_FEED_PAGE_SIZE).toBe(20);
-  });
-
-  test('좋아요와 취소는 같은 경로에 POST, DELETE', async () => {
-    await likePost(5);
-    await unlikePost(5);
-
-    expect(mockApi.post).toHaveBeenCalledWith('/api/v1/post/5/like');
-    expect(mockApi.delete).toHaveBeenCalledWith('/api/v1/post/5/like');
   });
 });

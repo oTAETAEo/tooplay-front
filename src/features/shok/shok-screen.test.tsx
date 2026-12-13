@@ -25,8 +25,11 @@ import type { ShokFeedPage } from './types';
 jest.mock('./api', () => ({
   SHOK_FEED_PAGE_SIZE: 20,
   getShokFeed: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 jest.mock('@/shared/api/follow', () => ({
   ...jest.requireActual('@/shared/api/follow'),

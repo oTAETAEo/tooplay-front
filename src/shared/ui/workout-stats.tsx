@@ -103,7 +103,11 @@ export function WorkoutStats({
           <View
             style={styles.stat}
             accessible
-            accessibilityLabel={`${stat.label} ${stat.value}${stat.unit}`}
+            accessibilityLabel={t('common.workoutStats.item', {
+              label: stat.label,
+              value: stat.value,
+              unit: stat.unit,
+            })}
           >
             <Icon name={stat.icon} size={14} color={colors.accent} />
             <AppText variant="xs" style={valueColor}>

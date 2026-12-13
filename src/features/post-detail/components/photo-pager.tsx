@@ -5,13 +5,11 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/shared/theme';
 import { InlineVideo, MUTE_BUTTON_SIZE, PageDots, usePageIndex } from '@/shared/ui';
 
+import { TOGGLE_MARGIN, TOGGLE_SIZE } from '../media-sheet-layout';
 import type { DetailMedia } from '../types';
 
 /** 점이 사진 아래 끝에서 떨어진 거리(pt). 오른쪽 아래 바꾸기 버튼의 아래 여백(12)과 같다 */
 const DOTS_BOTTOM = 12;
-/** 오른쪽 아래 지도·사진 바꾸기 버튼(post-hero.tsx)의 한 변과 여백(pt) */
-const TOGGLE_SIZE = 40;
-const TOGGLE_MARGIN = 12;
 /**
  * 동영상 소리 버튼은 바꾸기 버튼과 겹치지 않게 왼쪽 아래에 두고, 바꾸기 버튼과 가운데 높이를 맞춘다.
  * 왼쪽 여백도 바꾸기 버튼의 오른쪽 여백과 같게 한다
