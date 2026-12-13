@@ -77,9 +77,7 @@ describe('PostHero', () => {
         },
       ],
     });
-    await render(
-      <PostHero map={post.map} images={post.images} {...SIZE} videoActive />,
-    );
+    await render(<PostHero map={post.map} images={post.images} {...SIZE} videoActive />);
     const player = players[0]!;
     expect(player.play).not.toHaveBeenCalled();
 
@@ -149,9 +147,7 @@ describe('PostHero', () => {
         },
       ],
     });
-    await render(
-      <PostHero map={post.map} images={post.images} {...SIZE} videoActive />,
-    );
+    await render(<PostHero map={post.map} images={post.images} {...SIZE} videoActive />);
     expect(screen.getByRole('button', { name: '일시 정지' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '소리 켜기' })).toBeOnTheScreen();
   });
