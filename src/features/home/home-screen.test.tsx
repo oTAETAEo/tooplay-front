@@ -10,7 +10,6 @@ import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
-import { getMyProfile } from '@/shared/api/me';
 import { getHasUnreadNotifications } from '@/shared/api/notifications';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
@@ -18,15 +17,6 @@ import { ToastProvider } from '@/shared/ui';
 import { getHomeFeed, likePost } from './api';
 import { HomeScreen } from './home-screen';
 import { makePage, makePost } from './test-utils/home-fixture';
-
-const EMPTY_COUNTS = {
-  statusMsg: null,
-  followerCount: 0,
-  followingCount: 0,
-  friendCount: 0,
-  galleryCount: 0,
-  activityCount: 0,
-};
 
 jest.mock('./api', () => ({
   HOME_FEED_PAGE_SIZE: 20,
@@ -36,11 +26,6 @@ jest.mock('./api', () => ({
 }));
 const mockGetHomeFeed = jest.mocked(getHomeFeed);
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: () => true }));
-jest.mock('@/shared/api/me', () => ({
-  ...jest.requireActual('@/shared/api/me'),
-  getMyProfile: jest.fn(),
-}));
-const mockGetMyProfile = jest.mocked(getMyProfile);
 // 훅이 같은 파일의 함수를 직접 불러서, 목으로 바꾼 함수를 부르는 훅으로 갈아 끼운다
 jest.mock('@/shared/api/notifications', () => {
   const actual = jest.requireActual('@/shared/api/notifications');
@@ -78,7 +63,6 @@ const render = (ui: ReactElement) => rntlRender(ui, { wrapper: Providers });
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
-  mockGetMyProfile.mockResolvedValue({ nickName: '나', profileImage: null, ...EMPTY_COUNTS });
   mockGetHasUnread.mockResolvedValue(false);
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));

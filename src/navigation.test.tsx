@@ -57,7 +57,7 @@ jest.mock('@/shared/api/user', () => ({
     relationshipStatus: 'NONE',
   })),
 }));
-// 내 정보는 아래에 깔린 홈 탭도 같은 키로 받는다. shared/api/me 안에서 부르는 함수는 목으로 바꿀 수 없어
+// 내 프로필 화면의 내 정보. shared/api/me 안에서 부르는 함수는 목으로 바꿀 수 없어
 // 클라이언트에서 그 경로만 답한다. 나머지 요청은 실제 클라이언트로 보낸다(지금까지처럼 실패한다).
 jest.mock('@/shared/api/client', () => {
   const actual = jest.requireActual('@/shared/api/client');
