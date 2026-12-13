@@ -91,7 +91,7 @@ export function EditorStep({
   onDone,
 }: EditorStepProps) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { colors, radius, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -229,8 +229,8 @@ export function EditorStep({
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.mediaEditorBackground }]}>
-      {/* 편집 화면은 테마와 상관없이 어두운 바탕이라 상태 표시줄 글자를 밝게 둔다 */}
-      <StatusBar style="light" />
+      {/* 고르기·편집은 다크로 묶여 있어(media-flow.tsx) 상태 표시줄 글자가 밝게 나온다 */}
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={[styles.topBar, { marginTop: Math.max(0, insets.top - TOP_BAR_LIFT) }]}>
         <Pressable
           onPress={close}
