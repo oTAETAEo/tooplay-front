@@ -126,4 +126,57 @@ describe('WorkoutDoneWatcher', () => {
 
     await waitFor(() => expect(mockGetNotifications).toHaveBeenCalledTimes(2));
   });
+
+  test('안 읽은 운동이 한 번에 받는 수보다 많아도 이미 띄운 것보다 오래된 운동으로는 다시 띄우지 않는다', async () => {
+    const page = (from: number, to: number) =>
+      makeNotificationPage(
+        Array.from({ length: from - to + 1 }, (_, index) =>
+          makeNotification({
+            id: from - index,
+            type: 'MY_ACTIVITY',
+            sender: null,
+            dataUid: 1000 + from - index,
+            isRead: false,
+          }),
+        ),
+        { hasNext: to > 1, nextCursor: to > 1 ? 'next' : null },
+      );
+    mockGetNotifications.mockResolvedValue(page(40, 21));
+    const view = await render(<WorkoutDoneWatcher />, { wrapper: Wrapper });
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/workout-done',
+      params: { postId: '1040' },
+    });
+
+    // 다시 확인하면 서버는 그보다 오래된 20개를 준다
+    mockGetNotifications.mockResolvedValue(page(20, 1));
+    mockActive = false;
+    await view.rerender(<WorkoutDoneWatcher />);
+    mockActive = true;
+    await view.rerender(<WorkoutDoneWatcher />);
+
+    await waitFor(() => expect(mockRead).toHaveBeenCalledWith(20));
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  test('하루보다 오래된 운동은 시트 없이 읽음으로만 바꾼다', async () => {
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    mockGetNotifications.mockResolvedValue(
+      makeNotificationPage([
+        makeNotification({
+          id: 5,
+          type: 'MY_ACTIVITY',
+          sender: null,
+          dataUid: 50,
+          isRead: false,
+          createdAt: twoDaysAgo,
+        }),
+      ]),
+    );
+    await render(<WorkoutDoneWatcher />, { wrapper: Wrapper });
+
+    await waitFor(() => expect(mockRead).toHaveBeenCalledWith(5));
+    expect(router.push).not.toHaveBeenCalled();
+  });
 });

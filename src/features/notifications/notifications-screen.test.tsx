@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
+import { notificationKeys } from '@/shared/api/notifications';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
@@ -85,6 +86,62 @@ describe('NotificationsScreen', () => {
 
     expect(await screen.findByTestId('notification-unread-1')).toBeOnTheScreen();
     expect(screen.queryByTestId('notification-unread-2')).toBeNull();
+    await waitFor(() => expect(mockReadAll).toHaveBeenCalledTimes(1));
+  });
+
+  test('다시 열면 캐시가 아니라 새로 받은 목록으로 강조하고 모두 읽음을 보낸다', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    clients.push(client);
+    const Shared = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <ToastProvider>{children}</ToastProvider>
+      </QueryClientProvider>
+    );
+    // 처음 열 때는 안 읽은 알림이 없었다
+    mockGetNotifications.mockResolvedValue(
+      makeNotificationPage([makeNotification({ id: 1, isRead: true })]),
+    );
+    const first = await rntlRender(<NotificationsScreen myUserId={1} onBack={jest.fn()} />, {
+      wrapper: Shared,
+    });
+    await screen.findByRole('button', { name: /좋아요를 눌렀어요/ });
+    await first.unmount();
+    expect(mockReadAll).not.toHaveBeenCalled();
+
+    // 그 사이 새 알림이 왔다
+    mockGetNotifications.mockResolvedValue(
+      makeNotificationPage([
+        makeNotification({ id: 3, type: 'FOLLOW', isRead: false }),
+        makeNotification({ id: 1, isRead: true }),
+      ]),
+    );
+    await rntlRender(<NotificationsScreen myUserId={1} onBack={jest.fn()} />, {
+      wrapper: Shared,
+    });
+
+    expect(await screen.findByTestId('notification-unread-3')).toBeOnTheScreen();
+    await waitFor(() => expect(mockReadAll).toHaveBeenCalledTimes(1));
+  });
+
+  test('첫 페이지가 모두 읽은 알림이어도 종에 점이 켜져 있었으면 모두 읽음을 보낸다', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    clients.push(client);
+    client.setQueryData(notificationKeys.hasUnread(), true);
+    mockGetNotifications.mockResolvedValueOnce(
+      makeNotificationPage([makeNotification({ id: 1, isRead: true })]),
+    );
+    await rntlRender(<NotificationsScreen myUserId={1} onBack={jest.fn()} />, {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <ToastProvider>{children}</ToastProvider>
+        </QueryClientProvider>
+      ),
+    });
+
     await waitFor(() => expect(mockReadAll).toHaveBeenCalledTimes(1));
   });
 

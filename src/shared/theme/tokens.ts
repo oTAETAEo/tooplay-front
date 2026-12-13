@@ -49,6 +49,8 @@ export const palette = {
   mainFaint: '#FEECE9',
   /** 공개 범위 시트에서 고른 카드 배경(mainFaint보다 더 옅다) */
   mainTint: '#FFFAFA',
+  /** 안 읽은 알림 줄 바탕. mainTint(바탕과 대비 1.03)로는 강조가 보이지 않아 한 단계 진하게 골랐다(1.10) */
+  mainUnread: '#FFF1EE',
 
   /** 시안(post-detail-mockup.png) 그래프 색, 저해상도라 어림값 */
   chartBlue: '#1E63EE',
@@ -127,6 +129,8 @@ export const palette = {
   darkMainSubtle: '#3A1A1C',
   darkMainFaint: '#2A1517',
   darkMainTint: '#1C1416',
+  /** 다크 안 읽은 알림 줄 바탕(바탕과 대비 1.12) */
+  darkMainUnread: '#26181A',
   /** 홈 피드 장 위치에서 고르지 않은 점. borderStrong(#33373B)은 배경과 대비가 1.45:1이라 거의 안 보였다 */
   darkIndicatorInactive: '#4A4F55',
   /** 글 상세 그래프의 파워(파랑), 고도(보라). 라이트 값은 어두운 배경에서 어두워 보여 한 단계 밝게 했다 */
@@ -259,6 +263,8 @@ const lightColors = {
   notificationFollow: palette.notificationBlue,
   notificationActivity: palette.notificationAmber,
   notificationComment: palette.notificationIndigo,
+  /** 알림 화면에서 안 읽은 줄의 옅은 바탕 */
+  notificationUnread: palette.mainUnread,
   /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
   shadow: palette.black,
   ...mediaColors,
@@ -289,6 +295,7 @@ const darkColors = {
   primarySubtle: palette.darkMainSubtle,
   primaryFaint: palette.darkMainFaint,
   primaryTint: palette.darkMainTint,
+  notificationUnread: palette.darkMainUnread,
   secondaryButton: palette.darkSurfaceButton,
   accentSubtle: palette.darkSubOSubtle,
   successSubtle: palette.darkSubGSubtle,

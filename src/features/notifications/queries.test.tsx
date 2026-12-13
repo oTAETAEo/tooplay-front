@@ -67,6 +67,22 @@ describe('알림 쿼리', () => {
     await waitFor(() => expect(result.current.hasNextPage).toBe(false));
   });
 
+  test('모두 읽음이 끝나면 목록 캐시의 알림도 읽음으로 바꾼다(다시 열 때 예전 강조가 남지 않게)', async () => {
+    mockReadAll.mockResolvedValueOnce(undefined);
+    const { wrapper, client } = setup();
+    client.setQueryData(notificationListKeys.list(), {
+      pages: [makeNotificationPage([makeNotification({ id: 1, isRead: false })])],
+      pageParams: [undefined],
+    });
+    const { result } = await renderHook(() => useReadAllNotifications(), { wrapper });
+
+    await act(() => result.current.mutateAsync());
+
+    const data = client.getQueryData<InfiniteData<NotificationPage>>(notificationListKeys.list());
+    expect(data?.pages[0]?.items[0]?.isRead).toBe(true);
+    expect(client.getQueryState(notificationListKeys.unreadWorkouts())).toBeUndefined();
+  });
+
   test('모두 읽음이 끝나면 종의 점을 다시 받는다', async () => {
     mockReadAll.mockResolvedValueOnce(undefined);
     const { wrapper, client } = setup();

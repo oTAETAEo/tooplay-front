@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { notificationKeys } from '@/shared/api/notifications';
 import { getErrorMessage } from '@/shared/i18n';
 import { openPostComments, useOpenPost } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
@@ -39,7 +41,7 @@ type NotificationsScreenProps = {
 
 /**
  * 홈 종으로 여는 알림 화면(ADR-0014). 인스타그램 알림 화면처럼 오늘 / 이번 주 / 이번 달 / 이전 활동으로 나눈다.
- * 처음 받은 목록에서 안 읽은 줄을 기억해 옅게 강조하고, 서버에는 모두 읽음을 한 번 보낸다.
+ * 연 뒤 받은 목록에서 안 읽은 줄을 기억해 옅게 강조하고, 서버에는 모두 읽음을 보낸다.
  */
 export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenProps) {
   const { t } = useTranslation();
@@ -47,27 +49,37 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const openPost = useOpenPost();
+  const queryClient = useQueryClient();
   const list = useNotificationList();
   const { mutate: markAllRead } = useReadAllNotifications();
   const remove = useDeleteNotification({ onError: (error) => toast.show(getErrorMessage(error)) });
-  // 처음 받은 목록에서 안 읽은 알림 id. 모두 읽음 뒤 다시 받아도 강조는 이 값으로 그대로 둔다
-  const [unreadIds, setUnreadIds] = useState<ReadonlySet<number> | null>(null);
-  const markedRef = useRef(false);
+  // 이 화면을 연 뒤 받은 목록에서 본 안 읽은 알림 id. 모두 읽음 뒤에도 강조는 이 값으로 그대로 둔다.
+  // 화면을 다시 열면 캐시에 남은 예전 목록이 아니라 새로 받은 목록으로 정한다.
+  const [unreadIds, setUnreadIds] = useState<ReadonlySet<number>>(() => new Set());
+  // 모두 읽음을 보낸 목록(dataUpdatedAt). 같은 목록으로 두 번 보내지 않고, 실패해도 같은 목록으로 다시 보내지 않는다
+  const markedAtRef = useRef<number | null>(null);
   // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다
   const [pulling, setPulling] = useState(false);
 
   const items = uniqueById(list.data?.pages.flatMap((page) => page.items) ?? []);
 
-  const firstPage = list.data?.pages[0];
-  if (firstPage && unreadIds === null) {
-    setUnreadIds(new Set(firstPage.items.filter((item) => !item.isRead).map((item) => item.id)));
+  const fresh = list.isFetchedAfterMount;
+  const freshUnread = fresh ? items.filter((item) => !item.isRead).map((item) => item.id) : [];
+  if (freshUnread.some((id) => !unreadIds.has(id))) {
+    setUnreadIds(new Set([...unreadIds, ...freshUnread]));
   }
-  // 안 읽은 알림이 있었으면 서버에 모두 읽음을 한 번 보낸다(홈 종의 점이 꺼진다)
+  // 새로 받은 목록에 안 읽은 알림이 있거나(당겨서 새로고침으로 온 것 포함), 처음 열 때 홈 종에 점이 켜져
+  // 있었으면(안 읽은 알림이 첫 페이지 아래에 있을 수 있다) 서버에 모두 읽음을 보낸다
+  const freshUnreadCount = freshUnread.length;
+  const dataUpdatedAt = list.dataUpdatedAt;
   useEffect(() => {
-    if (!unreadIds || unreadIds.size === 0 || markedRef.current) return;
-    markedRef.current = true;
+    if (!fresh || markedAtRef.current === dataUpdatedAt) return;
+    const isFirst = markedAtRef.current === null;
+    const dotOn = queryClient.getQueryData<boolean>(notificationKeys.hasUnread()) === true;
+    if (freshUnreadCount === 0 && !(isFirst && dotOn)) return;
+    markedAtRef.current = dataUpdatedAt;
     markAllRead();
-  }, [unreadIds, markAllRead]);
+  }, [fresh, freshUnreadCount, dataUpdatedAt, queryClient, markAllRead]);
 
   const open = (target: NotificationTarget) => {
     if (!target) return;
@@ -111,7 +123,7 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
             <NotificationRow
               item={item}
               view={view}
-              highlighted={unreadIds?.has(item.id) ?? false}
+              highlighted={unreadIds.has(item.id)}
               onPress={view.target ? () => open(view.target) : undefined}
               onDelete={() => remove.mutate(item.id)}
             />
