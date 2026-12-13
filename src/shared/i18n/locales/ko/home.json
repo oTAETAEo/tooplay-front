@@ -8,5 +8,6 @@
   "mediaPosition": "{{total}}장 중 {{n}}번째",
   "emptyTitle": "아직 볼 글이 없어요",
   "notifications": "알림",
+  "notificationsUnread": "알림, 새 알림 있음",
   "myProfile": "내 프로필"
 }
