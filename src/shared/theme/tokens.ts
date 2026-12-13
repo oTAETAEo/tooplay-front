@@ -64,6 +64,8 @@ export const palette = {
   grayGlass: 'rgba(128, 128, 128, 0.45)',
   /** 쇽 오른쪽 아이콘과 수 아래 옅은 그림자(흰 미디어 위에서도 보이게) */
   blackShadow: 'rgba(18, 18, 18, 0.4)',
+  /** 흰 바탕 사진 위에서도 읽혀야 하는 작은 흰 글자(프로필 격자 조회수) 아래의 진한 그림자 */
+  blackShadowStrong: 'rgba(18, 18, 18, 0.9)',
   /** 쇽 아래 어두운 탭 바의 위쪽 가는 선 */
   whiteHairline: 'rgba(255, 255, 255, 0.15)',
   /**
@@ -149,6 +151,8 @@ const mediaColors = {
   mediaBadgeText: palette.black,
   /** 미디어 위 흰 아이콘, 글자 아래 그림자 */
   mediaShadow: palette.blackShadow,
+  /** 미디어 위 작은 흰 글자 아래 진한 그림자. 흰 바탕 사진(화면 캡처 등)에서도 글자가 묻히지 않게 한다 */
+  mediaShadowStrong: palette.blackShadowStrong,
   /** 미디어 화면(어두운 바탕)의 구분선 */
   mediaBorder: palette.whiteHairline,
   /** 미디어 화면에 띄운 시트 면(사진 편집기의 수정·필터 시트) */

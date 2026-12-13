@@ -85,6 +85,7 @@ jest.mock('@/shared/api/client', () => {
 jest.mock('@/features/profile/api', () => ({
   ...jest.requireActual('@/features/profile/api'),
   getUserProfileGrid: jest.fn(async () => ({ items: [], nextCursor: null, hasNext: false })),
+  getUserProfileShokGrid: jest.fn(async () => ({ items: [], nextCursor: null, hasNext: false })),
 }));
 jest.mock('@/features/follows/api', () => ({
   FOLLOW_PAGE_SIZE: 20,

@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,7 +19,8 @@ import { useOpenPost } from '@/shared/lib/post-routes';
 import { useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 
-import type { ProfileGridItem, ProfileGridPage } from '../types';
+import type { ProfileGridItem, ProfileGridPage, ProfileGridTab } from '../types';
+import { GridTabs } from './grid-tabs';
 import { GridTile } from './grid-tile';
 import { PrivateProfileNotice } from './private-profile-notice';
 import { ProfileHeader, type ProfileAction, type ProfileFollowStat } from './profile-header';
@@ -29,17 +30,33 @@ const LOCKED_MIN_GAP = 48;
 
 /** 위쪽 제목 줄 높이 */
 const TITLE_BAR_HEIGHT = 52;
-/** 격자 칸 사이 간격(인스타그램 프로필 격자처럼 거의 붙인다) */
+/** 격자 칸 사이 간격. 인스타그램 프로필 캡처(폭 924px, 2026-12-13)에서 약 2.4px, 360pt 폭으로 약 1pt */
 const GRID_GAP = 1;
 const GRID_COLUMNS = 3;
+/**
+ * 칸의 세로/가로 비율. 같은 캡처에서 전체(격자) 탭 칸은 307×410px(3:4), 쇽(릴스) 탭 칸은 307×546px(9:16)이다.
+ * 쇽은 세로 영상이 많아 길게, 전체는 사진 글도 섞여 덜 길게 보인다.
+ */
+const TILE_ASPECT: Record<ProfileGridTab, number> = { all: 4 / 3, shok: 16 / 9 };
 /** 뒤로 가기 버튼의 누르는 영역. 아이콘(24)은 가운데 두고, 아이콘 왼쪽 끝이 화면 여백에 맞도록 당긴다 */
 const BACK_TOUCH = 44;
 const BACK_ICON = 24;
 
+type GridResult = UseInfiniteQueryResult<InfiniteData<ProfileGridPage>>;
+
 type ProfileViewProps = {
   /** 머리(사진, 닉네임, 숫자). 내 정보와 남의 프로필이 같은 모양이다 */
   profile: UseQueryResult<MyProfile>;
-  grid: UseInfiniteQueryResult<InfiniteData<ProfileGridPage>>;
+  /** 탭마다의 격자. 쇽 탭 격자는 탭을 처음 열 때부터 받는다(부르는 쪽이 enabled로 정한다) */
+  grids: Record<ProfileGridTab, GridResult>;
+  /** 지금 고른 격자 탭 */
+  tab: ProfileGridTab;
+  onTabChange: (tab: ProfileGridTab) => void;
+  /**
+   * 전체 | 쇽 탭을 그릴지. 기본은 그린다. 남의 프로필은 쇽 글이 있을 때만 그리고, 없으면 탭 없이 전체 격자만 둔다
+   * (사용자 결정, 2026-12-13)
+   */
+  showTabs?: boolean;
   /** 볼 수 없는 계정이면 그 회원의 프로필 공개 범위. 있으면 격자 대신 잠긴 화면을 그린다(격자는 부르지 않는다) */
   lockedScope?: ProfileScope;
   /** 머리 아래 버튼. 내 프로필은 프로필 편집, 남의 프로필은 팔로우. 없으면 버튼을 그리지 않는다 */
@@ -57,12 +74,15 @@ type ProfileViewProps = {
 
 /**
  * 프로필 화면의 틀(docs/superpowers/specs/2026-12-12-my-profile-design.md, 2026-12-12-user-profile-design.md).
- * 인스타그램처럼 머리 아래 3열 격자를 둔다. 칸 하나가 글 하나이고, 쇽·여러 장 표시는 칸이 붙인다.
+ * 인스타그램처럼 머리 아래 전체 | 쇽 탭과 3열 격자를 둔다. 칸 하나가 글 하나이고, 전체 칸은 3:4, 쇽 칸은 9:16이다.
  * 내 프로필(ProfileScreen)과 남의 프로필(UserProfileScreen)이 데이터와 버튼만 바꿔 함께 쓴다.
  */
 export function ProfileView({
   profile,
-  grid,
+  grids,
+  tab: selectedTab,
+  onTabChange,
+  showTabs = true,
   lockedScope,
   action,
   onStatPress,
@@ -79,15 +99,33 @@ export function ProfileView({
   const [pulling, setPulling] = useState(false);
 
   const contentsHidden = lockedScope != null;
+  // 탭이 없으면 언제나 전체 격자다(쇽 탭을 보던 중 쇽 글이 사라져도)
+  const tab: ProfileGridTab = showTabs ? selectedTab : 'all';
+  const grid = grids[tab];
 
   // 페이지 사이에 새 글이 올라오면 같은 글이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
+  const loaded = uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []);
+  // 처리 중인 글은 쇽인지 아직 모르니 전체 탭에만 둔다
   const items = contentsHidden
     ? []
-    : withProcessingTiles(
-        uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []),
-        processingPostIds,
-      );
-  const tileSize = (width - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
+    : tab === 'all'
+      ? withProcessingTiles(loaded, processingPostIds)
+      : loaded;
+  const tileWidth = (width - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
+  const tileHeight = tileWidth * TILE_ASPECT[tab];
+
+  // 쇽 탭은 서버가 쇽만 걸러 주지 않으면 앱이 거른 페이지가 비어 올 수 있다. 칸이 없으면 목록 끝에 닿지 않으니
+  // 남은 페이지를 이어 받는다(빈 화면 문구는 끝까지 받은 뒤에만 보인다)
+  const needsMore =
+    !contentsHidden &&
+    items.length === 0 &&
+    grid.isSuccess &&
+    grid.hasNextPage &&
+    !grid.isFetchingNextPage;
+  const { fetchNextPage } = grid;
+  useEffect(() => {
+    if (needsMore) fetchNextPage();
+  }, [needsMore, fetchNextPage]);
 
   // 이미 칸이 보이는 상태에서 실패하면 목록은 두고 토스트로만 알린다.
   const showError = (result: { isError: boolean; error: unknown }) => {
@@ -110,9 +148,11 @@ export function ProfileView({
           <ErrorView error={grid.error} onRetry={() => grid.refetch()} />
         </View>
       );
+    // 거른 페이지가 비어 남은 페이지를 받는 중이다
+    if (grid.hasNextPage) return <ActivityIndicator style={styles.state} color={colors.accent} />;
     return (
       <View style={styles.state}>
-        <EmptyView title={t('profile.gridEmpty')} />
+        <EmptyView title={t(tab === 'shok' ? 'profile.shokGridEmpty' : 'profile.gridEmpty')} />
       </View>
     );
   };
@@ -130,15 +170,31 @@ export function ProfileView({
         renderItem={({ item }) => (
           <GridTile
             item={item}
-            size={tileSize}
+            width={tileWidth}
+            height={tileHeight}
             onPress={openPost}
-            processing={processingPostIds.includes(item.postId)}
+            processing={tab === 'all' && processingPostIds.includes(item.postId)}
+            showBadge={tab === 'all'}
           />
         )}
         ListHeaderComponent={
-          <View style={[styles.header, { borderBottomColor: colors.border }]}>
-            <ProfileHeader profile={profile.data} action={action} onStatPress={onStatPress} />
-          </View>
+          contentsHidden || !showTabs ? (
+            // 볼 수 없는 계정, 쇽 글이 없는 남의 계정은 탭 없이 머리 아래 구분선만 둔다
+            <View style={[styles.header, { borderBottomColor: colors.border }]}>
+              <ProfileHeader profile={profile.data} action={action} onStatPress={onStatPress} />
+            </View>
+          ) : (
+            // 탭 줄이 구분선을 그리고, 칸은 그 바로 아래에서 시작한다(캡처에서 구분선과 첫 줄 사이 틈이 없다)
+            <View>
+              <ProfileHeader
+                profile={profile.data}
+                action={action}
+                onStatPress={onStatPress}
+                bottomSpacing={spacing.sm}
+              />
+              <GridTabs tab={tab} onChange={onTabChange} />
+            </View>
+          )
         }
         ListEmptyComponent={emptyGrid()}
         ListFooterComponent={

@@ -15,7 +15,15 @@ export type ProfileGridItem = {
   mediaCount: number;
   /** 지금 쇽에 등록된 글인지 */
   isShok: boolean;
+  /**
+   * 조회수(`POST /api/v1/post/{postId}/view`로 올리는 값). 백엔드에 요청한 필드라(2026-12-13) 서버가 더하기 전에는
+   * 오지 않는다. 없으면 칸에 조회수를 붙이지 않는다
+   */
+  viewCount?: number | null;
 };
+
+/** 프로필 아래 격자의 탭. 전체는 모든 글(3:4 칸), 쇽은 쇽에 올린 글만(9:16 칸) */
+export type ProfileGridTab = 'all' | 'shok';
 
 export type ProfileGridPage = {
   items: ProfileGridItem[];

@@ -29,13 +29,15 @@ type ProfileHeaderProps = {
   action?: ProfileAction;
   /** 팔로워·팔로잉·친구 숫자를 누르면 부른다. 없으면 숫자를 누를 수 없다(남의 목록 화면은 아직 없다) */
   onStatPress?: (stat: ProfileFollowStat) => void;
+  /** 머리 아래 여백(pt). 기본은 spacing.lg이고, 바로 아래 격자 탭이 붙으면 줄인다 */
+  bottomSpacing?: number;
 };
 
 /**
  * 사진 오른쪽에 닉네임, 상태 메시지, 숫자 네 개(왼쪽 정렬)를 차례로 두고, 아래에 버튼 하나.
  * 간격은 인스타그램 프로필처럼 덩어리마다 넉넉히 띄운다(사용자가 준 참고 사진, 2026-12-12).
  */
-export function ProfileHeader({ profile, action, onStatPress }: ProfileHeaderProps) {
+export function ProfileHeader({ profile, action, onStatPress, bottomSpacing }: ProfileHeaderProps) {
   const { t } = useTranslation();
   const { colors, spacing, radius, layout } = useTheme();
   const primary = action?.tone === 'primary';
@@ -53,7 +55,7 @@ export function ProfileHeader({ profile, action, onStatPress }: ProfileHeaderPro
       style={{
         paddingHorizontal: layout.screenMargin,
         paddingTop: spacing.sm,
-        paddingBottom: spacing.lg,
+        paddingBottom: bottomSpacing ?? spacing.lg,
       }}
     >
       <View style={styles.row}>

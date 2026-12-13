@@ -24,3 +24,31 @@ export function getUserProfileGrid(userId: number, cursor?: string) {
     params: { cursor, size: PROFILE_GRID_PAGE_SIZE },
   });
 }
+
+/**
+ * 쇽 탭 격자. 같은 갤러리 v2에 `type=SHOK`을 붙여 쇽에 올린 글만 받는다(전체 | 쇽 탭, 사용자 결정 2026-12-13).
+ * 쿼리 이름은 앱에서 먼저 정했다. 백엔드가 아직 모르면 모든 글이 오니, 쇽 글만 남겨 쇽 탭에 다른 글이 섞이지 않게 한다
+ * (그때도 커서는 그대로라 다음 페이지를 이어 받는다).
+ */
+const SHOK_GRID_TYPE = 'SHOK';
+
+async function onlyShok(page: Promise<ProfileGridPage>): Promise<ProfileGridPage> {
+  const data = await page;
+  return { ...data, items: data.items.filter((item) => item.isShok) };
+}
+
+export function getMyProfileShokGrid(cursor?: string) {
+  return onlyShok(
+    api.get<ProfileGridPage>('/api/v2/users/me/profile/gallery', {
+      params: { type: SHOK_GRID_TYPE, cursor, size: PROFILE_GRID_PAGE_SIZE },
+    }),
+  );
+}
+
+export function getUserProfileShokGrid(userId: number, cursor?: string) {
+  return onlyShok(
+    api.get<ProfileGridPage>(`/api/v2/users/${userId}/profile/gallery`, {
+      params: { type: SHOK_GRID_TYPE, cursor, size: PROFILE_GRID_PAGE_SIZE },
+    }),
+  );
+}
