@@ -13,7 +13,7 @@ export const NOTIFICATION_AVATAR_SIZE = 44;
 /** 종류 표시 원 지름과 그 안 아이콘. 알림 시안(360 폭)에서 잰 값 */
 const BADGE_SIZE = 20;
 const BADGE_ICON_SIZE = 12;
-/** 종류 표시 테두리(사진과 떼어 보이게 바탕색으로 두른다) */
+/** 종류 표시 테두리(사진과 떼어 보이게 줄 바탕색으로 두른다) */
 const BADGE_BORDER = 2;
 /** 내 운동 알림 원 안 기록 아이콘. 시안에서 원 지름의 약 0.45배 */
 const MY_ACTIVITY_ICON_SIZE = 20;
@@ -29,13 +29,18 @@ const BADGES: Partial<Record<NotificationKind, { icon: IconName; token: ColorNam
   followerActivity: { icon: 'directionsRun', token: 'notificationActivity' },
 };
 
-type NotificationAvatarProps = { kind: NotificationKind; uri: string | null };
+type NotificationAvatarProps = {
+  kind: NotificationKind;
+  uri: string | null;
+  /** 종류 표시 테두리 색. 줄 바탕(안 읽음 강조, 미는 중)과 같게 둘러야 사진과 떼어 보인다 */
+  ringColor: string;
+};
 
 /**
  * 알림 줄 왼쪽 사진. 보낸 사람이 있으면 그 사람 사진에 종류 표시를 붙이고,
  * 내 운동은 옅은 원 안의 기록 아이콘(시안), 공지·이전 기록 불러오기는 앱 아이콘을 둔다.
  */
-export function NotificationAvatar({ kind, uri }: NotificationAvatarProps) {
+export function NotificationAvatar({ kind, uri, ringColor }: NotificationAvatarProps) {
   const { colors } = useTheme();
   const circle = {
     width: NOTIFICATION_AVATAR_SIZE,
@@ -67,7 +72,7 @@ export function NotificationAvatar({ kind, uri }: NotificationAvatarProps) {
           style={[
             styles.badge,
             styles.center,
-            { backgroundColor: colors[badge.token], borderColor: colors.surface },
+            { backgroundColor: colors[badge.token], borderColor: ringColor },
           ]}
         >
           <Icon name={badge.icon} size={BADGE_ICON_SIZE} color={colors.onPrimary} />

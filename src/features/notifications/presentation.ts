@@ -47,21 +47,22 @@ export type NotificationView = {
 /** 보낸 사람이 있는 종류: 서버 종류 → [갈래, 문구 키 이름, 갈 곳] */
 type SenderMessage = 'like' | 'comment' | 'follow' | 'followerActivity' | 'postPublished';
 
-const SENDER_KINDS: Record<
+// 서버 종류 문자열로 찾으므로 Map에 둔다. 일반 객체는 'constructor' 같은 이름에 기본 속성을 돌려준다
+const SENDER_KINDS = new Map<
   string,
   [NotificationKind, SenderMessage, 'post' | 'comments' | 'profile']
-> = {
-  LIKE: ['like', 'like', 'post'],
-  COMMENT: ['comment', 'comment', 'comments'],
-  FOLLOW: ['follow', 'follow', 'profile'],
-  FOLLOWER_ACTIVITY: ['followerActivity', 'followerActivity', 'post'],
-  POST_PUBLISHED: ['postPublished', 'postPublished', 'post'],
-};
+>([
+  ['LIKE', ['like', 'like', 'post']],
+  ['COMMENT', ['comment', 'comment', 'comments']],
+  ['FOLLOW', ['follow', 'follow', 'profile']],
+  ['FOLLOWER_ACTIVITY', ['followerActivity', 'followerActivity', 'post']],
+  ['POST_PUBLISHED', ['postPublished', 'postPublished', 'post']],
+]);
 
-const SYSTEM_KEYS: Record<string, MessageName> = {
-  TERRA_BACKFILL_STARTED: 'backfillStarted',
-  TERRA_BACKFILL_COMPLETED: 'backfillCompleted',
-};
+const SYSTEM_KEYS = new Map<string, MessageName>([
+  ['TERRA_BACKFILL_STARTED', 'backfillStarted'],
+  ['TERRA_BACKFILL_COMPLETED', 'backfillCompleted'],
+]);
 
 function postTarget(screen: 'post' | 'comments', postId: number | null): NotificationTarget {
   return postId == null ? null : { screen, postId };
@@ -77,7 +78,7 @@ export function toNotificationView(item: AppNotification): NotificationView {
     thumbnailUri: null,
   } satisfies Partial<NotificationView>;
 
-  const senderKind = SENDER_KINDS[item.type];
+  const senderKind = SENDER_KINDS.get(item.type);
   if (senderKind) {
     const [kind, key, screen] = senderKind;
     const sender = item.sender;
@@ -108,7 +109,7 @@ export function toNotificationView(item: AppNotification): NotificationView {
     };
   }
 
-  const systemKey = SYSTEM_KEYS[item.type];
+  const systemKey = SYSTEM_KEYS.get(item.type);
   return {
     ...base,
     kind: 'system',

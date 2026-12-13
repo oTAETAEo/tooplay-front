@@ -76,6 +76,15 @@ describe('toNotificationView', () => {
     expect(view).toMatchObject({ kind: 'system', serverMessage: '점검 안내', target: null });
   });
 
+  test('객체 기본 속성과 같은 이름의 종류도 모르는 종류로 본다', () => {
+    for (const type of ['constructor', 'toString', '__proto__']) {
+      expect(toNotificationView(makeNotification({ type }))).toMatchObject({
+        kind: 'system',
+        messageKey: 'notifications.message.unknown',
+      });
+    }
+  });
+
   test('모르는 종류는 system이고 새 알림 문구, 누를 곳이 없다', () => {
     const view = toNotificationView(makeNotification({ type: 'SOMETHING_NEW' }));
     expect(view).toMatchObject({
