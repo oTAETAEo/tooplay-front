@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import {
   Skia,
   TextAlign as SkTextAlign,
@@ -9,17 +8,17 @@ import {
 
 import type { TextAlign, TextStyle } from './edit-state';
 import { readableTextOn } from './text-color';
-import { textFontSpec } from './text-fonts';
+import { DEVICE_OS, textFontSpec } from './text-fonts';
 
 /** 글자 기본 크기: 틀 너비의 8%(360 너비 틀에서 약 29). 글자 스타일의 size를 곱한다 */
 export const TEXT_SIZE_RATIO = 0.08;
 /** 이 너비(틀 너비 비율)를 넘는 줄은 다음 줄로 넘긴다. 입력창도 같은 너비에서 줄을 바꾼다 */
 export const TEXT_WRAP_RATIO = 0.84;
 const LINE_HEIGHT = 1.2;
-/** 글자 배경(줄마다 둥근 사각)의 좌우·위아래 여백과 모서리, 글자 크기 비율 */
-const BACKGROUND_PAD_X = 0.3;
+/** 글자 배경(줄마다 둥근 사각)의 좌우·위아래 여백과 모서리, 글자 크기 비율. 입력창 배경도 같은 값을 쓴다 */
+export const BACKGROUND_PAD_X = 0.3;
 const BACKGROUND_PAD_Y = 0.12;
-const BACKGROUND_RADIUS = 0.28;
+export const BACKGROUND_RADIUS = 0.28;
 
 export type EditorFonts = {
   regular: SkTypeface;
@@ -50,6 +49,11 @@ const SK_ALIGN: Record<TextAlign, SkTextAlign> = {
   right: SkTextAlign.Right,
 };
 
+/** 글자 색. 배경을 켜면 배경(고른 색) 위에서 읽히는 밝은·어두운 색을 쓴다 */
+export function textInkColor(style: Pick<TextStyle, 'color' | 'background'>, ink: TextInk) {
+  return style.background ? readableTextOn(style.color, ink) : style.color;
+}
+
 export function textFontSize(style: Pick<TextStyle, 'size'>, frameWidth: number) {
   return frameWidth * TEXT_SIZE_RATIO * style.size;
 }
@@ -66,8 +70,8 @@ export function buildTextBlock(
   ink: TextInk,
 ): TextBlock {
   const fontSize = textFontSize(style, frameWidth);
-  const spec = textFontSpec(style.font, Platform.OS === 'android' ? 'android' : 'ios');
-  const color = style.background ? readableTextOn(style.color, ink) : style.color;
+  const spec = textFontSpec(style.font, DEVICE_OS);
+  const color = textInkColor(style, ink);
   const paragraph = Skia.ParagraphBuilder.Make({ textAlign: SK_ALIGN[style.align] }, fonts.provider)
     .pushStyle({
       color: Skia.Color(color),

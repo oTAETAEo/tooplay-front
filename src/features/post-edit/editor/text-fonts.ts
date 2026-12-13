@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { fontFamily } from '@/shared/theme';
 
 import type { TextFont } from './edit-state';
@@ -14,6 +16,9 @@ export type TextFontSpec = {
 };
 
 type Os = 'ios' | 'android';
+
+/** 이 기기. 캔버스 문단과 입력창이 같은 글꼴을 고르게 함께 쓴다 */
+export const DEVICE_OS: Os = Platform.OS === 'android' ? 'android' : 'ios';
 
 /**
  * 글꼴은 따로 넣지 않고 기기 글꼴을 쓴다. iOS는 기본으로 깔린 글꼴, Android는 fonts.xml의 별칭이다.

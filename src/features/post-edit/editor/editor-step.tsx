@@ -13,18 +13,20 @@ import { usePostWorkout } from '../queries';
 import type { PickedMedia } from '../types';
 import {
   INITIAL_EDIT,
-  isEdited,
   type EditLayer,
   type EditState,
-  type StickerLayer,
   type TextLayer,
   type TextStyle,
 } from './edit-state';
 import { textLayerBox } from './edited-photo';
 import { AdjustSheet } from './adjust-sheet';
-import { confirmDiscard, hasEdits } from './discard';
+import { confirmDiscardIfEdited, isPhotoEdited } from './discard';
 import { EditorCanvas } from './editor-canvas';
-import { slideDownByOwnHeight, slideUpFromOwnHeight } from './editor-sheet';
+import {
+  slideDownByOwnHeight,
+  slideUpFromOwnHeight,
+  type EditorToolSheetProps,
+} from './editor-sheet';
 import { EditorThumbnails } from './editor-thumbnails';
 import { EditorToolbar, type EditorTool } from './editor-toolbar';
 import { FilterSheet } from './filter-sheet';
@@ -128,6 +130,8 @@ export function EditorStep({
       ...s,
       layers: s.layers.map((layer) => (layer.id === id ? update(layer) : layer)),
     }));
+  const addLayer = (layer: EditLayer) =>
+    updateState((s) => ({ ...s, layers: [...s.layers, layer] }));
   const removeLayer = (id: string) =>
     updateState((s) => ({ ...s, layers: s.layers.filter((layer) => layer.id !== id) }));
 
@@ -141,8 +145,7 @@ export function EditorStep({
     setTextEditing(null);
     if (id === null) {
       if (!text) return;
-      const layer: TextLayer = { id: newLayerId(), kind: 'text', text, style, transform: CENTER };
-      setState({ ...state, layers: [...state.layers, layer] });
+      addLayer({ id: newLayerId(), kind: 'text', text, style, transform: CENTER });
     } else if (text) {
       updateLayer(id, (l) => (l.kind === 'text' ? { ...l, text, style } : l));
     } else {
@@ -150,14 +153,9 @@ export function EditorStep({
     }
   };
   const [draggingLayer, setDraggingLayer] = useState(false);
-  const edited = items.map(
-    (item) => item.type === 'PHOTO' && !!edits[item.uri] && isEdited(edits[item.uri]),
-  );
+  const edited = items.map((item) => isPhotoEdited(item, edits));
 
-  const close = () => {
-    if (hasEdits(items, edits)) confirmDiscard(t, onBack);
-    else onBack();
-  };
+  const close = () => confirmDiscardIfEdited(items, edits, t, onBack);
 
   const next = async () => {
     if (!fonts) return;
@@ -184,7 +182,7 @@ export function EditorStep({
     if (tool === 'text') setTextEditing({ layerId: null });
     else setSheet({ tool, start: state });
   };
-  const sheetProps = {
+  const sheetProps: EditorToolSheetProps = {
     state,
     onChange: setState,
     onCancel: () => {
@@ -209,13 +207,7 @@ export function EditorStep({
             fonts={fonts}
             look={look}
             onPick={(style) => {
-              const layer: StickerLayer = {
-                id: newLayerId(),
-                kind: 'sticker',
-                style,
-                transform: CENTER,
-              };
-              setState({ ...state, layers: [...state.layers, layer] });
+              addLayer({ id: newLayerId(), kind: 'sticker', style, transform: CENTER });
               setSheet(null);
             }}
             onCancel={sheetProps.onCancel}

@@ -15,6 +15,7 @@ import { iconShadow, Icon } from '@/shared/ui';
 import { layout, useTheme } from '@/shared/theme';
 
 import { MAX_POST_MEDIA } from '../media-file';
+import { mediaItemLabel } from '../media-label';
 import type { EditMediaItem } from '../types';
 
 /** 칸 사이 간격 */
@@ -103,10 +104,7 @@ function MediaTile({ item, index, count, size, onRemove, onMove }: MediaTileProp
     item.kind === 'existing'
       ? item.previewUri
       : (item.previewUri ?? (item.type === 'PHOTO' ? item.uri : null));
-  const label = t('postEdit.media.item', {
-    n: index + 1,
-    type: t(item.type === 'VIDEO' ? 'postEdit.media.video' : 'postEdit.media.photo'),
-  });
+  const label = mediaItemLabel(t, item.type, index);
 
   // 칸이 몇 개 안 되어 JS에서 따라가도 충분하다(runOnJS). 놓은 자리는 끈 거리를 칸 간격으로 반올림해 정한다
   const drag = Gesture.Pan()
@@ -193,7 +191,7 @@ function MediaTile({ item, index, count, size, onRemove, onMove }: MediaTileProp
         <Pressable
           onPress={() => onRemove(item.key)}
           accessibilityRole="button"
-          accessibilityLabel={`${label}, ${t('postEdit.media.remove')}`}
+          accessibilityLabel={t('postEdit.media.removeItem', { item: label })}
           hitSlop={4}
           style={styles.remove}
         >

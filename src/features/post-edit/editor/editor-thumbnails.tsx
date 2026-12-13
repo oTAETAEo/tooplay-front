@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/shared/theme';
 import { Icon } from '@/shared/ui';
 
+import { mediaItemLabel } from '../media-label';
 import type { PickedMedia } from '../types';
 
 /** 인스타그램 스크린샷(402pt 너비) 기준: 썸네일 약 30×40(지금 것은 흰 테두리 2), 칸 사이 9 */
@@ -50,10 +51,7 @@ export function EditorThumbnails({
           onPress={() => onSelect(index)}
           disabled={disabled}
           accessibilityRole="button"
-          accessibilityLabel={t('postEdit.media.item', {
-            n: index + 1,
-            type: t(item.type === 'VIDEO' ? 'postEdit.media.video' : 'postEdit.media.photo'),
-          })}
+          accessibilityLabel={mediaItemLabel(t, item.type, index)}
           accessibilityState={{ selected: index === current, disabled }}
           accessibilityValue={edited[index] ? { text: t('postEdit.editor.edited') } : undefined}
           style={[

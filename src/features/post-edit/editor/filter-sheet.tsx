@@ -6,19 +6,15 @@ import { layout, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
 import { buildColorMatrix } from './color-matrix';
-import { FILTERS, type EditState } from './edit-state';
-import { EditorSheet } from './editor-sheet';
+import { FILTERS } from './edit-state';
+import { EditorSheet, type EditorToolSheetProps } from './editor-sheet';
 
 /** 필터 썸네일 한 변(녹화 360×800 기준 약 74) */
 const THUMB = 74;
 
-type FilterSheetProps = {
+type FilterSheetProps = EditorToolSheetProps & {
   /** 지금 사진 작업본. 썸네일마다 필터를 입혀 그린다 */
   image: SkImage | null;
-  state: EditState;
-  onChange: (state: EditState) => void;
-  onCancel: () => void;
-  onDone: () => void;
 };
 
 /** 필터: 지금 사진에 각 필터를 입힌 썸네일 8개(이름 위, 그림 아래) */

@@ -4,8 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { layout, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
-import { ASPECT_RATIOS, INITIAL_CROP, type AspectRatio, type EditState } from './edit-state';
-import { EditorSheet } from './editor-sheet';
+import { ASPECT_RATIOS, INITIAL_CROP, type AspectRatio } from './edit-state';
+import { EditorSheet, type EditorToolSheetProps } from './editor-sheet';
 
 /** 비율 모양 칸 긴 변(녹화의 둥근 도구 원과 비슷한 크기) */
 const SHAPE = 40;
@@ -24,15 +24,8 @@ const RATIO_KEYS = {
   '16:9': 'wide',
 } as const satisfies Record<AspectRatio, string>;
 
-type SheetProps = {
-  state: EditState;
-  onChange: (state: EditState) => void;
-  onCancel: () => void;
-  onDone: () => void;
-};
-
 /** 비율: 원본, 1:1, 4:5, 16:9. 고르면 틀이 바뀌고 사진을 새 틀에 꽉 채운다 */
-export function RatioSheet({ state, onChange, onCancel, onDone }: SheetProps) {
+export function RatioSheet({ state, onChange, onCancel, onDone }: EditorToolSheetProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   return (

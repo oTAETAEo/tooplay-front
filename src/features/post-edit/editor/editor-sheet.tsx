@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { layout, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
+import type { EditState } from './edit-state';
+
 /** 올라오고 내려가는 시간(ms). 사진도 같은 시간·곡선으로 줄고 커진다(resize-motion.ts) */
 export const SHEET_ENTER_MS = 260;
 export const SHEET_EXIT_MS = 200;
@@ -19,6 +21,14 @@ export const SHEET_EXIT_MS = 200;
 const HANDLE_WIDTH = 36;
 const HANDLE_HEIGHT = 4;
 const BAR_HEIGHT = 56;
+/** 편집 도구 시트(비율, 수정, 필터)가 받는 값. 취소는 시트를 연 뒤 바꾼 것을 되돌린다(부모가 한다) */
+export type EditorToolSheetProps = {
+  state: EditState;
+  onChange: (state: EditState) => void;
+  onCancel: () => void;
+  onDone: () => void;
+};
+
 /** 시트와 사진이 같은 곡선으로 움직인다 */
 export const SHEET_EASING = Easing.out(Easing.cubic);
 
