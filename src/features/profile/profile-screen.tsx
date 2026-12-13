@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMyProfile } from '@/shared/api/me';
 import { usePostsInProcessing } from '@/shared/api/post-processing';
 
 import { ProfileView } from './components/profile-view';
-import { useMyProfileGrid } from './queries';
+import { useMyProfileGrid, useMyProfileShokGrid } from './queries';
+import type { ProfileGridTab } from './types';
 
 type ProfileScreenProps = {
   /** 탭 위에 쌓아 연 화면이면 뒤로 가기(탭 화면은 없음) */
@@ -19,13 +21,22 @@ type ProfileScreenProps = {
 export function ProfileScreen({ onBack }: ProfileScreenProps) {
   const { t } = useTranslation();
   const profile = useMyProfile();
-  const grid = useMyProfileGrid();
+  const [tab, setTab] = useState<ProfileGridTab>('all');
+  // 쇽 탭은 한 번 열면 그 뒤로는 받아 둔 채 둔다(전체로 돌아갔다 와도 다시 기다리지 않게)
+  const [shokOpened, setShokOpened] = useState(false);
+  const all = useMyProfileGrid();
+  const shok = useMyProfileShokGrid(shokOpened);
   const processingPostIds = usePostsInProcessing();
 
   return (
     <ProfileView
       profile={profile}
-      grid={grid}
+      grids={{ all, shok }}
+      tab={tab}
+      onTabChange={(next) => {
+        setTab(next);
+        if (next === 'shok') setShokOpened(true);
+      }}
       action={{
         label: t('profile.editProfile'),
         tone: 'secondary',

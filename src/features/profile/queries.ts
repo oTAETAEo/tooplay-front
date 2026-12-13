@@ -13,27 +13,48 @@ import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { subscribePostRemovals } from '@/shared/api/post-removal';
 import { userKeys } from '@/shared/api/user';
 
-import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
-import type { ProfileGridPage, RelationshipStatus, UserProfile } from './types';
+import {
+  getMyProfileGrid,
+  getMyProfileShokGrid,
+  getUserProfile,
+  getUserProfileGrid,
+  getUserProfileShokGrid,
+} from './api';
+import type { ProfileGridPage, ProfileGridTab, RelationshipStatus, UserProfile } from './types';
 
 export const profileKeys = {
   all: ['profile'] as const,
-  grid: () => [...profileKeys.all, 'grid'] as const,
+  /** 내 전체·쇽 격자를 한 번에 가리킨다(다시 받기, 지운 글 빼기) */
+  grids: () => [...profileKeys.all, 'grid'] as const,
+  grid: (tab: ProfileGridTab) => [...profileKeys.grids(), tab] as const,
   /** 남의 머리. 팔로우 목록 화면과 같은 키다(shared/api/user) */
   user: (userId: number) => userKeys.profile(userId),
-  userGrid: (userId: number) => [...profileKeys.user(userId), 'grid'] as const,
+  userGrids: (userId: number) => [...profileKeys.user(userId), 'grid'] as const,
+  userGrid: (userId: number, tab: ProfileGridTab) =>
+    [...profileKeys.userGrids(userId), tab] as const,
 };
 
 const nextGridCursor = (last: ProfileGridPage) =>
   last.hasNext && last.nextCursor ? last.nextCursor : undefined;
 
-/** 내 프로필 격자. 끝은 hasNext로 판단한다. */
+/** 내 프로필 전체 탭 격자. 끝은 hasNext로 판단한다. */
 export function useMyProfileGrid() {
   return useInfiniteQuery({
-    queryKey: profileKeys.grid(),
+    queryKey: profileKeys.grid('all'),
     queryFn: ({ pageParam }) => getMyProfileGrid(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextGridCursor,
+  });
+}
+
+/** 내 프로필 쇽 탭 격자. 쇽 탭을 처음 열 때(enabled)부터 받는다. */
+export function useMyProfileShokGrid(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: profileKeys.grid('shok'),
+    queryFn: ({ pageParam }) => getMyProfileShokGrid(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextGridCursor,
+    enabled,
   });
 }
 
@@ -42,11 +63,22 @@ export function useUserProfile(userId: number) {
   return useQuery({ queryKey: profileKeys.user(userId), queryFn: () => getUserProfile(userId) });
 }
 
-/** 남의 프로필 격자. 볼 수 없는 계정(canViewProfileContents가 false)이면 부르지 않는다. */
+/** 남의 프로필 전체 탭 격자. 볼 수 없는 계정(canViewProfileContents가 false)이면 부르지 않는다. */
 export function useUserProfileGrid(userId: number, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: profileKeys.userGrid(userId),
+    queryKey: profileKeys.userGrid(userId, 'all'),
     queryFn: ({ pageParam }) => getUserProfileGrid(userId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextGridCursor,
+    enabled,
+  });
+}
+
+/** 남의 프로필 쇽 탭 격자. 볼 수 있고 쇽 탭을 열었을 때만 부른다. */
+export function useUserProfileShokGrid(userId: number, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: profileKeys.userGrid(userId, 'shok'),
+    queryFn: ({ pageParam }) => getUserProfileShokGrid(userId, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextGridCursor,
     enabled,
@@ -102,13 +134,13 @@ export function useToggleUserFollow(
 }
 
 /**
- * 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 내 프로필 격자에서 뺀다.
+ * 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 내 프로필 전체·쇽 격자에서 뺀다.
  * 머리의 글 수도 바뀌니 내 정보를 다시 받게 한다.
  */
 export function connectProfileToPostRemovals(queryClient: QueryClient): () => void {
   return subscribePostRemovals((postId) => {
-    queryClient.setQueryData<InfiniteData<ProfileGridPage, string | undefined>>(
-      profileKeys.grid(),
+    queryClient.setQueriesData<InfiniteData<ProfileGridPage, string | undefined>>(
+      { queryKey: profileKeys.grids() },
       (data) =>
         data && {
           ...data,
@@ -122,9 +154,9 @@ export function connectProfileToPostRemovals(queryClient: QueryClient): () => vo
   });
 }
 
-/** 앱 시작 때 한 번 불러, 고친 글의 썸네일·쇽 표시가 맞게 내 격자를 다시 받는다 */
+/** 앱 시작 때 한 번 불러, 고친 글의 썸네일·쇽 여부가 맞게 내 전체·쇽 격자를 다시 받는다 */
 export function connectProfileToPostEdits(queryClient: QueryClient): () => void {
   return subscribePostEdits(() => {
-    queryClient.invalidateQueries({ queryKey: profileKeys.grid() });
+    queryClient.invalidateQueries({ queryKey: profileKeys.grids() });
   });
 }

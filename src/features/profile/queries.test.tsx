@@ -7,22 +7,32 @@ import { followUser, unfollowUser } from '@/shared/api/follow';
 import { meKeys } from '@/shared/api/me';
 import { notifyPostRemoved } from '@/shared/api/post-removal';
 
-import { getMyProfileGrid, getUserProfile, getUserProfileGrid } from './api';
+import {
+  getMyProfileGrid,
+  getMyProfileShokGrid,
+  getUserProfile,
+  getUserProfileGrid,
+  getUserProfileShokGrid,
+} from './api';
 import {
   connectProfileToPostRemovals,
   profileKeys,
   useMyProfileGrid,
+  useMyProfileShokGrid,
   useToggleUserFollow,
   useUserProfile,
   useUserProfileGrid,
+  useUserProfileShokGrid,
   connectProfileToPostEdits,
 } from './queries';
 import type { ProfileGridItem, UserProfile } from './types';
 
 jest.mock('./api', () => ({
   getMyProfileGrid: jest.fn(),
+  getMyProfileShokGrid: jest.fn(),
   getUserProfile: jest.fn(),
   getUserProfileGrid: jest.fn(),
+  getUserProfileShokGrid: jest.fn(),
 }));
 jest.mock('@/shared/api/follow', () => ({
   ...jest.requireActual('@/shared/api/follow'),
@@ -32,6 +42,8 @@ jest.mock('@/shared/api/follow', () => ({
 const mockGetMyProfileGrid = jest.mocked(getMyProfileGrid);
 const mockGetUserProfile = jest.mocked(getUserProfile);
 const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);
+const mockGetMyProfileShokGrid = jest.mocked(getMyProfileShokGrid);
+const mockGetUserProfileShokGrid = jest.mocked(getUserProfileShokGrid);
 const mockFollowUser = jest.mocked(followUser);
 const mockUnfollowUser = jest.mocked(unfollowUser);
 
@@ -59,6 +71,8 @@ beforeEach(() => {
     mockGetMyProfileGrid,
     mockGetUserProfile,
     mockGetUserProfileGrid,
+    mockGetMyProfileShokGrid,
+    mockGetUserProfileShokGrid,
     mockFollowUser,
     mockUnfollowUser,
   ].forEach((mock) => mock.mockReset());
@@ -81,6 +95,47 @@ test('useMyProfileGrid는 첫 페이지를 커서 없이, 다음 페이지를 �
 
   expect(mockGetMyProfileGrid).toHaveBeenLastCalledWith('abc');
   await waitFor(() => expect(result.current.hasNextPage).toBe(false));
+});
+
+test('쇽 탭 격자는 탭을 처음 열 때(enabled)부터 받고, 받은 커서를 그대로 넘긴다', async () => {
+  mockGetMyProfileShokGrid
+    .mockResolvedValueOnce({ items: [], nextCursor: 'abc', hasNext: true })
+    .mockResolvedValueOnce({ items: [], nextCursor: null, hasNext: false });
+  const { result, rerender } = await renderHook(
+    ({ enabled }: { enabled: boolean }) => useMyProfileShokGrid(enabled),
+    { wrapper: wrapper(), initialProps: { enabled: false } },
+  );
+  expect(mockGetMyProfileShokGrid).not.toHaveBeenCalled();
+
+  await rerender({ enabled: true });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(mockGetMyProfileShokGrid).toHaveBeenLastCalledWith(undefined);
+  expect(result.current.hasNextPage).toBe(true);
+
+  await act(async () => {
+    await result.current.fetchNextPage();
+  });
+  expect(mockGetMyProfileShokGrid).toHaveBeenLastCalledWith('abc');
+});
+
+test('남의 쇽 탭 격자는 그 회원의 쇽만 받고, 열지 않았으면 부르지 않는다', async () => {
+  mockGetUserProfileShokGrid.mockResolvedValueOnce({ items: [], nextCursor: null, hasNext: false });
+  const { result } = await renderHook(() => useUserProfileShokGrid(7, true), {
+    wrapper: wrapper(),
+  });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(mockGetUserProfileShokGrid).toHaveBeenCalledWith(7, undefined);
+
+  mockGetUserProfileShokGrid.mockClear();
+  await renderHook(() => useUserProfileShokGrid(8, false), { wrapper: wrapper() });
+  expect(mockGetUserProfileShokGrid).not.toHaveBeenCalled();
+});
+
+test('전체와 쇽 격자 키는 한 묶음(grids) 아래에 있어 한 번에 다시 받거나 고칠 수 있다', () => {
+  expect(profileKeys.grid('all').slice(0, 2)).toEqual(profileKeys.grids());
+  expect(profileKeys.grid('shok').slice(0, 2)).toEqual(profileKeys.grids());
+  expect(profileKeys.grid('all')).not.toEqual(profileKeys.grid('shok'));
+  expect(profileKeys.userGrid(7, 'shok').slice(0, -1)).toEqual(profileKeys.userGrids(7));
 });
 
 function makeUserProfile(overrides: Partial<UserProfile> = {}): UserProfile {
@@ -226,10 +281,14 @@ describe('connectProfileToPostRemovals', () => {
     isShok: false,
   });
 
-  test('아카이브하거나 지운 글을 내 격자에서 빼고 내 머리(글 수)를 다시 받게 한다', () => {
+  test('아카이브하거나 지운 글을 내 전체·쇽 격자에서 빼고 내 머리(글 수)를 다시 받게 한다', () => {
     const client = createClient();
-    client.setQueryData(profileKeys.grid(), {
+    client.setQueryData(profileKeys.grid('all'), {
       pages: [{ items: [item(1), item(2)], nextCursor: null, hasNext: false }],
+      pageParams: [undefined],
+    });
+    client.setQueryData(profileKeys.grid('shok'), {
+      pages: [{ items: [item(1), item(3)], nextCursor: null, hasNext: false }],
       pageParams: [undefined],
     });
     client.setQueryData(meKeys.me(), { userId: 1 });
@@ -238,14 +297,18 @@ describe('connectProfileToPostRemovals', () => {
     notifyPostRemoved(1);
     disconnect();
 
-    const data = client.getQueryData<{ pages: { items: ProfileGridItem[] }[] }>(profileKeys.grid());
-    expect(data?.pages[0]?.items.map((i) => i.postId)).toEqual([2]);
+    const ids = (tab: 'all' | 'shok') =>
+      client
+        .getQueryData<{ pages: { items: ProfileGridItem[] }[] }>(profileKeys.grid(tab))
+        ?.pages[0]?.items.map((i) => i.postId);
+    expect(ids('all')).toEqual([2]);
+    expect(ids('shok')).toEqual([3]);
     expect(client.getQueryState(meKeys.me())?.isInvalidated).toBe(true);
   });
 });
 
 describe('connectProfileToPostEdits', () => {
-  test('글을 고쳤다는 알림을 받으면 내 격자를 다시 받는다', () => {
+  test('글을 고쳤다는 알림을 받으면 내 전체·쇽 격자를 다시 받는다(쇽에 넣거나 뺐을 수 있다)', () => {
     const client = new QueryClient();
     const invalidate = jest.spyOn(client, 'invalidateQueries');
     const disconnect = connectProfileToPostEdits(client);
@@ -255,7 +318,7 @@ describe('connectProfileToPostEdits', () => {
     notifyPostEdited(2);
 
     expect(invalidate).toHaveBeenCalledTimes(1);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.grid() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.grids() });
     client.clear();
   });
 });

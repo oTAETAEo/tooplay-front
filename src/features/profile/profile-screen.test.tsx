@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { api } from '@/shared/api/client';
 import type { MyProfile } from '@/shared/api/me';
@@ -15,13 +16,14 @@ import { trackPostProcessing, untrackPostProcessing } from '@/shared/api/post-pr
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
-import { getMyProfileGrid } from './api';
+import { getMyProfileGrid, getMyProfileShokGrid } from './api';
 import { ProfileScreen } from './profile-screen';
 import type { ProfileGridItem } from './types';
 
 jest.mock('./api', () => ({
   PROFILE_GRID_PAGE_SIZE: 30,
   getMyProfileGrid: jest.fn(),
+  getMyProfileShokGrid: jest.fn(),
 }));
 // 내 프로필(useMyProfile)은 shared/api/me가 같은 모듈 안의 함수를 불러서 그 함수만 바꿀 수 없다.
 // 이 화면에서 클라이언트로 가는 요청은 /users/me뿐이라(격자는 ./api 목) 클라이언트를 바꾼다.
@@ -32,6 +34,7 @@ jest.mock('@/shared/api/client', () => ({
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const mockGetMyProfile = jest.mocked(api.get);
 const mockGetMyProfileGrid = jest.mocked(getMyProfileGrid);
+const mockGetMyProfileShokGrid = jest.mocked(getMyProfileShokGrid);
 
 const profile: MyProfile = {
   nickName: 'TaeTae',
@@ -77,7 +80,16 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockGetMyProfile.mockResolvedValue(profile);
   mockGetMyProfileGrid.mockResolvedValue(gridPage([]));
+  mockGetMyProfileShokGrid.mockResolvedValue(gridPage([]));
 });
+
+/** 칸의 세로/가로 비율 */
+const tileRatio = (postId: number) => {
+  const { width, height } = StyleSheet.flatten(
+    screen.getByTestId(`profile-tile-${postId}`).props.style,
+  );
+  return height / width;
+};
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 describe('ProfileScreen', () => {
@@ -118,6 +130,124 @@ describe('ProfileScreen', () => {
       pathname: '/post/[postId]',
       params: { postId: '10' },
     });
+  });
+
+  test('격자 위에 전체와 쇽 탭이 있고 처음엔 전체가 골라져 있다. 전체 칸은 3:4다', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(gridPage([gridItem({ postId: 1 })]));
+    await render(<ProfileScreen />);
+
+    await screen.findByTestId('profile-tile-1');
+    expect(screen.getByRole('tab', { name: '전체' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: '쇽' })).not.toBeSelected();
+    expect(tileRatio(1)).toBeCloseTo(4 / 3);
+    // 쇽 탭은 열기 전까지 부르지 않는다
+    expect(mockGetMyProfileShokGrid).not.toHaveBeenCalled();
+  });
+
+  test('쇽 탭을 누르면 쇽 글만 9:16 칸으로 보이고, 칸에 쇽 표시는 붙이지 않는다(모두 쇽이다)', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(gridPage([gridItem({ postId: 1 })]));
+    mockGetMyProfileShokGrid.mockResolvedValue(
+      gridPage([gridItem({ postId: 2, isShok: true, contentType: 'VIDEO', mediaCount: 2 })]),
+    );
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+    await screen.findByTestId('profile-tile-1');
+
+    await user.press(screen.getByRole('tab', { name: '쇽' }));
+
+    expect(await screen.findByTestId('profile-tile-2')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-tile-1')).not.toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: '쇽' })).toBeSelected();
+    expect(tileRatio(2)).toBeCloseTo(16 / 9);
+    const tile = within(screen.getByTestId('profile-tile-2'));
+    expect(tile.queryByLabelText('쇽에 올린 글')).not.toBeOnTheScreen();
+    expect(tile.queryByLabelText('여러 장')).not.toBeOnTheScreen();
+
+    // 전체로 돌아가면 받아 둔 전체 격자를 다시 보인다
+    await user.press(screen.getByRole('tab', { name: '전체' }));
+    expect(await screen.findByTestId('profile-tile-1')).toBeOnTheScreen();
+    expect(mockGetMyProfileGrid).toHaveBeenCalledTimes(1);
+  });
+
+  test('쇽에 올린 글이 없으면 쇽 탭에 쇽 빈 화면 문구를 보인다', async () => {
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+    await screen.findByText('아직 올린 글이 없어요');
+
+    await user.press(screen.getByRole('tab', { name: '쇽' }));
+
+    expect(await screen.findByText('아직 쇽에 올린 글이 없어요')).toBeOnTheScreen();
+  });
+
+  test('쇽 탭의 첫 페이지가 비어 와도 다음 페이지가 있으면 빈 화면 대신 이어 받아 칸을 보인다', async () => {
+    mockGetMyProfileShokGrid
+      .mockResolvedValueOnce({ items: [], nextCursor: 'next', hasNext: true })
+      .mockResolvedValueOnce(gridPage([gridItem({ postId: 5, isShok: true })]));
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+    await screen.findByText('아직 올린 글이 없어요');
+
+    await user.press(screen.getByRole('tab', { name: '쇽' }));
+
+    expect(await screen.findByTestId('profile-tile-5')).toBeOnTheScreen();
+    expect(mockGetMyProfileShokGrid).toHaveBeenLastCalledWith('next');
+    expect(screen.queryByText('아직 쇽에 올린 글이 없어요')).not.toBeOnTheScreen();
+  });
+
+  test('처리 중인 글의 스켈레톤 칸은 전체 탭에만 둔다', async () => {
+    trackPostProcessing(99);
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+    expect(await screen.findByTestId('profile-tile-99')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('tab', { name: '쇽' }));
+
+    expect(await screen.findByText('아직 쇽에 올린 글이 없어요')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-tile-99')).not.toBeOnTheScreen();
+    untrackPostProcessing(99);
+  });
+
+  test('조회수가 오면 사진이든 영상이든 모든 칸 왼쪽 아래에 줄인 숫자로 보이고, 쇽 탭 칸에도 보인다', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(
+      gridPage([
+        gridItem({ postId: 1, viewCount: 4050000 }),
+        gridItem({ postId: 2, contentType: 'VIDEO', viewCount: 128 }),
+        gridItem({ postId: 3, viewCount: 0 }),
+      ]),
+    );
+    mockGetMyProfileShokGrid.mockResolvedValue(
+      gridPage([gridItem({ postId: 4, isShok: true, viewCount: 33890 })]),
+    );
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+
+    const tile = async (postId: number) =>
+      within(await screen.findByTestId(`profile-tile-${postId}`));
+    expect((await tile(1)).getByText('405만')).toBeOnTheScreen();
+    expect((await tile(2)).getByText('128')).toBeOnTheScreen();
+    expect((await tile(3)).getByText('0')).toBeOnTheScreen();
+    // 스크린 리더에는 글 보기와 조회수를 함께 읽는다
+    expect(screen.getByTestId('profile-tile-1')).toHaveAccessibleName('글 보기, 조회수 405만');
+
+    await user.press(screen.getByRole('tab', { name: '쇽' }));
+    expect((await tile(4)).getByText('3.3만')).toBeOnTheScreen();
+  });
+
+  test('조회수가 없거나(서버가 아직 주지 않음) 썸네일이 없는 칸에는 조회수를 붙이지 않는다', async () => {
+    mockGetMyProfileGrid.mockResolvedValue(
+      gridPage([
+        gridItem({ postId: 1 }),
+        gridItem({ postId: 2, viewCount: null }),
+        gridItem({ postId: 3, thumbnail: null, contentType: null, viewCount: 12 }),
+      ]),
+    );
+    await render(<ProfileScreen />);
+
+    await screen.findByTestId('profile-tile-1');
+    expect(screen.queryByTestId('profile-tile-views-1')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-tile-views-2')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-tile-views-3')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('profile-tile-1')).toHaveAccessibleName('글 보기');
   });
 
   test('표시는 하나만: 쇽 글은 여러 장이어도 쇽 표시만, 쇽이 아닌 여러 장 글은 여러 장 표시, 한 장인 보통 글은 없음', async () => {

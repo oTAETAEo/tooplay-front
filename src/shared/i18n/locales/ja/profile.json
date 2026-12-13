@@ -12,7 +12,13 @@
   "untitled": "タイトルなし",
   "shokBadge": "SHOKに投稿した投稿",
   "multipleBadge": "複数枚",
+  "views": "閲覧数 {{n}}",
   "gridEmpty": "まだ投稿がありません",
+  "shokGridEmpty": "まだSHOKに投稿した投稿がありません",
+  "tabs": {
+    "all": "すべて",
+    "shok": "SHOK"
+  },
   "follow": "フォロー",
   "followBack": "フォローバック",
   "following": "フォロー中",

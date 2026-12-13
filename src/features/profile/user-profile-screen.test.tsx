@@ -13,7 +13,7 @@ import { followUser, unfollowUser } from '@/shared/api/follow';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
-import { getUserProfile, getUserProfileGrid } from './api';
+import { getUserProfile, getUserProfileGrid, getUserProfileShokGrid } from './api';
 import type { ProfileGridItem, UserProfile } from './types';
 import { UserProfileScreen } from './user-profile-screen';
 
@@ -22,6 +22,7 @@ jest.mock('./api', () => ({
   getMyProfileGrid: jest.fn(),
   getUserProfile: jest.fn(),
   getUserProfileGrid: jest.fn(),
+  getUserProfileShokGrid: jest.fn(),
 }));
 jest.mock('@/shared/api/follow', () => ({
   ...jest.requireActual('@/shared/api/follow'),
@@ -31,6 +32,7 @@ jest.mock('@/shared/api/follow', () => ({
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const mockGetUserProfile = jest.mocked(getUserProfile);
 const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);
+const mockGetUserProfileShokGrid = jest.mocked(getUserProfileShokGrid);
 const mockFollowUser = jest.mocked(followUser);
 const mockUnfollowUser = jest.mocked(unfollowUser);
 
@@ -81,11 +83,16 @@ beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   // jest.setup.ts의 safe area 목은 두고, 이 파일의 목만 구현까지 비운다
   jest.clearAllMocks();
-  [mockGetUserProfile, mockGetUserProfileGrid, mockFollowUser, mockUnfollowUser].forEach((mock) =>
-    mock.mockReset(),
-  );
+  [
+    mockGetUserProfile,
+    mockGetUserProfileGrid,
+    mockGetUserProfileShokGrid,
+    mockFollowUser,
+    mockUnfollowUser,
+  ].forEach((mock) => mock.mockReset());
   mockGetUserProfile.mockResolvedValue(userProfile());
   mockGetUserProfileGrid.mockResolvedValue({ items: [], nextCursor: null, hasNext: false });
+  mockGetUserProfileShokGrid.mockResolvedValue({ items: [], nextCursor: null, hasNext: false });
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
@@ -116,6 +123,48 @@ describe('UserProfileScreen', () => {
       pathname: '/post/[postId]',
       params: { postId: '21' },
     });
+  });
+
+  test('쇽에 올린 글이 있는 회원이면 탭이 보이고, 쇽 탭을 누르면 그 쇽 글을 보인다', async () => {
+    const user = userEvent.setup();
+    mockGetUserProfileShokGrid.mockResolvedValue({
+      items: [gridItem({ postId: 31, isShok: true, contentType: 'VIDEO' })],
+      nextCursor: null,
+      hasNext: false,
+    });
+    await renderScreen();
+
+    await user.press(await screen.findByRole('tab', { name: '쇽' }));
+
+    expect(await screen.findByTestId('profile-tile-31')).toBeOnTheScreen();
+    expect(mockGetUserProfileShokGrid).toHaveBeenCalledWith(7, undefined);
+  });
+
+  test('쇽에 올린 글이 없는 회원이면 탭 없이 전체 격자만 보인다', async () => {
+    mockGetUserProfileGrid.mockResolvedValue({
+      items: [gridItem({ postId: 21 })],
+      nextCursor: null,
+      hasNext: false,
+    });
+    await renderScreen();
+
+    expect(await screen.findByTestId('profile-tile-21')).toBeOnTheScreen();
+    // 쇽이 있는지 알려고 첫 페이지를 미리 받는다
+    expect(mockGetUserProfileShokGrid).toHaveBeenCalledWith(7, undefined);
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
+
+  test('쇽이 있는지 모르는 동안(받는 중, 실패)에는 탭을 그리지 않는다', async () => {
+    mockGetUserProfileGrid.mockResolvedValue({
+      items: [gridItem({ postId: 21 })],
+      nextCursor: null,
+      hasNext: false,
+    });
+    mockGetUserProfileShokGrid.mockRejectedValue(new Error('network'));
+    await renderScreen();
+
+    expect(await screen.findByTestId('profile-tile-21')).toBeOnTheScreen();
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   test.each([
@@ -176,6 +225,9 @@ describe('UserProfileScreen', () => {
 
     expect(await screen.findByText('비공개 프로필입니다')).toBeOnTheScreen();
     expect(mockGetUserProfileGrid).not.toHaveBeenCalled();
+    expect(mockGetUserProfileShokGrid).not.toHaveBeenCalled();
+    // 볼 수 없으면 탭도 그리지 않는다(인스타그램 비공개 계정처럼)
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   test('머리를 못 불러오면 에러 화면을 보인다', async () => {

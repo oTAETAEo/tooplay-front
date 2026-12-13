@@ -1,12 +1,19 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getErrorMessage } from '@/shared/i18n';
 import { useToast } from '@/shared/ui';
 
 import { ProfileView } from './components/profile-view';
-import { isFollowing, useToggleUserFollow, useUserProfile, useUserProfileGrid } from './queries';
-import type { RelationshipStatus } from './types';
+import {
+  isFollowing,
+  useToggleUserFollow,
+  useUserProfile,
+  useUserProfileGrid,
+  useUserProfileShokGrid,
+} from './queries';
+import type { ProfileGridTab, RelationshipStatus } from './types';
 
 type UserProfileScreenProps = {
   userId: number;
@@ -28,7 +35,11 @@ export function UserProfileScreen({ userId, onBack }: UserProfileScreenProps) {
   const toast = useToast();
   const profile = useUserProfile(userId);
   const canView = profile.data?.canViewProfileContents ?? false;
-  const grid = useUserProfileGrid(userId, canView);
+  const [tab, setTab] = useState<ProfileGridTab>('all');
+  const all = useUserProfileGrid(userId, canView);
+  // 쇽 글이 있을 때만 탭을 그리므로, 볼 수 있으면 쇽 첫 페이지를 미리 받는다. 받는 중이거나 실패하면 탭을 그리지 않는다
+  const shok = useUserProfileShokGrid(userId, canView);
+  const hasShok = shok.data?.pages.some((page) => page.items.length > 0) ?? false;
   const toggleFollow = useToggleUserFollow(userId, {
     onError: (error) => toast.show(getErrorMessage(error)),
   });
@@ -39,7 +50,10 @@ export function UserProfileScreen({ userId, onBack }: UserProfileScreenProps) {
   return (
     <ProfileView
       profile={profile}
-      grid={grid}
+      grids={{ all, shok }}
+      tab={tab}
+      onTabChange={setTab}
+      showTabs={hasShok}
       lockedScope={profile.data && !canView ? profile.data.profileScope : undefined}
       action={
         // 비공개 계정은 새로 팔로우할 수 없게 버튼을 숨긴다. 이미 팔로우 중이면 끊을 수 있게 둔다(ADR-0012)
