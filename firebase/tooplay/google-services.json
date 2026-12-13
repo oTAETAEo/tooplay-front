@@ -1,0 +1,62 @@
+{
+  "project_info": {
+    "project_number": "670175915904",
+    "project_id": "too-play-b5b03",
+    "storage_bucket": "too-play-b5b03.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:670175915904:android:3693f946ac665a62811b65",
+        "android_client_info": {
+          "package_name": "com.tooplay.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "670175915904-4gqm2diubkm74tq3umi7ilfdk4e4eb81.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tooplay.app",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "670175915904-o8lhnih1reqmgur6t01f0gm1rc5qle3m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tooplay.app",
+            "certificate_hash": "20f7c71e83a1baebcdc1ec169c34face34f27c9f"
+          }
+        },
+        {
+          "client_id": "670175915904-471lfj7qg74te382cqc8jn4v05m3vcv2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJ2lXgnNhv6O9Tz655DqTUyzImklzlf2U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "670175915904-471lfj7qg74te382cqc8jn4v05m3vcv2.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "670175915904-ntut3cn77r1pt884ldd7immau86dur6i.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.tooplay.front"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

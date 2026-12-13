@@ -32,5 +32,8 @@
   },
   "rowLabel": "{{message}} {{time}}",
   "timeSuffix": " {{time}}",
-  "rowLabelUnread": "未読。{{message}} {{time}}"
+  "rowLabelUnread": "未読。{{message}} {{time}}",
+  "push": {
+    "channelName": "通知"
+  }
 }

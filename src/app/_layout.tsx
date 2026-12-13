@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
 import { connectHomeToPostEdits, connectHomeToPostRemovals } from '@/features/home/queries';
+import { PushWatcher } from '@/features/notifications/components/push-watcher';
 import { WorkoutDoneWatcher } from '@/features/notifications/components/workout-done-watcher';
 import { connectPostDetailToPostEdits } from '@/features/post-detail/queries';
 import {
@@ -97,6 +98,9 @@ export default function RootLayout() {
             {/* 새 운동이 저장됐는지 앱을 열 때, 앞으로 돌아올 때, 홈으로 돌아올 때 확인해 시트를 띄운다(ADR-0014).
             시트는 네이티브 모달이라 스플래시(아래 AppSplash) 위에 뜨므로 스플래시가 끝난 뒤에 돈다 */}
             {ready && signedIn && splashDone && <WorkoutDoneWatcher />}
+            {/* 푸시(FCM, ADR-0015). 로그인하면 권한을 묻고 토큰을 등록하고, 로그아웃하면 기기의 토큰을 지운다.
+            권한 창과 누른 푸시의 화면 이동이 스플래시 위에 뜨지 않게 스플래시가 끝난 뒤에 돈다 */}
+            {ready && splashDone && <PushWatcher signedIn={signedIn} />}
             {ready && (
               // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
               // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.

@@ -5,6 +5,7 @@ import {
   getNotifications,
   readAllNotifications,
   readNotification,
+  registerPushToken,
 } from './api';
 
 jest.mock('@/shared/api/client', () => ({
@@ -84,5 +85,13 @@ describe('알림 API', () => {
     expect(mockApi.patch).toHaveBeenCalledWith('/api/v2/notification/read-all');
     expect(mockApi.patch).toHaveBeenCalledWith('/api/v2/notification/7/read');
     expect(mockApi.delete).toHaveBeenCalledWith('/api/v1/notification/7');
+  });
+
+  test('푸시 토큰은 회원 정보에 등록한다(PATCH /api/v1/users/fcm-token)', async () => {
+    await registerPushToken('fcm-token-1');
+
+    expect(mockApi.patch).toHaveBeenCalledWith('/api/v1/users/fcm-token', {
+      fcmToken: 'fcm-token-1',
+    });
   });
 });

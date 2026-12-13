@@ -9,6 +9,7 @@ import { WorkoutDoneWatcher } from './workout-done-watcher';
 
 let mockPathname = '/';
 let mockActive = true;
+let mockNewestFromPush = 0;
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => mockPathname }));
 jest.mock('@/shared/lib/use-app-active', () => ({ useAppActive: () => mockActive }));
 jest.mock('../api', () => ({
@@ -16,6 +17,10 @@ jest.mock('../api', () => ({
   readNotification: jest.fn(),
   readAllNotifications: jest.fn(),
   deleteNotification: jest.fn(),
+}));
+jest.mock('../workout-done', () => ({
+  ...jest.requireActual('../workout-done'),
+  newestWorkoutOpenedFromPush: () => mockNewestFromPush,
 }));
 const mockGetNotifications = jest.mocked(getNotifications);
 const mockRead = jest.mocked(readNotification);
@@ -37,6 +42,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   mockPathname = '/';
   mockActive = true;
+  mockNewestFromPush = 0;
   mockRead.mockResolvedValue(undefined);
 });
 afterEach(() => client.clear());
@@ -177,6 +183,15 @@ describe('WorkoutDoneWatcher', () => {
     await render(<WorkoutDoneWatcher />, { wrapper: Wrapper });
 
     await waitFor(() => expect(mockRead).toHaveBeenCalledWith(5));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  test('푸시를 눌러 이미 연 운동(과 그보다 오래된 운동)은 시트 없이 읽음으로만 바꾼다', async () => {
+    mockNewestFromPush = 11;
+    mockGetNotifications.mockResolvedValue(workouts());
+    await render(<WorkoutDoneWatcher />, { wrapper: Wrapper });
+
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2));
     expect(router.push).not.toHaveBeenCalled();
   });
 });

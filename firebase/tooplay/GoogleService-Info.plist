@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>670175915904-ntut3cn77r1pt884ldd7immau86dur6i.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.670175915904-ntut3cn77r1pt884ldd7immau86dur6i</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>670175915904-4gqm2diubkm74tq3umi7ilfdk4e4eb81.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyBjZT5RAFa1XMG3tQgzr8VBKdB5neskJB0</string>
+	<key>GCM_SENDER_ID</key>
+	<string>670175915904</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.tooplay.front</string>
+	<key>PROJECT_ID</key>
+	<string>too-play-b5b03</string>
+	<key>STORAGE_BUCKET</key>
+	<string>too-play-b5b03.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:670175915904:ios:ec9b559af495df90811b65</string>
+</dict>
+</plist>
