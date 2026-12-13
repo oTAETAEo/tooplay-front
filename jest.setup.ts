@@ -56,16 +56,22 @@ jest.mock('react-native-reanimated', () =>
 
 // @rnmapbox/maps는 네이티브 뷰라 테스트에서 돌지 않는다. 지도 컴포넌트는 props를 그대로 받는 View로 그리고,
 // 토큰 설정(setAccessToken)은 jest.fn으로 둔다. 테스트에서 지도는 testID "map-view"로 찾는다.
+// Camera의 ref 명령(setCamera)은 jest.requireMock('@rnmapbox/maps').__camera로 본다.
 jest.mock('@rnmapbox/maps', () => {
-  const { createElement } = jest.requireActual('react');
+  const { createElement, useImperativeHandle } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   const make =
     (testID?: string) =>
     ({ children, ...props }: { children?: unknown }) =>
       createElement(View, { ...(testID ? { testID } : {}), ...props }, children);
+  const camera = { setCamera: jest.fn() };
+  const Camera = ({ ref, ...props }: { ref?: unknown; children?: unknown }) => {
+    useImperativeHandle(ref, () => camera);
+    return make('map-camera')(props);
+  };
   const components = {
     MapView: make('map-view'),
-    Camera: make('map-camera'),
+    Camera,
     ShapeSource: make(),
     LineLayer: make(),
     MarkerView: make(),
@@ -75,6 +81,7 @@ jest.mock('@rnmapbox/maps', () => {
     __esModule: true,
     ...components,
     setAccessToken,
+    __camera: camera,
     default: { ...components, setAccessToken },
   };
 });

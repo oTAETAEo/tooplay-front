@@ -37,6 +37,8 @@ type PostHeroProps = {
   sheetTop: SharedValue<number>;
   /** 시트가 멈춘 높이. 지도는 그 위 공간에 경로를 맞춘다(RouteMap bottomInset) */
   mapBottomInset: number;
+  /** 시트가 멈춘 단계(아래·중간·위). 바뀌면 사람이 옮겨 둔 지도를 경로로 되돌린다 */
+  sheetIndex?: number;
   /** 글 상세가 보이고 이 영역이 화면에 있을 때 true. 사진 넘겨보기의 동영상을 재생한다 */
   videoActive?: boolean;
   /**
@@ -72,6 +74,7 @@ export const PostHero = memo(function PostHero({
   containerHeight,
   sheetTop,
   mapBottomInset,
+  sheetIndex,
   videoActive = false,
   onSwipeUp,
 }: PostHeroProps) {
@@ -134,6 +137,7 @@ export const PostHero = memo(function PostHero({
             height={containerHeight}
             config={config}
             bottomInset={mapBottomInset}
+            refitKey={sheetIndex}
           />
         </HeroLayer>
       )}
