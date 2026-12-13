@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/shared/theme';
 import { InlineVideo, PageDots, usePageIndex } from '@/shared/ui';
+import { TabSwipeArea } from '@/shared/ui/tab-pager-swipe';
 
 import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import type { HomePost, HomePostMedia } from '../types';
@@ -42,7 +43,10 @@ type MediaCarouselProps = {
   onToggleMuted?: () => void;
 };
 
-/** 인스타그램처럼 화면 가로를 꽉 채운 정사각형을 한 장씩 넘겨 본다. */
+/**
+ * 인스타그램처럼 화면 가로를 꽉 채운 정사각형을 한 장씩 넘겨 본다. 한 장뿐이면 넘길 장이 없으니,
+ * 옆으로 끌면 장이 당겨지는 대신 아래 탭이 손가락을 따라 옆 탭으로 넘어간다(사용자 요청 2026-12-13, ADR-0015).
+ */
 export function MediaCarousel({
   post,
   width,
@@ -109,6 +113,17 @@ export function MediaCarousel({
       </Pressable>
     );
   };
+
+  if (slides.length === 1) {
+    // 가로 목록을 두지 않아 끌어도 장이 당겨지지 않는다
+    return (
+      <View testID="media-carousel">
+        <TabSwipeArea testID="media-tab-swipe">
+          {renderSlide({ item: slides[0], index: 0 })}
+        </TabSwipeArea>
+      </View>
+    );
+  }
 
   return (
     <View testID="media-carousel">

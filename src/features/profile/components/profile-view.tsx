@@ -27,7 +27,7 @@ import { useTheme } from '@/shared/theme';
 import { SWIPE_FAIL_Y } from '@/shared/lib/page-swipe';
 import { AppText, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 // 제스처 라이브러리를 불러오므로 shared/ui 묶음에 넣지 않는다(묶음을 쓰는 모든 테스트가 제스처 네이티브 연결을 타지 않게)
-import { useTabPagerSwipe } from '@/shared/ui/tab-pager-swipe';
+import { TabSwipeArea } from '@/shared/ui/tab-pager-swipe';
 
 import type { ProfileGridItem, ProfileGridPage, ProfileGridTab } from '../types';
 import { GRID_TAB_ORDER, clampSwipe, swipeActiveOffsetX, swipeTargetTab } from './grid-swipe';
@@ -215,7 +215,7 @@ export function ProfileView({
                 setHeaderLayoutHeight(height);
               }}
               header={
-                <HeaderSwipeArea enabled={page === tab}>
+                <TabSwipeArea enabled={page === tab}>
                   <ProfileHeaderBlock
                     data={profile.data}
                     action={action}
@@ -226,7 +226,7 @@ export function ProfileView({
                       ) : null
                     }
                   />
-                </HeaderSwipeArea>
+                </TabSwipeArea>
               }
             />
           ))}
@@ -489,26 +489,6 @@ function ProfileHeaderBlock({ data, action, onStatPress, tabs }: ProfileHeaderBl
       />
       {tabs}
     </View>
-  );
-}
-
-type HeaderSwipeAreaProps = {
-  enabled: boolean;
-  children: ReactNode;
-};
-
-/**
- * 머리(사진, 숫자, 버튼, 탭 줄)를 옆으로 끌면 아래 탭이 손가락을 따라 옆 탭(쇽, 기록)으로 넘어간다
- * (인스타그램처럼, 사용자 요청 2026-12-13, ADR-0015). 탭 위에 쌓아 연 프로필은 아래 탭 안이 아니라 끌 것이 없고,
- * 머리를 오른쪽으로 밀면 밀어서 뒤로 가기가 된다. 목록마다 머리가 있어 제스처도 따로 만든다
- */
-function HeaderSwipeArea({ enabled, children }: HeaderSwipeAreaProps) {
-  const tabSwipe = useTabPagerSwipe();
-  const swipe = (tabSwipe ?? Gesture.Pan()).enabled(enabled && tabSwipe != null);
-  return (
-    <GestureDetector gesture={swipe}>
-      <View>{children}</View>
-    </GestureDetector>
   );
 }
 
