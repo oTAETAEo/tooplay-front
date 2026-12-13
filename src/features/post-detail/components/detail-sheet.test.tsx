@@ -41,6 +41,12 @@ describe('DetailSheet', () => {
     expect(screen.getByText('본문')).toBeOnTheScreen();
   });
 
+  test('열 때 아래에서 밀려 올라오지 않고 중간 높이에 바로 놓인다', async () => {
+    await renderSheet();
+    // 기본값(true)이면 시트가 화면 아래에서 올라오며 사진·지도도 함께 움직인다
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('animateOnMount', false);
+  });
+
   test('잠그면 본문 스크롤만 막고, 시트 끌기 설정은 바꾸지 않는다', async () => {
     const { rerender } = await renderSheet();
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
@@ -84,6 +90,23 @@ describe('DetailSheet', () => {
   test('아래 상태에서는 본문을 감춰 손잡이만 보인다', async () => {
     await renderSheet({ sheetTop: { value: PEEK_TOP } as SharedValue<number> });
     expect(screen.getByTestId('detail-body')).toHaveStyle({ opacity: 0 });
+  });
+
+  test('아래 상태로 멈추면 감춘 본문은 눌리지 않고 화면 읽기에서도 빠진다', async () => {
+    await renderSheet();
+    const body = () => screen.getByTestId('detail-body', { includeHiddenElements: true });
+    expect(body()).toHaveProp('pointerEvents', 'auto');
+    expect(body()).toHaveProp('accessibilityElementsHidden', false);
+
+    await fireEvent(screen.getByTestId('bottom-sheet'), 'change', 0);
+    expect(body()).toHaveProp('pointerEvents', 'none');
+    expect(body()).toHaveProp('accessibilityElementsHidden', true);
+    expect(body()).toHaveProp('importantForAccessibility', 'no-hide-descendants');
+    expect(screen.queryByText('본문')).toBeNull();
+
+    await fireEvent(screen.getByTestId('bottom-sheet'), 'change', 1);
+    expect(body()).toHaveProp('pointerEvents', 'auto');
+    expect(screen.getByText('본문')).toBeOnTheScreen();
   });
 
   test('중간 높이에서는 본문이 다 보인다', async () => {
