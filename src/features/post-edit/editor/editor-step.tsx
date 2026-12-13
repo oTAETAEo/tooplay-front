@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamily, layout, useTheme } from '@/shared/theme';
@@ -23,6 +24,7 @@ import { textLayerBox } from './edited-photo';
 import { AdjustSheet } from './adjust-sheet';
 import { confirmDiscard, hasEdits } from './discard';
 import { EditorCanvas } from './editor-canvas';
+import { slideDownByOwnHeight, slideUpFromOwnHeight } from './editor-sheet';
 import { EditorThumbnails } from './editor-thumbnails';
 import { EditorToolbar, type EditorTool } from './editor-toolbar';
 import { FilterSheet } from './filter-sheet';
@@ -254,11 +256,11 @@ export function EditorStep({
         }
       >
         {isVideo ? (
-          <AppText variant="s" style={{ color: colors.mediaTextSecondary }}>
+          <AppText variant="s" style={[styles.areaMessage, { color: colors.mediaTextSecondary }]}>
             {t('postEdit.editor.videoNoTools')}
           </AppText>
         ) : working.isError ? (
-          <AppText variant="s" style={{ color: colors.mediaTextSecondary }}>
+          <AppText variant="s" style={[styles.areaMessage, { color: colors.mediaTextSecondary }]}>
             {t('postEdit.editor.loadFailed')}
           </AppText>
         ) : (
@@ -328,63 +330,67 @@ export function EditorStep({
         )}
       </View>
 
-      {sheet ? (
-        sheetView()
-      ) : (
-        <>
-          <View style={styles.dots}>
-            <PageDots
-              count={items.length}
-              index={index}
-              activeColor={colors.mediaText}
-              inactiveColor={colors.mediaTextSecondary}
-            />
-          </View>
-          <EditorToolbar
-            disabled={isVideo || working.isError || finishing}
-            overlayDisabled={stickers.length === 0}
-            onPress={openTool}
-          />
-
-          <View style={[styles.bottom, { paddingBottom: insets.bottom + 4 }]}>
-            <View style={styles.thumbs}>
-              <EditorThumbnails
-                items={items}
-                current={index}
-                edited={edited}
-                canAdd={canAddMore}
-                onSelect={setIndex}
-                onAdd={onAddMore}
-                disabled={finishing}
+      {/* 화면을 처음 열 때는 도구 줄을 올리지 않고, 시트를 닫고 돌아올 때만 올린다 */}
+      <LayoutAnimationConfig skipEntering>
+        {sheet ? (
+          sheetView()
+        ) : (
+          // 도구 시트가 올라오는 동안 도구 줄과 썸네일도 같이 내려가, 아래가 잠깐 비지 않는다
+          <Animated.View entering={slideUpFromOwnHeight} exiting={slideDownByOwnHeight}>
+            <View style={styles.dots}>
+              <PageDots
+                count={items.length}
+                index={index}
+                activeColor={colors.mediaText}
+                inactiveColor={colors.mediaTextSecondary}
               />
             </View>
-            <Pressable
-              onPress={next}
-              disabled={finishing || !fonts}
-              accessibilityRole="button"
-              accessibilityLabel={
-                finishing ? t('postEdit.editor.rendering') : t('postEdit.editor.next')
-              }
-              accessibilityState={{ disabled: finishing || !fonts, busy: finishing }}
-              style={[
-                styles.next,
-                { borderRadius: radius.full, backgroundColor: colors.mediaAccent },
-              ]}
-            >
-              {finishing ? (
-                <ActivityIndicator color={colors.mediaText} />
-              ) : (
-                <>
-                  <AppText variant="xxs" style={[styles.nextText, { color: colors.mediaText }]}>
-                    {t('postEdit.editor.next')}
-                  </AppText>
-                  <Icon name="arrowForward" size={16} color={colors.mediaText} />
-                </>
-              )}
-            </Pressable>
-          </View>
-        </>
-      )}
+            <EditorToolbar
+              disabled={isVideo || working.isError || finishing}
+              overlayDisabled={stickers.length === 0}
+              onPress={openTool}
+            />
+
+            <View style={[styles.bottom, { paddingBottom: insets.bottom + 4 }]}>
+              <View style={styles.thumbs}>
+                <EditorThumbnails
+                  items={items}
+                  current={index}
+                  edited={edited}
+                  canAdd={canAddMore}
+                  onSelect={setIndex}
+                  onAdd={onAddMore}
+                  disabled={finishing}
+                />
+              </View>
+              <Pressable
+                onPress={next}
+                disabled={finishing || !fonts}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  finishing ? t('postEdit.editor.rendering') : t('postEdit.editor.next')
+                }
+                accessibilityState={{ disabled: finishing || !fonts, busy: finishing }}
+                style={[
+                  styles.next,
+                  { borderRadius: radius.full, backgroundColor: colors.mediaAccent },
+                ]}
+              >
+                {finishing ? (
+                  <ActivityIndicator color={colors.mediaText} />
+                ) : (
+                  <>
+                    <AppText variant="xxs" style={[styles.nextText, { color: colors.mediaText }]}>
+                      {t('postEdit.editor.next')}
+                    </AppText>
+                    <Icon name="arrowForward" size={16} color={colors.mediaText} />
+                  </>
+                )}
+              </Pressable>
+            </View>
+          </Animated.View>
+        )}
+      </LayoutAnimationConfig>
 
       {textEditing && (
         <TextEditorOverlay
@@ -429,11 +435,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // 캔버스는 영역을 꽉 채우는 크기(box)로 그리고 가운데 맞춤은 캔버스 안에서 한다. 영역 위쪽에 붙여 두어야
+  // 시트가 열려 영역이 줄어든 첫 프레임에 옛 크기 캔버스가 가운데로 다시 맞춰지며 튀지 않는다
+  // (줄고 커지는 움직임은 resize-motion.ts가 위쪽을 기준으로 한다)
   canvasArea: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
+  // 사진 대신 보이는 안내 글은 영역 가운데에 둔다
+  areaMessage: { marginVertical: 'auto' },
   dots: { height: DOTS_ROW_HEIGHT, justifyContent: 'center', alignItems: 'center' },
   bottom: {
     flexDirection: 'row',

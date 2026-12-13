@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  withTiming,
+  type EntryAnimationsValues,
+  type ExitAnimationsValues,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { layout, useTheme } from '@/shared/theme';
@@ -14,6 +19,36 @@ export const SHEET_EXIT_MS = 200;
 const HANDLE_WIDTH = 36;
 const HANDLE_HEIGHT = 4;
 const BAR_HEIGHT = 56;
+const EASING = Easing.out(Easing.cubic);
+
+/**
+ * 제 높이만큼만 아래에서 올라온다. 기본 SlideInDown은 화면 높이만큼 아래에서 출발해서,
+ * 처음 절반 넘게는 화면 밖에 있다가 끝에 한꺼번에 튀어 올라와 화면이 흔들려 보였다
+ */
+export function slideUpFromOwnHeight(values: EntryAnimationsValues) {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: values.targetHeight }] },
+    animations: {
+      transform: [{ translateY: withTiming(0, { duration: SHEET_ENTER_MS, easing: EASING }) }],
+    },
+  };
+}
+
+/** 제 높이만큼 아래로 내려가며 사라진다 */
+export function slideDownByOwnHeight(values: ExitAnimationsValues) {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: 0 }] },
+    animations: {
+      transform: [
+        {
+          translateY: withTiming(values.currentHeight, { duration: SHEET_EXIT_MS, easing: EASING }),
+        },
+      ],
+    },
+  };
+}
 
 type EditorSheetProps = {
   title: string;
@@ -32,8 +67,8 @@ export function EditorSheet({ title, onCancel, onDone, children }: EditorSheetPr
   const insets = useSafeAreaInsets();
   return (
     <Animated.View
-      entering={SlideInDown.duration(SHEET_ENTER_MS)}
-      exiting={SlideOutDown.duration(SHEET_EXIT_MS)}
+      entering={slideUpFromOwnHeight}
+      exiting={slideDownByOwnHeight}
       style={[
         styles.sheet,
         {
@@ -74,7 +109,8 @@ export function EditorSheet({ title, onCancel, onDone, children }: EditorSheetPr
 }
 
 const styles = StyleSheet.create({
-  sheet: { paddingTop: 8 },
+  // 닫히며 내려갈 때 다시 올라오는 도구 줄보다 위에 그려, 도구 줄이 시트 뒤에서 드러나게 한다
+  sheet: { paddingTop: 8, zIndex: 1 },
   handle: { alignSelf: 'center', width: HANDLE_WIDTH, height: HANDLE_HEIGHT },
   body: { paddingVertical: 20 },
   bar: {
