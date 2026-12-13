@@ -101,6 +101,8 @@ export const palette = {
   notificationBlue: '#3B82F6',
   notificationAmber: '#F59E0B',
   notificationIndigo: '#6366F1',
+  /** 밀어서 지우기 버튼. 인스타그램 다크 알림 화면의 휴지통 버튼에서 잰 값 */
+  deleteRose: '#FF657D',
 
   /**
    * 다크 모드 색. 다크 디자인이 아직 없어 인스타그램 다크 화면(프로필 탭) 스크린샷에서 잰 값이다.
@@ -265,6 +267,8 @@ const lightColors = {
   notificationComment: palette.notificationIndigo,
   /** 알림 화면에서 안 읽은 줄의 옅은 바탕 */
   notificationUnread: palette.mainUnread,
+  /** 줄을 밀었을 때 나오는 휴지통 버튼 바탕(위 아이콘은 onPrimary) */
+  swipeDelete: palette.deleteRose,
   /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
   shadow: palette.black,
   ...mediaColors,
