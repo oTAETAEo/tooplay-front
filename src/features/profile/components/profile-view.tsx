@@ -25,7 +25,7 @@ import { getErrorMessage } from '@/shared/i18n';
 import { useOpenPost } from '@/shared/lib/post-routes';
 import { useTheme } from '@/shared/theme';
 import { SWIPE_FAIL_Y } from '@/shared/lib/page-swipe';
-import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
+import { AppText, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 // 제스처 라이브러리를 불러오므로 shared/ui 묶음에 넣지 않는다(묶음을 쓰는 모든 테스트가 제스처 네이티브 연결을 타지 않게)
 import { useTabPagerSwipe } from '@/shared/ui/tab-pager-swipe';
 
@@ -34,9 +34,10 @@ import { GRID_TAB_ORDER, clampSwipe, swipeActiveOffsetX, swipeTargetTab } from '
 import { GridTabs } from './grid-tabs';
 import { GridTile } from './grid-tile';
 import { PrivateProfileNotice } from './private-profile-notice';
+import { ProfileNotice } from './profile-notice';
 import { ProfileHeader, type ProfileAction, type ProfileFollowStat } from './profile-header';
 
-/** 잠긴 화면 위아래의 최소 틈. 작은 기기에서도 머리와 붙지 않게 둔다(격자 빈 화면의 48과 같다) */
+/** 잠긴 화면과 빈 격자 안내 위아래의 최소 틈. 작은 기기에서도 머리와 붙지 않게 둔다 */
 const LOCKED_MIN_GAP = 48;
 
 /** 위쪽 제목 줄 높이 */
@@ -207,6 +208,7 @@ export function ProfileView({
               onScrollY={(y) => scrollY.set({ ...scrollY.get(), [page]: y })}
               minContentHeight={minContentHeight}
               swiping={swiping}
+              emptyMinHeight={Math.max(0, pagerHeight - headerLayoutHeight)}
               onHeaderHeight={(height) => {
                 if (page !== tab) return;
                 headerHeight.set(height);
@@ -272,6 +274,8 @@ type GridPageProps = {
   minContentHeight: number;
   /** 격자를 옆으로 미는 중이면 세로 스크롤과 스크롤 바를 끈다 */
   swiping: boolean;
+  /** 빈 격자 안내의 최소 높이. 머리 아래 화면에 보이는 자리다 */
+  emptyMinHeight: number;
   listRef: (list: FlatList<ProfileGridItem> | null) => void;
   onScrollY: (y: number) => void;
   onHeaderHeight: (height: number) => void;
@@ -290,6 +294,7 @@ function GridPage({
   header,
   minContentHeight,
   swiping,
+  emptyMinHeight,
   listRef,
   onScrollY,
   onHeaderHeight,
@@ -359,9 +364,19 @@ function GridPage({
       );
     // 거른 페이지가 비어 남은 페이지를 받는 중이다
     if (grid.hasNextPage) return <ActivityIndicator style={styles.state} color={colors.accent} />;
+    // 잠긴 화면과 같은 모양에 아이콘만 바꾼다(사용자 요청, 2026-12-13). 머리 아래 보이는 자리의 가운데에 둔다
     return (
-      <View style={styles.state}>
-        <EmptyView title={t(tab === 'shok' ? 'profile.shokGridEmpty' : 'profile.gridEmpty')} />
+      <View
+        style={[
+          styles.locked,
+          { minHeight: emptyMinHeight, paddingBottom: LOCKED_MIN_GAP + spacing.lg },
+        ]}
+      >
+        <ProfileNotice
+          icon={tab === 'shok' ? 'motionPlayThin' : 'photoCameraThin'}
+          testID="profile-grid-empty"
+          title={t(tab === 'shok' ? 'profile.shokGridEmpty' : 'profile.gridEmpty')}
+        />
       </View>
     );
   };
