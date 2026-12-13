@@ -32,6 +32,11 @@ import type { AppNotification } from './types';
 /** 위쪽 머리 높이(팔로우 목록 머리와 같다) */
 const HEADER_HEIGHT = 52;
 const BACK_ICON_SIZE = 28;
+/**
+ * 제목 글자 크기. 인스타그램 알림 캡처(폭 428pt 기기)의 굵은 제목 x높이 12.0pt에 맞춘 값
+ * (Pretendard Bold 22pt의 x높이 11.7pt). typography.xl(24)과 같은 굵기로 크기만 줄인다.
+ */
+const TITLE_FONT_SIZE = 22;
 
 type NotificationsScreenProps = {
   /** 댓글 알림은 내 글의 댓글 시트를 연다. 시트가 내 글인지(삭제 권한) 이 값으로 안다 */
@@ -173,7 +178,13 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
         >
           <Icon name="chevronLeft" size={BACK_ICON_SIZE} color={colors.text} />
         </Pressable>
-        <AppText accessibilityRole="header" style={typography.l}>
+        <AppText
+          accessibilityRole="header"
+          style={[
+            typography.xl,
+            { fontSize: TITLE_FONT_SIZE, letterSpacing: TITLE_FONT_SIZE * -0.02 },
+          ]}
+        >
           {t('notifications.title')}
         </AppText>
       </View>
