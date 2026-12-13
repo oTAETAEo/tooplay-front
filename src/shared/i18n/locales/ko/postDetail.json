@@ -2,6 +2,7 @@
   "showPhotos": "사진 보기",
   "showMap": "지도 보기",
   "routeMap": "경로 지도",
+  "showRecords": "기록 보기",
   "stat": {
     "distance": "거리",
     "elev_gain": "총 고도",

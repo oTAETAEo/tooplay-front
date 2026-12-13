@@ -8,11 +8,14 @@
 export const SHEET_INDEX = { peek: 0, mid: 1, full: 2 } as const;
 export type SheetIndex = (typeof SHEET_INDEX)[keyof typeof SHEET_INDEX];
 
-/**
- * 손잡이 영역 높이. 댓글 시트의 손잡이(위 여백 8 + 손잡이 5 + 아래 여백 12)와 같다.
- * 아래로 내렸을 때 이만큼만 화면에 걸친다
- */
-export const SHEET_HANDLE_HEIGHT = 25;
+/** 손잡이 크기(iOS 시트의 손잡이 36×5)와 위 여백. 댓글 시트의 손잡이와 같다 */
+export const GRABBER_WIDTH = 36;
+export const GRABBER_HEIGHT = 5;
+export const GRABBER_TOP_GAP = 8;
+/** 손잡이 아래 여백. 댓글 시트(쇽 위)의 손잡이 아래 여백(spacing.md)과 같다 */
+const GRABBER_BOTTOM_GAP = 16;
+/** 손잡이 영역 높이(8 + 5 + 16). 아래로 내렸을 때 이만큼만 화면에 걸친다 */
+export const SHEET_HANDLE_HEIGHT = GRABBER_TOP_GAP + GRABBER_HEIGHT + GRABBER_BOTTOM_GAP;
 
 /** 지도·사진 바꾸기 버튼(post-hero.tsx)의 한 변과, 시트 윗변에서 띄우는 거리 */
 const TOGGLE_SIZE = 40;
