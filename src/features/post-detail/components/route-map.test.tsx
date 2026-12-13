@@ -38,7 +38,7 @@ describe('RouteMap', () => {
       </SafeAreaProvider>,
     );
 
-    const { bounds } = screen.getByTestId('map-camera').props.defaultSettings;
+    const { bounds } = screen.getByTestId('map-camera').props;
     expect(bounds).toEqual({
       ne: [127.7, 37.9],
       sw: [126.9, 37.5],
@@ -82,35 +82,46 @@ describe('RouteMap', () => {
     };
     await render(<RouteMap map={short} width={360} height={360} config={CONFIG} />);
 
-    const settings = screen.getByTestId('map-camera').props.defaultSettings;
+    const settings = screen.getByTestId('map-camera').props;
     expect(settings.bounds).toBeUndefined();
     expect(settings.zoomLevel).toBe(16);
     expect(settings.centerCoordinate[0]).toBeCloseTo(126.90005, 5);
     expect(settings.centerCoordinate[1]).toBeCloseTo(37.50005, 5);
   });
 
-  test('지도에 손가락이 닿아 있는 동안을 알려 준다(화면 스크롤을 멈추게)', async () => {
-    const onTouchingChange = jest.fn();
-    await render(
-      <RouteMap
-        map={map}
-        width={360}
-        height={360}
-        config={CONFIG}
-        onTouchingChange={onTouchingChange}
-      />,
+  test('아래 여백은 bottomInset + 48이고, 바뀌면 다시 맞춘다', async () => {
+    const { rerender } = await render(
+      <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={371} />,
     );
-    const area = screen.getByLabelText('경로 지도');
+    expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(419);
 
-    fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}] } });
-    expect(onTouchingChange).toHaveBeenLastCalledWith(true);
-    // 두 손가락 중 하나만 떼면 아직 닿아 있다
-    fireEvent(area, 'touchEnd', { nativeEvent: { touches: [{}] } });
-    expect(onTouchingChange).toHaveBeenLastCalledWith(true);
-    fireEvent(area, 'touchEnd', { nativeEvent: { touches: [] } });
-    expect(onTouchingChange).toHaveBeenLastCalledWith(false);
-    fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}] } });
-    fireEvent(area, 'touchCancel', { nativeEvent: { touches: [] } });
-    expect(onTouchingChange).toHaveBeenLastCalledWith(false);
+    await rerender(
+      <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={59} />,
+    );
+    expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(107);
+  });
+
+  test('지도를 만진 뒤에는 bottomInset이 바뀌어도 다시 맞추지 않는다', async () => {
+    const { rerender } = await render(
+      <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={371} />,
+    );
+    await fireEvent(screen.getByLabelText('경로 지도'), 'touchStart');
+
+    await rerender(
+      <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={59} />,
+    );
+    expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(419);
+  });
+
+  test('같은 props로 다시 그리면 카메라 값이 같은 객체다(손으로 옮긴 지도가 튀지 않게)', async () => {
+    const { rerender } = await render(
+      <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={371} />,
+    );
+    const before = screen.getByTestId('map-camera').props.bounds;
+
+    await rerender(
+      <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={371} />,
+    );
+    expect(screen.getByTestId('map-camera').props.bounds).toBe(before);
   });
 });
