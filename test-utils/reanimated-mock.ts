@@ -25,5 +25,6 @@ export function reanimatedMock() {
     useAnimatedStyle: (updater: () => object) => updater(),
     withTiming: <T>(value: T) => value,
     useAnimatedKeyboard: () => ({ height: sharedValue(0), state: sharedValue(0) }),
+    useAnimatedReaction: () => undefined,
   };
 }

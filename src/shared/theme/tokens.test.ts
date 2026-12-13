@@ -72,6 +72,19 @@ describe.each(['light', 'dark'] as const)('색 대비 (%s)', (scheme) => {
   });
 });
 
+describe('사진 편집기 색 대비', () => {
+  describe('편집기의 흰 글자는 버튼과 시트 위에서 읽힌다', () => {
+    // 다음 알약은 인스타그램에서 잰 파랑이라 흰 글자가 3.8이다. 굵은 글자 한 단어라 보조 기준(3)으로 잰다
+    testContrast('dark', [
+      ['mediaText', 'mediaTool', 4.5],
+      ['mediaText', 'mediaTextSheet', 4.5],
+      ['mediaText', 'mediaTextChip', 4.5],
+      ['mediaText', 'mediaTextTabSelected', 4.5],
+      ['mediaText', 'mediaAccent', 3],
+    ]);
+  });
+});
+
 describe('색 대비 (dark만)', () => {
   describe('그래프와 강조색은 바탕 위에서 4 이상이다', () => {
     // 다크 모드를 처음 켰을 때 파워(#1E63EE, 3.7)와 고도(#9234EE, 3.4)가 어둡게 보였다

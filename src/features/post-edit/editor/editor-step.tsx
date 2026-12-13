@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { layout, useTheme } from '@/shared/theme';
-import { AppText, Icon, useToast } from '@/shared/ui';
+import { fontFamily, layout, useTheme } from '@/shared/theme';
+import { AppText, Icon, PageDots, useToast } from '@/shared/ui';
 
 import { usePostWorkout } from '../queries';
 import type { PickedMedia } from '../types';
@@ -16,8 +16,8 @@ import {
   type EditLayer,
   type EditState,
   type StickerLayer,
-  type TextColor,
   type TextLayer,
+  type TextStyle,
 } from './edit-state';
 import { textLayerBox } from './edited-photo';
 import { AdjustSheet } from './adjust-sheet';
@@ -28,13 +28,13 @@ import { EditorToolbar, type EditorTool } from './editor-toolbar';
 import { FilterSheet } from './filter-sheet';
 import { LayerHandle } from './layer-handle';
 import { finishEditing } from './finish-editing';
-import type { Size } from './geometry';
+import { frameSize, type Size } from './geometry';
 import { RatioSheet } from './ratio-sheet';
 import { renderEditedPhoto } from './render-photo';
 import { readSkiaImage } from './skia-photo';
 import { StickerSheet } from './sticker-sheet';
 import { availableStickers, stickerContent } from './sticker-text';
-import { TextInputOverlay } from './text-input-overlay';
+import { TextEditorOverlay } from './text-editor-overlay';
 import { stickerBaseSize } from './workout-sticker';
 import {
   useEditorFonts,
@@ -43,14 +43,19 @@ import {
   workingImageQuery,
 } from './use-editor-assets';
 
-/** 왼쪽 위 둥근 닫기 버튼(녹화 360×800 기준 지름 약 38) */
-const CLOSE_SIZE = 38;
-/** 위 줄 높이 */
-const TOP_BAR_HEIGHT = 52;
-/** 다음 알약 버튼 높이 */
-const NEXT_HEIGHT = 36;
-/** 도구 줄과 아래 줄 사이, 아래 줄 위아래 여백 */
-const SECTION_GAP = 16;
+/**
+ * 인스타그램 편집 화면 스크린샷(402pt 너비) 기준.
+ * 닫기 원 지름 41(가운데가 안전 영역 위 끝에서 약 18 아래), 위 줄은 안전 영역보다 조금 위에서 시작한다
+ */
+const CLOSE_SIZE = 41;
+const TOP_BAR_HEIGHT = 56;
+const TOP_BAR_LIFT = 10;
+/** 다음 알약 높이 37 */
+const NEXT_HEIGHT = 37;
+/** 사진 아래 장 위치 점 줄 높이(사진 끝에서 점까지 약 29) */
+const DOTS_ROW_HEIGHT = 44;
+/** 도구 줄과 아래 줄 사이 약 29 */
+const SECTION_GAP = 28;
 
 type EditorStepProps = {
   /** 고른 순서. 사진은 편집할 수 있고 영상은 보이기만 한다 */
@@ -129,15 +134,15 @@ export function EditorStep({
   const editingLayer = state.layers.find(
     (layer): layer is TextLayer => layer.kind === 'text' && layer.id === textEditing?.layerId,
   );
-  const finishText = (text: string, color: TextColor) => {
+  const finishText = (text: string, style: TextStyle) => {
     const id = textEditing?.layerId ?? null;
     setTextEditing(null);
     if (id === null) {
       if (!text) return;
-      const layer: TextLayer = { id: newLayerId(), kind: 'text', text, color, transform: CENTER };
+      const layer: TextLayer = { id: newLayerId(), kind: 'text', text, style, transform: CENTER };
       setState({ ...state, layers: [...state.layers, layer] });
     } else if (text) {
-      updateLayer(id, (l) => (l.kind === 'text' ? { ...l, text, color } : l));
+      updateLayer(id, (l) => (l.kind === 'text' ? { ...l, text, style } : l));
     } else {
       removeLayer(id);
     }
@@ -221,22 +226,19 @@ export function EditorStep({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.mediaBackground }]}>
+    <View style={[styles.screen, { backgroundColor: colors.mediaEditorBackground }]}>
       {/* 편집 화면은 테마와 상관없이 어두운 바탕이라 상태 표시줄 글자를 밝게 둔다 */}
       <StatusBar style="light" />
-      <View style={[styles.topBar, { marginTop: insets.top }]}>
+      <View style={[styles.topBar, { marginTop: Math.max(0, insets.top - TOP_BAR_LIFT) }]}>
         <Pressable
           onPress={close}
           disabled={finishing}
           accessibilityRole="button"
           accessibilityLabel={t('postEdit.close')}
           accessibilityState={{ disabled: finishing }}
-          style={[
-            styles.close,
-            { borderRadius: radius.full, backgroundColor: colors.mediaControl },
-          ]}
+          style={[styles.close, { borderRadius: radius.full, backgroundColor: colors.mediaTool }]}
         >
-          <Icon name="close" color={colors.mediaText} size={22} />
+          <Icon name="close" color={colors.mediaText} size={24} />
         </Pressable>
       </View>
 
@@ -281,7 +283,7 @@ export function EditorStep({
                       layer.kind === 'sticker'
                         ? stickerBaseSize(layer.style, frame.width)
                         : fonts
-                          ? textLayerBox({ ...layer, transform: CENTER }, frame, fonts)
+                          ? textLayerBox({ ...layer, transform: CENTER }, frame, fonts, look)
                           : { width: 0, height: 0 }
                     }
                     label={
@@ -330,13 +332,21 @@ export function EditorStep({
         sheetView()
       ) : (
         <>
+          <View style={styles.dots}>
+            <PageDots
+              count={items.length}
+              index={index}
+              activeColor={colors.mediaText}
+              inactiveColor={colors.mediaTextSecondary}
+            />
+          </View>
           <EditorToolbar
             disabled={isVideo || working.isError || finishing}
             overlayDisabled={stickers.length === 0}
             onPress={openTool}
           />
 
-          <View style={[styles.bottom, { paddingBottom: insets.bottom + SECTION_GAP / 2 }]}>
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + 4 }]}>
             <View style={styles.thumbs}>
               <EditorThumbnails
                 items={items}
@@ -356,16 +366,19 @@ export function EditorStep({
                 finishing ? t('postEdit.editor.rendering') : t('postEdit.editor.next')
               }
               accessibilityState={{ disabled: finishing || !fonts, busy: finishing }}
-              style={[styles.next, { borderRadius: radius.full, backgroundColor: colors.primary }]}
+              style={[
+                styles.next,
+                { borderRadius: radius.full, backgroundColor: colors.mediaAccent },
+              ]}
             >
               {finishing ? (
-                <ActivityIndicator color={colors.onPrimary} />
+                <ActivityIndicator color={colors.mediaText} />
               ) : (
                 <>
-                  <AppText variant="m" style={{ color: colors.onPrimary }}>
+                  <AppText variant="xxs" style={[styles.nextText, { color: colors.mediaText }]}>
                     {t('postEdit.editor.next')}
                   </AppText>
-                  <Icon name="arrowForward" size={18} color={colors.onPrimary} />
+                  <Icon name="arrowForward" size={16} color={colors.mediaText} />
                 </>
               )}
             </Pressable>
@@ -374,11 +387,20 @@ export function EditorStep({
       )}
 
       {textEditing && (
-        <TextInputOverlay
+        <TextEditorOverlay
           initial={
-            editingLayer ? { text: editingLayer.text, color: editingLayer.color } : undefined
+            editingLayer ? { text: editingLayer.text, style: editingLayer.style } : undefined
           }
-          look={look}
+          frameWidth={
+            working.image
+              ? frameSize(
+                  state.ratio,
+                  { width: working.image.width(), height: working.image.height() },
+                  box,
+                  state.rotate90,
+                ).width
+              : 0
+          }
           onDone={finishText}
         />
       )}
@@ -411,8 +433,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SECTION_GAP,
   },
+  dots: { height: DOTS_ROW_HEIGHT, justifyContent: 'center', alignItems: 'center' },
   bottom: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -431,9 +453,12 @@ const styles = StyleSheet.create({
   },
   next: {
     height: NEXT_HEIGHT,
-    paddingHorizontal: 16,
+    minWidth: 56,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
   },
+  nextText: { fontFamily: fontFamily.medium },
 });

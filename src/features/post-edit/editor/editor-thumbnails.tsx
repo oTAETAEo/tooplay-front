@@ -7,10 +7,10 @@ import { Icon } from '@/shared/ui';
 
 import type { PickedMedia } from '../types';
 
-/** 썸네일 크기(녹화 360×800 기준 약 36×46), 칸 사이 8 */
-const THUMB_WIDTH = 36;
-const THUMB_HEIGHT = 46;
-const GAP = 8;
+/** 인스타그램 스크린샷(402pt 너비) 기준: 썸네일 약 30×40(지금 것은 흰 테두리 2), 칸 사이 9 */
+const THUMB_WIDTH = 30;
+const THUMB_HEIGHT = 40;
+const GAP = 9;
 const EDITED_DOT = 6;
 
 type EditorThumbnailsProps = {
@@ -61,7 +61,7 @@ export function EditorThumbnails({
             {
               borderRadius: radius.sm,
               borderColor: index === current ? colors.mediaText : 'transparent',
-              backgroundColor: colors.mediaControl,
+              backgroundColor: colors.mediaTool,
             },
           ]}
         >
@@ -87,7 +87,7 @@ export function EditorThumbnails({
           style={[
             styles.thumb,
             styles.add,
-            { borderRadius: radius.sm, backgroundColor: colors.mediaControl },
+            { borderRadius: radius.sm, backgroundColor: colors.mediaTool },
           ]}
         >
           <Icon name="add" size={20} color={colors.mediaText} />

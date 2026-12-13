@@ -8,7 +8,13 @@ import { ToastProvider } from '@/shared/ui';
 
 import { getPostWorkout } from '../api';
 import type { PickedMedia } from '../types';
-import { INITIAL_EDIT, type EditCrop, type EditState, type LayerTransform } from './edit-state';
+import {
+  INITIAL_EDIT,
+  defaultTextStyle,
+  type EditCrop,
+  type EditState,
+  type LayerTransform,
+} from './edit-state';
 import { EditorStep } from './editor-step';
 import { renderEditedPhoto } from './render-photo';
 import { loadWorkingImage, readSkiaImage } from './skia-photo';
@@ -263,7 +269,7 @@ const hello = {
   id: 't1',
   kind: 'text' as const,
   text: '안녕',
-  color: 'white' as const,
+  style: defaultTextStyle('#FFFFFF'),
   transform: center,
 };
 
@@ -273,7 +279,8 @@ test('텍스트: 글자와 색을 고르고 완료하면 사진 가운데에 글
   const user = userEvent.setup();
 
   await user.press(screen.getByRole('button', { name: '텍스트' }));
-  await user.type(screen.getByPlaceholderText('글자 입력'), '오늘 라이딩');
+  await user.type(screen.getByLabelText('글자 입력'), '오늘 라이딩');
+  await user.press(screen.getByRole('button', { name: '색' }));
   await user.press(screen.getByRole('button', { name: '노랑' }));
   await user.press(screen.getByRole('button', { name: '완료' }));
 
@@ -285,13 +292,13 @@ test('텍스트: 글자와 색을 고르고 완료하면 사진 가운데에 글
           id: expect.any(String),
           kind: 'text',
           text: '오늘 라이딩',
-          color: 'yellow',
+          style: { ...defaultTextStyle('#FFFFFF'), color: '#FFC948' },
           transform: center,
         },
       ],
     },
   });
-  expect(screen.queryByPlaceholderText('글자 입력')).toBeNull();
+  expect(screen.queryByLabelText('글자 입력')).toBeNull();
 });
 
 test('텍스트: 비워 두고 완료하면 아무것도 놓지 않는다', async () => {
@@ -311,7 +318,7 @@ test('놓인 글자는 고치기로 다시 열고, 지우기로 뺀다', async (
   const layer = screen.getByLabelText('글자: 안녕');
 
   await fireEvent(layer, 'accessibilityAction', { nativeEvent: { actionName: 'edit' } });
-  const input = screen.getByPlaceholderText('글자 입력');
+  const input = screen.getByLabelText('글자 입력');
   expect(input).toHaveDisplayValue('안녕');
   await user.clear(input);
   await user.type(input, '반가워');
