@@ -149,6 +149,45 @@ describe('PushWatcher 등록', () => {
     expect(mockRegister).toHaveBeenCalledWith('token-2');
   });
 
+  test('같은 토큰은 한 번만 보낸다(같은 토큰 등록이 동시에 두 번 오면 서버가 DB 교착으로 500을 낸다)', async () => {
+    let resolveToken: (token: string) => void = () => undefined;
+    mockGetToken.mockReturnValue(new Promise((resolve) => (resolveToken = resolve)));
+    await render(<PushWatcher signedIn />, { wrapper: Wrapper });
+    await waitFor(() => expect(mockOnTokenRefresh).toHaveBeenCalled());
+
+    // 처음 설치한 기기는 토큰 받기와 토큰 바뀜 알림이 같은 토큰으로 거의 함께 온다
+    await act(async () => {
+      lastListener(mockOnTokenRefresh)('token-1' as never);
+      resolveToken('token-1');
+    });
+    await waitFor(() => expect(mockGetToken).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+    expect(mockRegister).toHaveBeenCalledWith('token-1');
+  });
+
+  test('등록이 실패한 토큰은 다음에 다시 보낸다', async () => {
+    mockRegister.mockRejectedValueOnce(new Error('network'));
+    await render(<PushWatcher signedIn />, { wrapper: Wrapper });
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      lastListener(mockOnTokenRefresh)('token-1' as never);
+    });
+    expect(mockRegister).toHaveBeenCalledTimes(2);
+  });
+
+  test('로그아웃했다가 다시 로그인하면 같은 토큰이라도 다시 등록한다(서버가 로그아웃 때 지웠다)', async () => {
+    const view = await render(<PushWatcher signedIn />, { wrapper: Wrapper });
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1));
+
+    await view.rerender(<PushWatcher signedIn={false} />);
+    await view.rerender(<PushWatcher signedIn />);
+
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(2));
+  });
+
   test('로그인하지 않았으면 아무것도 하지 않는다', async () => {
     await render(<PushWatcher signedIn={false} />, { wrapper: Wrapper });
 

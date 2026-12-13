@@ -62,13 +62,21 @@ export function PushWatcher({ signedIn }: { signedIn: boolean }) {
   const channelName = t('notifications.push.channelName');
   // 이번 실행에서 로그인한 적이 있는지. 로그인한 채로 껐다 켠 앱을 열 때는 토큰을 지우지 않는다
   const wasSignedIn = useRef(false);
+  // 이번 로그인에서 등록했거나 등록 중인 토큰. 처음 설치한 기기는 토큰 받기와 토큰 바뀜 알림이 같은 토큰으로
+  // 거의 함께 와서, 그대로 보내면 같은 토큰 등록이 동시에 두 번 가고 서버가 DB 교착으로 500을 낸다
+  // (백엔드 fix/fcm-token-deadlock). 같은 토큰은 한 번만 보내고, 실패하면 비워 다음에 다시 보낸다
+  const registeredToken = useRef<string | null>(null);
 
   useEffect(() => {
     if (!signedIn) return;
     let active = true;
     const messaging = getMessaging();
     const register = (token: string) => {
-      if (active) registerPushToken(token).catch(() => undefined);
+      if (!active || registeredToken.current === token) return;
+      registeredToken.current = token;
+      registerPushToken(token).catch(() => {
+        if (registeredToken.current === token) registeredToken.current = null;
+      });
     };
     (async () => {
       await preparePermission(channelName).catch(() => undefined);
@@ -90,6 +98,8 @@ export function PushWatcher({ signedIn }: { signedIn: boolean }) {
     }
     if (!wasSignedIn.current) return;
     wasSignedIn.current = false;
+    // 서버는 로그아웃 때 토큰을 지우니 다음 로그인 때 다시 등록한다
+    registeredToken.current = null;
     deleteToken(getMessaging()).catch(() => undefined);
   }, [signedIn]);
 
