@@ -8,5 +8,6 @@
   "mediaPosition": "{{total}}枚中 {{n}}枚目",
   "emptyTitle": "まだ投稿がありません",
   "notifications": "お知らせ",
+  "notificationsUnread": "お知らせ、新しいお知らせあり",
   "myProfile": "マイプロフィール"
 }

@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
 import { getMyProfile } from '@/shared/api/me';
+import { getHasUnreadNotifications } from '@/shared/api/notifications';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
@@ -40,6 +41,22 @@ jest.mock('@/shared/api/me', () => ({
   getMyProfile: jest.fn(),
 }));
 const mockGetMyProfile = jest.mocked(getMyProfile);
+// 훅이 같은 파일의 함수를 직접 불러서, 목으로 바꾼 함수를 부르는 훅으로 갈아 끼운다
+jest.mock('@/shared/api/notifications', () => {
+  const actual = jest.requireActual('@/shared/api/notifications');
+  const { useQuery } = jest.requireActual('@tanstack/react-query');
+  const getHasUnreadNotifications = jest.fn();
+  return {
+    ...actual,
+    getHasUnreadNotifications,
+    useHasUnreadNotifications: () =>
+      useQuery({
+        queryKey: actual.notificationKeys.hasUnread(),
+        queryFn: getHasUnreadNotifications,
+      }),
+  };
+});
+const mockGetHasUnread = jest.mocked(getHasUnreadNotifications);
 const mockLikePost = jest.mocked(likePost);
 
 const clients: QueryClient[] = [];
@@ -62,6 +79,7 @@ beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
   mockGetMyProfile.mockResolvedValue({ nickName: '나', profileImage: null, ...EMPTY_COUNTS });
+  mockGetHasUnread.mockResolvedValue(false);
 });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
@@ -194,6 +212,32 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByLabelText('TOOPLAY')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '알림' })).toBeOnTheScreen();
+  });
+
+  test('알림 버튼을 누르면 알림 화면을 연다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    await render(<HomeScreen />);
+
+    await userEvent.press(await screen.findByRole('button', { name: '알림' }));
+    expect(router.push).toHaveBeenCalledWith('/notifications');
+  });
+
+  test('안 읽은 알림이 있으면 종에 점이 보이고 접근성 이름에 새 알림이 있다고 알린다', async () => {
+    mockGetHasUnread.mockResolvedValue(true);
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    await render(<HomeScreen />);
+
+    expect(await screen.findByRole('button', { name: '알림, 새 알림 있음' })).toBeOnTheScreen();
+    expect(screen.getByTestId('notifications-dot')).toBeOnTheScreen();
+  });
+
+  test('안 읽은 알림이 없으면 점이 없다', async () => {
+    mockGetHomeFeed.mockResolvedValueOnce(makePage([makePost()]));
+    await render(<HomeScreen />);
+
+    await screen.findByText('제동은옵션');
+    await waitFor(() => expect(mockGetHasUnread).toHaveBeenCalled());
+    expect(screen.queryByTestId('notifications-dot')).toBeNull();
   });
 
   test('내 글이든 남의 글이든 작성자를 누르면 그 회원의 프로필 화면을 연다', async () => {
