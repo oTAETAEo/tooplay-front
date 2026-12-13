@@ -20,8 +20,61 @@ export const FILTERS: FilterName[] = [
   'cool',
 ];
 
-export type TextColor = 'white' | 'black' | 'red' | 'yellow' | 'green' | 'blue';
-export const TEXT_COLORS: TextColor[] = ['white', 'black', 'red', 'yellow', 'green', 'blue'];
+/** 텍스트 도구 색 줄(녹화 순서). 고른 색은 '#RRGGBB'로 글자 스타일에 들고, 막대로 바꿀 수 있다 */
+export type TextSwatch =
+  'white' | 'black' | 'blue' | 'green' | 'yellow' | 'orange' | 'red' | 'pink' | 'purple';
+export const TEXT_SWATCHES: TextSwatch[] = [
+  'white',
+  'black',
+  'blue',
+  'green',
+  'yellow',
+  'orange',
+  'red',
+  'pink',
+  'purple',
+];
+
+/** 텍스트 도구 글꼴(text-fonts.ts가 기기마다 실제 글꼴로 바꾼다) */
+export type TextFont =
+  'classic' | 'light' | 'modern' | 'serif' | 'signature' | 'typewriter' | 'poster' | 'marker';
+export const TEXT_FONTS: TextFont[] = [
+  'classic',
+  'light',
+  'modern',
+  'serif',
+  'signature',
+  'typewriter',
+  'poster',
+  'marker',
+];
+
+export type TextAlign = 'left' | 'center' | 'right';
+/** 녹화의 정렬 버튼은 왼쪽 → 오른쪽 → 가운데 순서로 돈다 */
+const ALIGN_ORDER: TextAlign[] = ['left', 'right', 'center'];
+export function nextTextAlign(align: TextAlign): TextAlign {
+  return ALIGN_ORDER[(ALIGN_ORDER.indexOf(align) + 1) % ALIGN_ORDER.length];
+}
+
+/** 글자 크기 배율(1이면 틀 너비의 8%). 왼쪽 세로 막대가 이 범위를 오간다 */
+export const TEXT_SIZE_MIN = 0.5;
+export const TEXT_SIZE_MAX = 3;
+export function clampTextSize(size: number): number {
+  return Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, size));
+}
+
+export type TextStyle = {
+  /** '#RRGGBB'. 배경을 켜면 배경 색이 되고 글자는 읽히는 색(흰색이나 검정)이 된다 */
+  color: string;
+  font: TextFont;
+  align: TextAlign;
+  background: boolean;
+  size: number;
+};
+
+export function defaultTextStyle(white: string): TextStyle {
+  return { color: white, font: 'classic', align: 'left', background: false, size: 1 };
+}
 
 export type StickerStyle = 'card' | 'route' | 'distance';
 
@@ -32,7 +85,7 @@ export type TextLayer = {
   id: string;
   kind: 'text';
   text: string;
-  color: TextColor;
+  style: TextStyle;
   transform: LayerTransform;
 };
 

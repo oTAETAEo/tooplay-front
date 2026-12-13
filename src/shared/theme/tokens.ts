@@ -41,6 +41,8 @@ export const palette = {
 
   /** 가이드에는 없지만 시안에 쓰인 값 */
   pureWhite: '#FFFFFF',
+  /** 사진 위 검정 글자(녹화의 색 줄 검정) */
+  pureBlack: '#000000',
   /** 스플래시, 로그인 배경 */
   brandCream: '#FFF8F4',
   /** 약관 동의 화면 아이콘 원 배경(main4보다 옅다) */
@@ -69,8 +71,26 @@ export const palette = {
    * 다크 모드에서 쇽 탭과 다른 탭을 오갈 때 탭 바 색이 바뀌지 않게 한다
    */
   mediaBlack: '#0C1013',
-  /** 사진 편집기 글자 색 고르기의 노랑(인스타그램 글자 색 줄과 비슷한 어림값) */
-  editorYellow: '#FFD43B',
+  /**
+   * 사진 편집기(인스타그램 새 게시물 편집 화면 녹화에서 잰 값).
+   * 도구 칸과 + 칸, 닫기 원 / 다음 알약 / 텍스트 도구 시트 면, 고른 탭, 글꼴 칸, 시트 손잡이
+   */
+  editorTool: '#2C2C2C',
+  editorAccent: '#5579FE',
+  editorSheet: '#22262D',
+  editorTabSelected: '#52555A',
+  editorChip: '#2D3137',
+  editorHandle: '#98A0A9',
+  /** 텍스트 도구 색 줄(흰색, 검정 다음 순서) */
+  editorTextBlue: '#00A2F8',
+  editorTextGreen: '#52C243',
+  editorTextYellow: '#FFC948',
+  editorTextOrange: '#FF8E00',
+  editorTextRed: '#FF4858',
+  editorTextPink: '#E92770',
+  editorTextPurple: '#BB2EC5',
+  /** 텍스트 도구를 쓰는 동안 사진 위에 덮는 막(녹화에서 흰 화면이 #6E6E6E로 보인다) */
+  editorScrim: 'rgba(0, 0, 0, 0.57)',
 
   /**
    * 다크 모드 색. 다크 디자인이 아직 없어 인스타그램 다크 화면(프로필 탭) 스크린샷에서 잰 값이다.
@@ -135,12 +155,27 @@ const mediaColors = {
   mediaSurface: palette.darkSurfaceElevated,
   /** 미디어 화면의 보조 글자(시트의 도구 이름) */
   mediaTextSecondary: palette.darkTextSecondary,
-  /** 사진 편집기 글자 색 고르기(흰색은 mediaText) */
-  mediaTextBlack: palette.black,
-  mediaTextRed: palette.main,
-  mediaTextYellow: palette.editorYellow,
-  mediaTextGreen: palette.subG,
-  mediaTextBlue: palette.chartBlue,
+  /** 사진 편집기 바탕(인스타그램 편집 화면처럼 완전한 검정) */
+  mediaEditorBackground: palette.pureBlack,
+  /** 사진 편집기 도구 칸, + 칸, 닫기 원 */
+  mediaTool: palette.editorTool,
+  /** 사진 편집기 다음 알약(위 글자는 mediaText) */
+  mediaAccent: palette.editorAccent,
+  /** 텍스트 도구: 키보드 뒤로 올라오는 시트 면, 고른 탭, 글꼴 칸, 손잡이, 사진 위 막 */
+  mediaTextSheet: palette.editorSheet,
+  mediaTextTabSelected: palette.editorTabSelected,
+  mediaTextChip: palette.editorChip,
+  mediaTextHandle: palette.editorHandle,
+  mediaTextScrim: palette.editorScrim,
+  /** 텍스트 도구 색 줄(흰색은 mediaText). 사진 위에 그리는 글자 색이다 */
+  mediaTextBlack: palette.pureBlack,
+  mediaTextBlue: palette.editorTextBlue,
+  mediaTextGreen: palette.editorTextGreen,
+  mediaTextYellow: palette.editorTextYellow,
+  mediaTextOrange: palette.editorTextOrange,
+  mediaTextRed: palette.editorTextRed,
+  mediaTextPink: palette.editorTextPink,
+  mediaTextPurple: palette.editorTextPurple,
 } as const;
 
 /**
@@ -300,6 +335,7 @@ const tracking = (fontSize: number) => Math.round(fontSize * -0.02 * 100) / 100;
  * Pretendard는 굵기마다 파일이 따로라서 fontWeight 대신 굵기별 fontFamily를 쓴다.
  * S, XS는 글자가 작다는 의견에 따라 시안(14, 12)보다 1pt씩 키웠다.
  * XXS(12)는 시안에 없다. 인스타그램 새 게시물 화면의 사진 권한 안내처럼 XS보다 작은 설명 글자에 쓴다.
+ * XXXS(10)도 시안에 없다. 인스타그램 사진 편집 화면의 도구 칸 이름처럼 아이콘 아래 아주 작은 이름에 쓴다.
  */
 export const typography = {
   xl: { fontFamily: fontFamily.bold, fontSize: 24, letterSpacing: tracking(24) },
@@ -308,6 +344,7 @@ export const typography = {
   s: { fontFamily: fontFamily.medium, fontSize: 15, letterSpacing: tracking(15) },
   xs: { fontFamily: fontFamily.medium, fontSize: 13, letterSpacing: tracking(13) },
   xxs: { fontFamily: fontFamily.medium, fontSize: 12, letterSpacing: tracking(12) },
+  xxxs: { fontFamily: fontFamily.medium, fontSize: 10, letterSpacing: tracking(10) },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;

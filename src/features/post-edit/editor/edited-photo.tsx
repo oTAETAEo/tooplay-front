@@ -2,28 +2,25 @@ import {
   ColorMatrix,
   Group,
   Image,
-  Skia,
-  Text,
+  Paragraph,
+  RoundedRect,
   rect,
   type SkImage,
-  type SkTypeface,
 } from '@shopify/react-native-skia';
 
 import { buildColorMatrix } from './color-matrix';
-import type { EditState, TextColor, TextLayer } from './edit-state';
+import type { EditState, TextLayer } from './edit-state';
 import { photoTransform, type Size } from './geometry';
 import type { StickerContent } from './sticker-text';
+import { buildTextBlock, type EditorFonts, type TextInk } from './text-paragraph';
 import { WorkoutSticker } from './workout-sticker';
 
-/** 글자 기본 크기: 틀 너비의 8%(360 너비 틀에서 약 29) */
-export const TEXT_SIZE_RATIO = 0.08;
-const LINE_HEIGHT = 1.25;
-
-export type EditorFonts = { regular: SkTypeface; bold: SkTypeface };
+export type { EditorFonts } from './text-paragraph';
 
 /** 그림에 쓸 색. 오프스크린 그리기는 앱 테마 컨텍스트 밖이라 색을 값으로 넘긴다. */
 export type EditorLook = {
-  textColors: Record<TextColor, string>;
+  /** 배경을 깐 글자의 글자 색(어두운 배경 위 밝은 색, 밝은 배경 위 어두운 색) */
+  textInk: TextInk;
   stickerText: string;
   stickerShadow: string;
 };
@@ -124,38 +121,31 @@ function TextLayerView({
   fonts: EditorFonts;
   look: EditorLook;
 }) {
-  const size = frame.width * TEXT_SIZE_RATIO * layer.transform.scale;
-  const font = Skia.Font(fonts.bold, size);
-  const lines = layer.text.split('\n');
-  const lineHeight = size * LINE_HEIGHT;
-  const top = -(lines.length * lineHeight) / 2;
+  const block = buildTextBlock(layer.text, layer.style, frame.width, fonts, look.textInk);
   return (
     <Group
       transform={[
         { translateX: layer.transform.x * frame.width },
         { translateY: layer.transform.y * frame.height },
         { rotate: layer.transform.rotation },
+        { scale: layer.transform.scale },
       ]}
     >
-      {lines.map((line, index) => (
-        <Text
-          key={index}
-          font={font}
-          text={line}
-          x={-font.measureText(line).width / 2}
-          y={top + lineHeight * index + size}
-          color={look.textColors[layer.color]}
-        />
+      {block.backgrounds.map((box, index) => (
+        <RoundedRect key={index} {...box} color={layer.style.color} />
       ))}
+      <Paragraph paragraph={block.paragraph} x={block.x} y={block.y} width={block.textWidth} />
     </Group>
   );
 }
 
-/** 텍스트 레이어의 틀 픽셀 크기(제스처 영역을 맞출 때). */
-export function textLayerBox(layer: TextLayer, frame: Size, fonts: EditorFonts): Size {
-  const size = frame.width * TEXT_SIZE_RATIO * layer.transform.scale;
-  const font = Skia.Font(fonts.bold, size);
-  const lines = layer.text.split('\n');
-  const width = Math.max(...lines.map((line) => font.measureText(line).width));
-  return { width, height: lines.length * size * LINE_HEIGHT };
+/** 텍스트 레이어의 틀 픽셀 크기(확대 전, 제스처 영역을 맞출 때). */
+export function textLayerBox(
+  layer: TextLayer,
+  frame: Size,
+  fonts: EditorFonts,
+  look: EditorLook,
+): Size {
+  const block = buildTextBlock(layer.text, layer.style, frame.width, fonts, look.textInk);
+  return { width: block.width, height: block.height };
 }

@@ -138,9 +138,30 @@ jest.mock('@shopify/react-native-skia', () => {
     Circle: Noop,
     RoundedRect: Noop,
     Shadow: Noop,
+    Paragraph: Noop,
+    TextAlign: { Left: 0, Right: 1, Center: 2 },
     rect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
     Skia: {
       Font: () => ({ measureText: () => ({ width: 0, height: 0 }) }),
+      Color: (color: string) => color,
+      TypefaceFontProvider: { Make: () => ({ registerFont: () => undefined }) },
+      // 문단은 크기 0으로 잰다. 그리는 결과를 확인하는 테스트는 파일 안에서 다시 목으로 바꾼다
+      ParagraphBuilder: {
+        Make: () => {
+          const builder = {
+            pushStyle: () => builder,
+            addText: () => builder,
+            pop: () => builder,
+            build: () => ({
+              layout: () => undefined,
+              getHeight: () => 0,
+              getLongestLine: () => 0,
+              getLineMetrics: () => [],
+            }),
+          };
+          return builder;
+        },
+      },
       Data: { fromURI: jest.fn() },
       Image: { MakeImageFromEncoded: jest.fn() },
       PathBuilder: {

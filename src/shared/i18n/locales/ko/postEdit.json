@@ -133,15 +133,46 @@
       "colors": {
         "white": "흰색",
         "black": "검정",
-        "red": "빨강",
-        "yellow": "노랑",
+        "blue": "파랑",
         "green": "초록",
-        "blue": "파랑"
+        "yellow": "노랑",
+        "orange": "주황",
+        "red": "빨강",
+        "pink": "분홍",
+        "purple": "보라"
       },
       "layer": "글자: {{text}}",
       "edit": "고치기",
       "remove": "지우기",
-      "trash": "여기로 끌면 지워요"
+      "trash": "여기로 끌면 지워요",
+      "tabs": {
+        "keyboard": "키보드",
+        "fonts": "글꼴",
+        "color": "색",
+        "background": "글자 배경",
+        "align": "정렬"
+      },
+      "align": {
+        "left": "왼쪽 정렬",
+        "center": "가운데 정렬",
+        "right": "오른쪽 정렬"
+      },
+      "sliders": {
+        "hue": "색조",
+        "saturation": "채도",
+        "brightness": "밝기"
+      },
+      "size": "글자 크기",
+      "fonts": {
+        "classic": "Classic",
+        "light": "Classic Light",
+        "modern": "Modern",
+        "serif": "Editor",
+        "signature": "Signature",
+        "typewriter": "Typewriter",
+        "poster": "Poster",
+        "marker": "Marker"
+      }
     },
     "overlay": {
       "title": "운동 기록",
