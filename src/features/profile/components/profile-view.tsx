@@ -25,6 +25,7 @@ import { getErrorMessage } from '@/shared/i18n';
 import { useOpenPost } from '@/shared/lib/post-routes';
 import { useTheme } from '@/shared/theme';
 import { SWIPE_FAIL_Y } from '@/shared/lib/page-swipe';
+import { uniqueBy } from '@/shared/lib/unique';
 import { AppText, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 // 제스처 라이브러리를 불러오므로 shared/ui 묶음에 넣지 않는다(묶음을 쓰는 모든 테스트가 제스처 네이티브 연결을 타지 않게)
 import { TabSwipeArea } from '@/shared/ui/tab-pager-swipe';
@@ -310,7 +311,10 @@ function GridPage({
   const contentsHidden = lockedScope != null;
 
   // 페이지 사이에 새 글이 올라오면 같은 글이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
-  const loaded = uniqueByPostId(grid.data?.pages.flatMap((page) => page.items) ?? []);
+  const loaded = uniqueBy(
+    grid.data?.pages.flatMap((page) => page.items) ?? [],
+    (item) => item.postId,
+  );
   // 처리 중인 글은 쇽인지 아직 모르니 전체 탭에만 둔다
   const items = contentsHidden
     ? []
@@ -509,11 +513,6 @@ function withProcessingTiles(items: ProfileGridItem[], processingPostIds: readon
       isShok: false,
     }));
   return missing.length > 0 ? [...missing, ...items] : items;
-}
-
-function uniqueByPostId(items: ProfileGridItem[]) {
-  const seen = new Set<number>();
-  return items.filter((item) => (seen.has(item.postId) ? false : (seen.add(item.postId), true)));
 }
 
 const styles = StyleSheet.create({

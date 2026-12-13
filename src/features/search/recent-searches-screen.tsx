@@ -6,6 +6,7 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 
 import { getErrorMessage } from '@/shared/i18n';
 import { openProfile } from '@/shared/lib/profile-routes';
+import { uniqueBy } from '@/shared/lib/unique';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 
@@ -60,7 +61,10 @@ export function RecentSearchesScreen({ onBack }: RecentSearchesScreenProps) {
     }, [refreshRelations]),
   );
 
-  const items = uniqueByRecentId(recent.data?.pages.flatMap((page) => page.items) ?? []);
+  const items = uniqueBy(
+    recent.data?.pages.flatMap((page) => page.items) ?? [],
+    (item) => item.recentId,
+  );
 
   const confirmClear = () => {
     Alert.alert(t('search.clearAllConfirm'), undefined, [
@@ -156,14 +160,6 @@ export function RecentSearchesScreen({ onBack }: RecentSearchesScreenProps) {
       </View>
       <View style={styles.body}>{body()}</View>
     </SafeAreaView>
-  );
-}
-
-/** 쪽 사이에 새 기록이 끼면 같은 줄이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다 */
-function uniqueByRecentId(items: RecentSearch[]) {
-  const seen = new Set<number>();
-  return items.filter((item) =>
-    seen.has(item.recentId) ? false : (seen.add(item.recentId), true),
   );
 }
 

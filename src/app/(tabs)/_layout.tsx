@@ -5,7 +5,8 @@ import { PagerTabs } from '@/shared/ui/pager-tabs';
 
 /**
  * 로그인 뒤 화면들. 화면 아래에 붙은 탭 바로 오간다(ADR-0007). 순서는 시안(tab-bar-mockup) 그대로.
- * 화면이 내준 곳(내 프로필 머리)을 옆으로 끌면 손가락을 따라 옆 탭으로 넘어간다(ADR-0015)
+ * 화면이 TabSwipeArea로 내준 곳(내 프로필 머리, 홈·쇽 글의 작성자 줄 등)을 옆으로 끌면 손가락을 따라
+ * 옆 탭으로 넘어간다(ADR-0015)
  */
 const TABS = [
   { key: 'index', icon: 'home', labelKey: 'common.tabs.home' },

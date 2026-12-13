@@ -16,7 +16,7 @@ type ProfileScreenProps = {
 
 /**
  * 내 프로필(docs/superpowers/specs/2026-12-12-my-profile-design.md).
- * 프로필 탭과, 내 글의 작성자를 눌러 탭 위에 쌓아 여는 화면(app/user/[userId].tsx)이 함께 쓴다.
+ * 프로필 탭과, 내 글의 작성자를 눌러 탭 위에 쌓아 여는 화면(app/user/[userId]/index.tsx)이 함께 쓴다.
  */
 export function ProfileScreen({ onBack }: ProfileScreenProps) {
   const { t } = useTranslation();

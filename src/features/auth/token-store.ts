@@ -76,6 +76,14 @@ export async function saveSession({
   });
 }
 
+/**
+ * 가입을 마친 토큰을 저장하고 로그인 상태로 만든다. 로그인 응답처럼 회원 id도 남기는데,
+ * 가입 응답에는 없으니 소셜 로그인 때 받아 둔 가입 정보(signup)에서 꺼낸다(댓글 삭제 메뉴 등이 쓴다).
+ */
+export function completeSignup(tokens: AuthTokens) {
+  return saveSession({ ...tokens, userId: useSessionStore.getState().signup?.userId });
+}
+
 /** 재발급으로 받은 토큰을 저장한다. 재발급을 시작한 뒤 세션이 지워졌으면 저장하지 않는다. */
 async function saveReissuedSession(epoch: number, session: Parameters<typeof saveSession>[0]) {
   if (epoch !== sessionEpoch) throw new SessionEndedError();

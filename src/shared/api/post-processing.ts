@@ -1,6 +1,8 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { createEmitter } from '@/shared/lib/emitter';
+
 import { api } from './client';
 import { notifyPostEdited } from './post-edit-events';
 
@@ -30,18 +32,12 @@ export const postProcessingKeys = {
  * 서버 데이터가 아니라 이 기기가 기다리는 목록이라 Zustand가 아닌 작은 저장소로 둔다. 앱을 다시 켜면 비어 있다.
  */
 let processingIds: readonly number[] = [];
-const listeners = new Set<() => void>();
+const changes = createEmitter<[]>();
+const subscribe = changes.subscribe;
 
 function setProcessingIds(next: readonly number[]) {
   processingIds = next;
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  changes.emit();
 }
 
 /** 글이 처리 중이 되었다고 기억한다. 끝날 때까지 usePostProcessingWatcher가 상태를 묻는다 */

@@ -17,6 +17,7 @@ import { EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 import { useFollowList } from '../queries';
 import type { FollowOwner, FollowTab, FollowUser } from '../types';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '@/shared/lib/use-debounced-value';
+import { uniqueBy } from '@/shared/lib/unique';
 import { FollowRow } from './follow-row';
 
 /** 검색창 높이. 사용자가 준 인스타그램 캡처(3배, 폭 924px)에서 약 92px을 360pt 폭으로 옮긴 값 */
@@ -55,7 +56,10 @@ export function FollowListPage({
   const [pulling, setPulling] = useState(false);
 
   // 페이지 사이에 관계가 바뀌면 같은 사람이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
-  const users = uniqueByUserId(list.data?.pages.flatMap((page) => page.items) ?? []);
+  const users = uniqueBy(
+    list.data?.pages.flatMap((page) => page.items) ?? [],
+    (user) => user.userId,
+  );
   const removeLabel =
     tab === 'followers'
       ? t('follows.removeFollower')
@@ -152,11 +156,6 @@ export function FollowListPage({
       <View style={styles.body}>{body()}</View>
     </View>
   );
-}
-
-function uniqueByUserId(users: FollowUser[]) {
-  const seen = new Set<number>();
-  return users.filter((user) => (seen.has(user.userId) ? false : (seen.add(user.userId), true)));
 }
 
 const styles = StyleSheet.create({

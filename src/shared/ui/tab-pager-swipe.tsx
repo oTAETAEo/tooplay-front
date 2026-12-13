@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { SWIPE_FAIL_Y } from '@/shared/lib/page-swipe';
 
-/** 아래 탭 넘기기(PagerTabs)가 화면에 내주는 조작. 화면은 useTabPagerSwipe로 받은 제스처를 붙이기만 한다 */
+/** 아래 탭 넘기기(PagerTabs)가 화면에 내주는 조작. 화면은 TabSwipeArea로 감싸기만 한다 */
 export type TabPagerControl = {
   /** 넘기기를 시작하는 가로 거리(gesture-handler activeOffsetX). 첫 탭은 왼쪽으로만, 끝 탭은 오른쪽으로만 */
   activeOffsetX: number | [number, number];

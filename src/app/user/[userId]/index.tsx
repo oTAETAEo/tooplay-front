@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSessionStore } from '@/features/auth/session-store';
 import { ProfileScreen } from '@/features/profile/profile-screen';
 import { UserProfileScreen } from '@/features/profile/user-profile-screen';
-import { isMe, parseUserId } from '@/shared/lib/profile-routes';
+import { isMe } from '@/shared/lib/profile-routes';
+import { parseRouteId } from '@/shared/lib/route-params';
 import { ErrorView } from '@/shared/ui';
 
 /**
@@ -13,7 +14,7 @@ import { ErrorView } from '@/shared/ui';
 export default function UserProfileRoute() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const myUserId = useSessionStore((state) => state.userId);
-  const id = parseUserId(userId);
+  const id = parseRouteId(userId);
   const back = () => router.back();
 
   if (id === null) return <ErrorView error={new Error(`invalid userId ${userId}`)} />;
