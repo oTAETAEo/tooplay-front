@@ -1,5 +1,5 @@
 import Mapbox, { Camera, LineLayer, MapView, MarkerView, ShapeSource } from '@rnmapbox/maps';
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,13 +47,18 @@ type RouteMapProps = {
   config: MapboxConfig;
   /**
    * 지도 아래를 덮은 높이(pt, 글 상세의 기록 시트). 경로는 그 위 공간에 맞춘다.
-   * 바뀌면 다시 맞추되, 사람이 지도를 한 번이라도 만졌으면 그 자리를 지킨다
+   * 바뀌면 사람이 옮겨 둔 지도도 경로에 다시 맞춘다
    */
   bottomInset?: number;
+  /**
+   * 시트가 멈춘 높이처럼, 바뀔 때마다 지도를 경로에 다시 맞출 값. bottomInset이 그대로여도
+   * (중간 ↔ 위) 사람이 옮겨 둔 지도를 경로로 되돌린다
+   */
+  refitKey?: number;
 };
 
 /** 움직이는 경로 지도. 확대와 이동은 되고 회전과 기울이기는 막는다. */
-export function RouteMap({ map, width, height, config, bottomInset = 0 }: RouteMapProps) {
+export function RouteMap({ map, width, height, config, bottomInset = 0, refitKey }: RouteMapProps) {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -64,11 +69,6 @@ export function RouteMap({ map, width, height, config, bottomInset = 0 }: RouteM
     return { points: decoded, list: routeMarkers(map.start, map.end, decoded) };
   }, [map.encoded_polyline, map.start, map.end]);
   const { points } = markers;
-
-  // 사람이 지도를 만진 뒤로는 시트 높이가 바뀌어도 경로를 다시 맞추지 않는다(옮겨 둔 자리를 지킨다).
-  // 처음 만질 때의 아래 여백에 고정한다
-  const [frozenInset, setFrozenInset] = useState<number | null>(null);
-  const fitBottom = frozenInset ?? bottomInset;
 
   // 카메라 값은 맞출 값이 바뀔 때만 새로 만든다. 다른 이유로 다시 그려질 때 새 객체를 넘기면
   // 지도가 손으로 옮긴 자리에서 처음 위치로 튈 수 있다
@@ -84,7 +84,7 @@ export function RouteMap({ map, width, height, config, bottomInset = 0 }: RouteM
     const padding = {
       paddingTop: insets.top + MAP_PADDING,
       paddingRight: MAP_PADDING,
-      paddingBottom: fitBottom + MAP_PADDING,
+      paddingBottom: bottomInset + MAP_PADDING,
       paddingLeft: MAP_PADDING,
     };
     const ne: [number, number] = [Math.max(...lngs), Math.max(...lats)];
@@ -103,18 +103,26 @@ export function RouteMap({ map, width, height, config, bottomInset = 0 }: RouteM
           padding,
         }
       : { bounds: { ne, sw, ...padding } };
-  }, [points, map.start, map.end, width, height, insets.top, fitBottom]);
+  }, [points, map.start, map.end, width, height, insets.top, bottomInset]);
   // 처음은 바로 맞추고, 그 뒤 시트가 멈춰 다시 맞출 때는 부드럽게 옮긴다
   const [firstCamera] = useState(camera);
   const animationDuration = camera === firstCamera ? 0 : REFIT_DURATION;
+
+  // 맞출 값이 바뀌면 Camera props가 다시 맞춘다. 값이 그대로면 네이티브 카메라가 움직이지 않으니,
+  // refitKey만 바뀌었을 때(시트가 중간 ↔ 위) 옮겨 둔 지도를 직접 경로로 되돌린다
+  const cameraRef = useRef<ComponentRef<typeof Camera>>(null);
+  const lastFit = useRef({ refitKey, camera });
+  useEffect(() => {
+    const last = lastFit.current;
+    lastFit.current = { refitKey, camera };
+    if (refitKey === last.refitKey || camera !== last.camera || camera === null) return;
+    cameraRef.current?.setCamera({ ...camera, animationDuration: REFIT_DURATION });
+  }, [refitKey, camera]);
 
   return (
     <View
       accessibilityLabel={t('postDetail.routeMap')}
       style={{ width, height, backgroundColor: colors.surfaceSubtle }}
-      onTouchStart={() => {
-        if (frozenInset === null) setFrozenInset(bottomInset);
-      }}
     >
       <MapView
         style={StyleSheet.absoluteFill}
@@ -124,7 +132,7 @@ export function RouteMap({ map, width, height, config, bottomInset = 0 }: RouteM
         // 축척 막대는 왼쪽 위에 그려져 뒤로 가기 버튼과 겹친다. 로고와 저작권 표시는 끄지 않는다
         scaleBarEnabled={false}
       >
-        {camera && <Camera {...camera} animationDuration={animationDuration} />}
+        {camera && <Camera ref={cameraRef} {...camera} animationDuration={animationDuration} />}
         {points.length > 1 && (
           <ShapeSource
             id="route"

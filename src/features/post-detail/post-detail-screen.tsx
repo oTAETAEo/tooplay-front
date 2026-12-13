@@ -290,6 +290,7 @@ export function PostDetailScreen({
           containerHeight={screenHeight}
           sheetTop={sheetTop}
           mapBottomInset={mapBottomInset(sheetIndex, snapPoints)}
+          sheetIndex={sheetIndex}
           onSwipeUp={sheetIndex === SHEET_INDEX.peek ? raiseSheet : undefined}
           videoActive={videoActive}
         />

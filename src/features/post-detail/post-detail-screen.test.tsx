@@ -436,6 +436,25 @@ describe('PostDetailScreen', () => {
     expect(paddingBottom()).toBe(snapPoints[1] + 48);
   });
 
+  test('시트를 중간에서 위로 올리면 맞출 값이 같아도 옮겨 둔 지도를 경로로 되돌린다', async () => {
+    const camera = jest.requireMock<{ __camera: { setCamera: jest.Mock } }>(
+      '@rnmapbox/maps',
+    ).__camera;
+    camera.setCamera.mockClear();
+    jest.mocked(getMapboxConfig).mockReturnValue(MAP_CONFIG);
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+    const snapPoints = screen.getByTestId('bottom-sheet').props.snapPoints;
+
+    await settleSheet(2);
+    expect(camera.setCamera).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bounds: expect.objectContaining({ paddingBottom: snapPoints[1] + 48 }),
+      }),
+    );
+  });
+
   test('아래 상태에서 손잡이 위 띠를 위로 쓸면 시트가 중간으로 올라온다', async () => {
     const gestures: {
       config: { testId?: string };

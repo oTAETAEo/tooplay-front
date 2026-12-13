@@ -70,8 +70,8 @@ export function toggleTop(sheetTop: number): number {
 }
 
 /**
- * 지도 경로를 맞출 때 아래에서 비울 높이(시트가 덮는 높이). 위에서는 지도가 시트에 가려 보이지 않으니
- * 중간 값을 그대로 둬서 다시 맞추지 않는다
+ * 지도 경로를 맞출 때 아래에서 비울 높이(시트가 덮는 높이). 위에서는 지도가 시트에 가려 대부분 보이지 않으니
+ * 중간 값을 그대로 둔다(다시 내려올 때 중간이 가장 흔하다)
  */
 export function mapBottomInset(index: SheetIndex, snapPoints: [number, number, number]): number {
   return snapPoints[Math.min(index, SHEET_INDEX.mid)];

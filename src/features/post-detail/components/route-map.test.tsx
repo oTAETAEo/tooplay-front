@@ -101,7 +101,7 @@ describe('RouteMap', () => {
     expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(107);
   });
 
-  test('지도를 만진 뒤에는 bottomInset이 바뀌어도 다시 맞추지 않는다', async () => {
+  test('지도를 옮긴 뒤에도 bottomInset이 바뀌면 경로에 다시 맞춘다', async () => {
     const { rerender } = await render(
       <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={371} />,
     );
@@ -110,7 +110,98 @@ describe('RouteMap', () => {
     await rerender(
       <RouteMap map={map} width={360} height={800} config={CONFIG} bottomInset={59} />,
     );
-    expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(419);
+    expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(107);
+  });
+
+  describe('refitKey(시트가 멈춘 높이)', () => {
+    const camera = jest.requireMock<{ __camera: { setCamera: jest.Mock } }>(
+      '@rnmapbox/maps',
+    ).__camera;
+    beforeEach(() => camera.setCamera.mockClear());
+
+    test('맞출 값은 그대로인데 refitKey가 바뀌면 옮겨 둔 지도를 경로로 직접 되돌린다', async () => {
+      const { rerender } = await render(
+        <RouteMap
+          map={map}
+          width={360}
+          height={800}
+          config={CONFIG}
+          bottomInset={371}
+          refitKey={1}
+        />,
+      );
+      await fireEvent(screen.getByLabelText('경로 지도'), 'touchStart');
+      expect(camera.setCamera).not.toHaveBeenCalled();
+
+      await rerender(
+        <RouteMap
+          map={map}
+          width={360}
+          height={800}
+          config={CONFIG}
+          bottomInset={371}
+          refitKey={2}
+        />,
+      );
+      expect(camera.setCamera).toHaveBeenCalledTimes(1);
+      expect(camera.setCamera).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bounds: expect.objectContaining({ paddingBottom: 419 }),
+          animationDuration: 300,
+        }),
+      );
+    });
+
+    test('맞출 값이 함께 바뀌면 Camera props로 맞추니 직접 옮기지 않는다', async () => {
+      const { rerender } = await render(
+        <RouteMap
+          map={map}
+          width={360}
+          height={800}
+          config={CONFIG}
+          bottomInset={371}
+          refitKey={1}
+        />,
+      );
+
+      await rerender(
+        <RouteMap
+          map={map}
+          width={360}
+          height={800}
+          config={CONFIG}
+          bottomInset={59}
+          refitKey={0}
+        />,
+      );
+      expect(camera.setCamera).not.toHaveBeenCalled();
+      expect(screen.getByTestId('map-camera').props.bounds.paddingBottom).toBe(107);
+    });
+
+    test('refitKey가 같으면 다시 그려도 지도를 옮기지 않는다', async () => {
+      const { rerender } = await render(
+        <RouteMap
+          map={map}
+          width={360}
+          height={800}
+          config={CONFIG}
+          bottomInset={371}
+          refitKey={1}
+        />,
+      );
+
+      await rerender(
+        <RouteMap
+          map={map}
+          width={360}
+          height={800}
+          config={CONFIG}
+          bottomInset={371}
+          refitKey={1}
+        />,
+      );
+      expect(camera.setCamera).not.toHaveBeenCalled();
+    });
   });
 
   test('같은 props로 다시 그리면 카메라 값이 같은 객체다(손으로 옮긴 지도가 튀지 않게)', async () => {
