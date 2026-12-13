@@ -1,8 +1,10 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { setupI18n } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
+import { colors } from '@/shared/theme';
 
 import { makePostDetail } from '../test-utils/post-detail-fixture';
 import { hasHero, PostHero } from './post-hero';
@@ -29,6 +31,29 @@ beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.mocked(getMapboxConfig).mockReturnValue(CONFIG);
 });
+afterEach(() => jest.restoreAllMocks());
+
+/**
+ * 그린 제스처를 testId로 찾는다. jest.setup.ts의 GestureDetector 목은 자식만 그려 제스처가 네이티브에 붙지
+ * 않으니 받은 gesture를 남겨 두고 그 콜백을 직접 부른다(profile-screen.test.tsx와 같은 방식)
+ */
+type RecordedGesture = {
+  config: { testId?: string; enabled?: boolean };
+  handlers: {
+    onEnd?: (event: { translationY: number; velocityY: number }, success: boolean) => void;
+  };
+};
+function spyGestures() {
+  const gestures: RecordedGesture[] = [];
+  const handler = jest.requireMock<{
+    GestureDetector: (props: { gesture: RecordedGesture; children: ReactNode }) => ReactNode;
+  }>('react-native-gesture-handler');
+  jest.spyOn(handler, 'GestureDetector').mockImplementation(({ gesture, children }) => {
+    gestures.push(gesture);
+    return children;
+  });
+  return (testId: string) => gestures.findLast((gesture) => gesture.config.testId === testId);
+}
 
 describe('PostHero', () => {
   test('지도와 사진이 둘 다 있으면 지도를 먼저 보이고 버튼으로 바꾼다', async () => {
@@ -160,5 +185,75 @@ describe('PostHero', () => {
     expect(hasHero(makePostDetail({ images: [] }), CONFIG)).toBe(true);
     await render(<PostHero map={post.map} images={post.images} {...SIZE} />);
     expect(screen.toJSON()).toBeNull();
+  });
+
+  test('사진 칸 위아래로 남는 곳은 화면 바탕(background)색이라 떠 있는 시트와 구분된다', async () => {
+    const post = makePostDetail({ map: null });
+    await render(<PostHero map={post.map} images={post.images} {...SIZE} />);
+    expect(screen.getByTestId('post-hero')).toHaveStyle({
+      backgroundColor: colors.light.background,
+    });
+  });
+
+  describe('아래 상태에서 위로 쓸어 시트 올리기', () => {
+    // 아래 상태: 시트 윗변 = 800 - 아래 높이 63
+    const PEEK = { ...SIZE, sheetTop: sheetAt(737), mapBottomInset: 63 };
+
+    test('사진은 어디서든 위로 쓸면 onSwipeUp을 부르고, 짧거나 아래로 쓸면 부르지 않는다', async () => {
+      const gesture = spyGestures();
+      const onSwipeUp = jest.fn();
+      const post = makePostDetail({ map: null });
+      await render(
+        <PostHero map={post.map} images={post.images} {...PEEK} onSwipeUp={onSwipeUp} />,
+      );
+      const swipe = gesture('hero-photo-swipe-up');
+      expect(swipe?.config.enabled).toBe(true);
+
+      await act(() => swipe?.handlers.onEnd?.({ translationY: -10, velocityY: -50 }, true));
+      await act(() => swipe?.handlers.onEnd?.({ translationY: 60, velocityY: 0 }, true));
+      expect(onSwipeUp).not.toHaveBeenCalled();
+
+      await act(() => swipe?.handlers.onEnd?.({ translationY: -60, velocityY: 0 }, true));
+      expect(onSwipeUp).toHaveBeenCalledTimes(1);
+    });
+
+    test('지도는 손잡이 바로 위 80 띠에서만 받고, 나머지 지도는 끌어 옮길 수 있게 둔다', async () => {
+      const gesture = spyGestures();
+      const onSwipeUp = jest.fn();
+      const post = makePostDetail();
+      await render(
+        <PostHero map={post.map} images={post.images} {...PEEK} onSwipeUp={onSwipeUp} />,
+      );
+
+      // 띠 아래 끝 = 화면 800 - 아래 높이 63
+      expect(screen.getByTestId('hero-swipe-band')).toHaveStyle({ top: 657, height: 80 });
+      expect(gesture('hero-photo-swipe-up')?.config.enabled).toBe(false);
+      await act(() =>
+        gesture('hero-map-swipe-up')?.handlers.onEnd?.({ translationY: -50, velocityY: 0 }, true),
+      );
+      expect(onSwipeUp).toHaveBeenCalledTimes(1);
+    });
+
+    test('사진으로 바꾸면 띠를 치우고 사진 쪽 손짓을 켠다', async () => {
+      const user = userEvent.setup();
+      const gesture = spyGestures();
+      const post = makePostDetail();
+      await render(
+        <PostHero map={post.map} images={post.images} {...PEEK} onSwipeUp={jest.fn()} />,
+      );
+
+      await user.press(screen.getByRole('button', { name: '사진 보기' }));
+      expect(screen.queryByTestId('hero-swipe-band')).toBeNull();
+      expect(gesture('hero-photo-swipe-up')?.config.enabled).toBe(true);
+    });
+
+    test('onSwipeUp이 없으면(시트가 아래가 아니면) 띠도 손짓도 없다', async () => {
+      const gesture = spyGestures();
+      const post = makePostDetail();
+      await render(<PostHero map={post.map} images={post.images} {...SIZE} />);
+
+      expect(screen.queryByTestId('hero-swipe-band')).toBeNull();
+      expect(gesture('hero-photo-swipe-up')?.config.enabled).toBe(false);
+    });
   });
 });

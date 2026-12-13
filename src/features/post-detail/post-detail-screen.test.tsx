@@ -436,6 +436,40 @@ describe('PostDetailScreen', () => {
     expect(paddingBottom()).toBe(snapPoints[1] + 48);
   });
 
+  test('아래 상태에서 손잡이 위 띠를 위로 쓸면 시트가 중간으로 올라온다', async () => {
+    const gestures: {
+      config: { testId?: string };
+      handlers: { onEnd?: (e: object, ok: boolean) => void };
+    }[] = [];
+    const handler = jest.requireMock<{
+      GestureDetector: (props: {
+        gesture: (typeof gestures)[number];
+        children: ReactNode;
+      }) => ReactNode;
+    }>('react-native-gesture-handler');
+    jest.spyOn(handler, 'GestureDetector').mockImplementation(({ gesture, children }) => {
+      gestures.push(gesture);
+      return children;
+    });
+    jest.mocked(getMapboxConfig).mockReturnValue(MAP_CONFIG);
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+    const snapPoints = screen.getByTestId('bottom-sheet').props.snapPoints;
+    const paddingBottom = () =>
+      screen.getByTestId('map-camera', { includeHiddenElements: true }).props.bounds.paddingBottom;
+
+    // 중간에서는 띠가 없다
+    expect(screen.queryByTestId('hero-swipe-band')).toBeNull();
+    await settleSheet(0);
+    expect(screen.getByTestId('hero-swipe-band')).toBeOnTheScreen();
+
+    const band = gestures.findLast((gesture) => gesture.config.testId === 'hero-map-swipe-up');
+    await act(() => band?.handlers.onEnd?.({ translationY: -80, velocityY: 0 }, true));
+    expect(paddingBottom()).toBe(snapPoints[1] + 48);
+    expect(screen.queryByTestId('hero-swipe-band')).toBeNull();
+  });
+
   test('그래프를 끌어 값을 보는 동안은 본문이 스크롤되지 않는다(시트는 옆 손짓을 받지 않는다)', async () => {
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
     await renderScreen();

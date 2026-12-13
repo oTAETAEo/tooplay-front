@@ -1,5 +1,6 @@
 import {
   bodyOpacity,
+  isSwipeUp,
   mapBottomInset,
   photoOffset,
   sheetSnapPoints,
@@ -50,5 +51,18 @@ describe('bodyOpacity', () => {
     expect(bodyOpacity(731, 811)).toBe(1);
     expect(bodyOpacity(503, 811)).toBe(1);
     expect(bodyOpacity(830, 811)).toBe(0);
+  });
+});
+
+describe('isSwipeUp', () => {
+  test('위로 40 이상 쓸었거나, 짧아도 위로 빠르게(초당 500) 튕기면 올린다', () => {
+    expect(isSwipeUp(-40, 0)).toBe(true);
+    expect(isSwipeUp(-12, -500)).toBe(true);
+    expect(isSwipeUp(-39, -100)).toBe(false);
+  });
+
+  test('아래로 끝났으면 빠르게 튕겨도 올리지 않는다', () => {
+    expect(isSwipeUp(20, -800)).toBe(false);
+    expect(isSwipeUp(60, 0)).toBe(false);
   });
 });
