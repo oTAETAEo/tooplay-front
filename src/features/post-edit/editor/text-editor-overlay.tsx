@@ -254,6 +254,7 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
             label={t('postEdit.editor.text.size')}
             size={style.size}
             onChange={(size) => update({ size })}
+            collapseKey={text}
           />
         </View>
       </Animated.View>
