@@ -45,7 +45,7 @@ type TabSwipeAreaProps = {
 
 /**
  * 감싼 곳을 옆으로 끌면 아래 탭이 손가락을 따라 옆 탭으로 넘어간다(ADR-0015). 내 프로필 머리, 홈 글의
- * 작성자 줄과 좋아요 줄 아래, 한 장뿐인 사진·지도에 쓴다. 안의 버튼 누르기와 세로 스크롤은 그대로 된다.
+ * 작성자 줄과 좋아요 줄 아래, 한 장뿐인 사진·지도, 쇽 글의 작성자 줄에 쓴다. 안의 버튼 누르기와 세로 스크롤은 그대로 된다.
  * 탭 위에 쌓은 화면(남의 프로필, 글 상세 등)에서는 넘길 아래 탭이 없어 아무 일도 하지 않는다.
  */
 export function TabSwipeArea({ enabled = true, testID, style, children }: TabSwipeAreaProps) {
