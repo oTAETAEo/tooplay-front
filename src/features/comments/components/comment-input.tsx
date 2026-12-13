@@ -3,6 +3,7 @@ import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { useRecolorInput } from '@/shared/lib/use-recolor-input';
 import { layout, radius, spacing, useTheme } from '@/shared/theme';
 import { AppText, Icon } from '@/shared/ui';
 
@@ -39,6 +40,8 @@ export function CommentInput({
   const { t } = useTranslation();
   const { colors, typography } = useTheme();
   const canSubmit = value.trim().length > 0 && !submitting;
+  // 앱을 켠 채 라이트·다크가 바뀌면 이미 쓴 글자도 새 색으로 그리게 입력창을 새로 만든다
+  const { key: inputKey, setInput, onFocus, onBlur } = useRecolorInput(colors.text);
 
   return (
     <View style={styles.row}>
@@ -51,6 +54,10 @@ export function CommentInput({
       </View>
       <View style={[styles.field, { borderColor: colors.border }]}>
         <BottomSheetTextInput
+          key={inputKey}
+          ref={setInput}
+          onFocus={onFocus}
+          onBlur={onBlur}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

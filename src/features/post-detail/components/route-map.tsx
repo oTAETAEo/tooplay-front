@@ -63,6 +63,7 @@ export function RouteMap({ map, width, height, config, bottomInset = 0, refitKey
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   ensureAccessToken(config.token);
+  const styleId = mapStyleFor(config, scheme);
 
   const markers = useMemo(() => {
     const decoded = decodePolyline(map.encoded_polyline ?? '');
@@ -126,7 +127,7 @@ export function RouteMap({ map, width, height, config, bottomInset = 0, refitKey
     >
       <MapView
         style={StyleSheet.absoluteFill}
-        styleURL={`mapbox://styles/${mapStyleFor(config, scheme)}`}
+        styleURL={`mapbox://styles/${styleId}`}
         rotateEnabled={false}
         pitchEnabled={false}
         // 축척 막대는 왼쪽 위에 그려져 뒤로 가기 버튼과 겹친다. 로고와 저작권 표시는 끄지 않는다
@@ -164,8 +165,15 @@ export function RouteMap({ map, width, height, config, bottomInset = 0, refitKey
               style={{ opacity: visible ? 1 : 0, transform: [{ translateY: SHIFT_Y[shift] }] }}
             />
           );
+          // 라이트·다크가 바뀌어 스타일을 새로 불러오면 iOS(@rnmapbox/maps 10.3)는 MarkerView를 지도에서 뗐다가
+          // 같은 뷰를 다시 붙이는데, 그렇게 다시 붙인 표시는 지도에 그려지지 않는다. 스타일마다 새 MarkerView를 붙인다
           return (
-            <MarkerView key={kind} id={kind} coordinate={toPosition(point)} allowOverlap>
+            <MarkerView
+              key={`${kind}-${styleId}`}
+              id={kind}
+              coordinate={toPosition(point)}
+              allowOverlap
+            >
               <View testID={`map-${kind}-marker`} style={styles.marker} pointerEvents="none">
                 {label(side === 'left')}
                 <RouteMarkerDot kind={kind} testID={`map-${kind}-dot`} />

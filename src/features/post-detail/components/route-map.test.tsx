@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setupI18n } from '@/shared/i18n';
+import { ColorSchemeOverride } from '@/shared/theme';
 import { encodePolyline } from '@/shared/lib/polyline';
 
 import { RouteMap } from './route-map';
@@ -65,6 +66,42 @@ describe('RouteMap', () => {
 
     const finish = screen.getByTestId('map-finish-marker');
     expect((finish.children[0] as typeof start).props.testID).toBe('map-finish-label');
+  });
+
+  test('라이트·다크가 바뀌어 지도 스타일이 바뀌면 출발·도착 표시를 새로 만든다', async () => {
+    const { rerender } = await render(
+      <ColorSchemeOverride scheme="light">
+        <RouteMap map={map} width={360} height={360} config={CONFIG} />
+      </ColorSchemeOverride>,
+    );
+    const lightStart = screen.getByTestId('map-start-marker');
+    const lightFinish = screen.getByTestId('map-finish-marker');
+
+    await rerender(
+      <ColorSchemeOverride scheme="dark">
+        <RouteMap map={map} width={360} height={360} config={CONFIG} />
+      </ColorSchemeOverride>,
+    );
+
+    expect(screen.getByTestId('map-view').props.styleURL).toBe('mapbox://styles/mapbox/dark-v11');
+    // iOS는 스타일을 바꿀 때 떼었다 다시 붙인 MarkerView를 그리지 않으니, 새 MarkerView를 붙인다
+    expect(lightStart).not.toBeOnTheScreen();
+    expect(lightFinish).not.toBeOnTheScreen();
+    expect(screen.getByTestId('map-start-marker')).toBeOnTheScreen();
+    expect(screen.getByTestId('map-finish-marker')).toBeOnTheScreen();
+  });
+
+  test('스타일이 그대로면 다시 그려도 출발·도착 표시를 새로 만들지 않는다', async () => {
+    const { rerender } = await render(
+      <RouteMap map={map} width={360} height={360} config={CONFIG} />,
+    );
+    const start = screen.getByTestId('map-start-marker');
+
+    await rerender(
+      <RouteMap map={map} width={360} height={360} config={CONFIG} bottomInset={10} />,
+    );
+
+    expect(start).toBeOnTheScreen();
   });
 
   test('손으로는 얼마든지 확대할 수 있게 확대 한도를 두지 않는다', async () => {

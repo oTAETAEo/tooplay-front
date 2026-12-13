@@ -7,6 +7,7 @@ import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorMessage } from '@/shared/i18n';
+import { useRecolorInput } from '@/shared/lib/use-recolor-input';
 import { useTheme } from '@/shared/theme';
 import { AppText, ErrorView, LoadingView, PrimaryButton, useToast } from '@/shared/ui';
 
@@ -94,6 +95,8 @@ function EditForm({
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { colors, typography, layout, scheme } = useTheme();
+  // 앱을 켠 채 라이트·다크가 바뀌면 본문에 이미 쓴 글자도 새 색으로 그리게 입력창을 새로 만든다
+  const contentRecolor = useRecolorInput(colors.text);
   const save = useSavePostEdit(postId);
   // 폼을 처음 만들 때의 서버 값. 저장하면 이 화면은 곧 닫히므로 그대로 둔다
   const [initial] = useState(() => toEditFormValues(info));
@@ -251,10 +254,18 @@ function EditForm({
               error={errorText(fieldState.error?.message)}
             >
               <TextInput
-                ref={field.ref}
+                key={contentRecolor.key}
+                ref={(node) => {
+                  field.ref(node);
+                  contentRecolor.setInput(node);
+                }}
                 value={field.value}
                 onChangeText={field.onChange}
-                onBlur={field.onBlur}
+                onFocus={contentRecolor.onFocus}
+                onBlur={() => {
+                  contentRecolor.onBlur();
+                  field.onBlur();
+                }}
                 multiline
                 maxLength={CONTENT_MAX_LENGTH}
                 placeholder={t('postEdit.contentPlaceholder')}

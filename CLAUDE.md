@@ -41,6 +41,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 전역 상태는 로그인 세션만 Zustand에 둔다. 서버에서 온 데이터를 Zustand에 복사하지 않는다.
 - 아이콘은 `shared/ui`의 `Icon`으로 그린다. Material Symbols(Outlined)에서 SVG 경로를 가져와 `icon.tsx`에 추가한다. 아이콘을 PNG로 넣지 않는다.
 - 이미지는 `expo-image`, 폼은 `react-hook-form` + `zod`, 날짜 표시는 `Intl`(`shared/lib/date.ts`)을 쓴다.
+- 여러 줄 `TextInput`은 `shared/lib/use-recolor-input`의 `useRecolorInput(colors.text)`로 `key`·`ref`·`onFocus`·`onBlur`를 단다. iOS는 앱을 켠 채 라이트·다크가 바뀌어도 여러 줄 입력창에 이미 쓴 글자를 다시 칠하지 않아서, 색이 바뀌면 입력창을 새로 만들고 쓰던 중이면 포커스를 이어 준다. 한 줄 입력창은 필요 없다.
 - 로딩, 에러, 빈 화면, 토스트는 `shared/ui`의 공용 컴포넌트(`LoadingView`, `ErrorView`, `EmptyView`, `useToast`)로 보여준다.
 - 글 배치가 정해진 화면의 첫 불러오기는 `LoadingView` 대신 스켈레톤으로 보여 준다(지금은 쇽 탭과 이어 보기, `features/shok/components/shok-skeleton.tsx`). 뼈대는 `shared/ui`의 `SkeletonGroup`(한 박자로 숨 쉬기, 페이드, 화면 낭독기에는 "불러오는 중" 하나)과 `SkeletonBone`으로, 실제 컴포넌트의 배치 상수를 가져와 같은 자리에 그린다. 언제 보일지는 `shared/lib/use-skeleton-timing`(0.2초 안에 오면 안 보임, 보이면 최소 0.5초)이 정한다([설계](docs/superpowers/specs/2026-12-13-shok-skeleton-design.md)).
 - 주황색 큰 버튼(시작하기, 확인 등)은 `shared/ui`의 `PrimaryButton`을 쓴다.
