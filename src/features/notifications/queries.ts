@@ -8,7 +8,12 @@ import {
 
 import { notificationKeys } from '@/shared/api/notifications';
 
-import { deleteNotification, getNotifications, readAllNotifications } from './api';
+import {
+  deleteNotification,
+  getNotifications,
+  readAllNotifications,
+  readNotification,
+} from './api';
 import type { NotificationCursor, NotificationPage } from './types';
 
 type NotificationListData = InfiniteData<NotificationPage, NotificationCursor | undefined>;
@@ -82,5 +87,19 @@ export function useUnreadWorkouts() {
     queryFn: () =>
       getNotifications({ type: 'MY_ACTIVITY', unread: true, size: UNREAD_WORKOUTS_SIZE }),
     staleTime: 0,
+  });
+}
+
+/**
+ * 운동 완료 시트로 보여 준(또는 함께 건너뛴) 알림을 읽음으로 바꾼다. 하나가 실패해도 나머지는 보낸다.
+ * 끝나면 홈 종의 점을 다시 받는다.
+ */
+export function useMarkWorkoutsSeen() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      await Promise.allSettled(ids.map((id) => readNotification(id)));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.hasUnread() }),
   });
 }
