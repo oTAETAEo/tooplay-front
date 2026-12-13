@@ -7,6 +7,7 @@ import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
 import { getErrorMessage } from '@/shared/i18n';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueBy } from '@/shared/lib/unique';
+import { useInfiniteListActions } from '@/shared/lib/use-infinite-list-actions';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 
@@ -44,6 +45,7 @@ export function RecentSearchesScreen({ onBack }: RecentSearchesScreenProps) {
   const showError = (error: unknown) => {
     toast.show(getErrorMessage(error));
   };
+  const { loadMore } = useInfiniteListActions(recent, showError);
   const addRecent = useAddRecentSearch();
   const deleteRecent = useDeleteRecentSearch({ onError: showError });
   const clearRecent = useClearRecentSearches({ onError: showError });
@@ -107,12 +109,7 @@ export function RecentSearchesScreen({ onBack }: RecentSearchesScreenProps) {
           </View>
         }
         ListFooterComponent={recent.isFetchingNextPage ? <LoadingView /> : undefined}
-        onEndReached={() => {
-          if (recent.hasNextPage && !recent.isFetchingNextPage)
-            recent.fetchNextPage().then((result) => {
-              if (result.isError) showError(result.error);
-            });
-        }}
+        onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         contentContainerStyle={{ paddingBottom: insets.bottom }}
         keyboardShouldPersistTaps="handled"

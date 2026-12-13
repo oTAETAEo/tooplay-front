@@ -27,7 +27,7 @@ type ProfileHeaderProps = {
   profile: MyProfile;
   /** 없으면 버튼을 그리지 않는다(팔로우할 수 없는 비공개 계정, ADR-0012) */
   action?: ProfileAction;
-  /** 팔로워·팔로잉·친구 숫자를 누르면 부른다. 없으면 숫자를 누를 수 없다(남의 목록 화면은 아직 없다) */
+  /** 팔로워·팔로잉·친구 숫자를 누르면 부른다(팔로우 목록 화면). 없으면 숫자를 누를 수 없다 */
   onStatPress?: (stat: ProfileFollowStat) => void;
   /** 머리 아래 여백(pt). 기본은 spacing.lg이고, 바로 아래 격자 탭이 붙으면 줄인다 */
   bottomSpacing?: number;

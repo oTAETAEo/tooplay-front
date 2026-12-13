@@ -18,6 +18,7 @@ import { useFollowList } from '../queries';
 import type { FollowOwner, FollowTab, FollowUser } from '../types';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { uniqueBy } from '@/shared/lib/unique';
+import { useInfiniteListActions } from '@/shared/lib/use-infinite-list-actions';
 import { FollowRow } from './follow-row';
 
 /** 검색창 높이. 사용자가 준 인스타그램 캡처(3배, 폭 924px)에서 약 92px을 360pt 폭으로 옮긴 값 */
@@ -52,8 +53,6 @@ export function FollowListPage({
   const [text, setText] = useState('');
   const keyword = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   const list = useFollowList(owner, tab, keyword);
-  // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다. X로 지운 뒤 목록을 다시 받을 때마다 켜면 목록이 출렁인다
-  const [pulling, setPulling] = useState(false);
 
   // 페이지 사이에 관계가 바뀌면 같은 사람이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다.
   const users = uniqueBy(
@@ -68,9 +67,9 @@ export function FollowListPage({
         : undefined;
 
   // 이미 줄이 보이는 상태에서 실패하면 목록은 두고 토스트로만 알린다.
-  const showError = (result: { isError: boolean; error: unknown }) => {
-    if (result.isError) toast.show(getErrorMessage(result.error));
-  };
+  const { loadMore, pulling, pullToRefresh } = useInfiniteListActions(list, (error) =>
+    toast.show(getErrorMessage(error)),
+  );
 
   const body = () => {
     if (list.isPending) return <LoadingView />;
@@ -99,9 +98,7 @@ export function FollowListPage({
             <ActivityIndicator style={styles.footer} color={colors.accent} />
           ) : undefined
         }
-        onEndReached={() => {
-          if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage().then(showError);
-        }}
+        onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -110,13 +107,7 @@ export function FollowListPage({
         refreshControl={
           <RefreshControl
             refreshing={pulling}
-            onRefresh={() => {
-              setPulling(true);
-              list
-                .refetch()
-                .then(showError)
-                .finally(() => setPulling(false));
-            }}
+            onRefresh={pullToRefresh}
             tintColor={colors.accent}
           />
         }

@@ -1,5 +1,7 @@
 import { useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 
+import { nextCursor } from '@/shared/lib/cursor-page';
+
 import { api } from './client';
 import { subscribePostEdits } from './post-edit-events';
 import { subscribePostRemovals } from './post-removal';
@@ -69,7 +71,7 @@ export function useShokTiles(source: ShokTileSource, options?: { enabled?: boole
     queryFn: ({ pageParam }) =>
       source.keyword === undefined ? getShokExplore(pageParam) : searchShoks(keyword!, pageParam),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => (last.hasNext ? (last.nextCursor ?? undefined) : undefined),
+    getNextPageParam: nextCursor,
     staleTime: Infinity,
     enabled: options?.enabled ?? true,
   });

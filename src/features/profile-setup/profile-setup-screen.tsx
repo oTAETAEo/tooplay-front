@@ -19,7 +19,7 @@ import {
   type ProfileFormInput,
   type ProfileFormValues,
 } from './schemas';
-import { resolveSubmitError, type ProfileFormErrorKey } from './submit-error';
+import { formErrorText, showSubmitError } from './submit-error';
 import type { SignupCredentials } from './types';
 import { useProfilePhotoPicker } from './use-profile-photo-picker';
 
@@ -63,8 +63,7 @@ export function ProfileSetupScreen({ credentials, onSignupComplete }: ProfileSet
     }
   }, [params, setValue]);
 
-  const errorText = (message?: string) =>
-    message ? t(`profileSetup.errors.${message as ProfileFormErrorKey}`) : undefined;
+  const errorText = (message?: string) => formErrorText(t, message);
 
   const openOption = (field: OptionField) => {
     router.push({
@@ -86,15 +85,12 @@ export function ProfileSetupScreen({ credentials, onSignupComplete }: ProfileSet
           refreshToken: result.refreshToken,
         });
       } catch (error) {
-        // 백엔드 에러를 해당 칸(닉네임, 상태 메시지, 사진) 아래에 보이고, 토스트로도 알린다
-        const resolved = resolveSubmitError(error, {
-          hadPhoto: form.photo !== null,
-          inSignup: true,
-        });
-        resolved.fields.forEach(({ name, key }, index) =>
-          setError(name, { message: key }, { shouldFocus: index === 0 }),
+        showSubmitError(
+          error,
+          { hadPhoto: form.photo !== null, inSignup: true },
+          setError,
+          toast.show,
         );
-        toast.show(resolved.toast);
       }
     },
     // 버튼은 화면 맨 아래라 입력칸 에러가 안 보일 수 있다. 토스트로도 알린다

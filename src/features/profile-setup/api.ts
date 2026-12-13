@@ -11,6 +11,7 @@ import type {
   PickedPhoto,
   ProfileEditInfo,
   SignupCredentials,
+  SignupProfileImageUploadRequest,
   SignupProfileImageUploadResponse,
   UpdateProfileRequest,
 } from './types';
@@ -28,7 +29,7 @@ export function requestSignupProfileImageUpload(
       fileName: photo.fileName,
       contentType: photo.contentType,
       contentLength: photo.contentLength,
-    },
+    } satisfies SignupProfileImageUploadRequest,
     { skipAuth: true },
   );
 }

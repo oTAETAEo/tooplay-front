@@ -16,6 +16,7 @@
   },
   "confirm": "確認",
   "back": "戻る",
+  "labelValue": "{{label}}、{{value}}",
   "cancel": "キャンセル",
   "tabs": {
     "home": "ホーム",

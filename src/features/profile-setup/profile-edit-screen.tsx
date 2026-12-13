@@ -19,7 +19,7 @@ import {
 } from './edit-form';
 import { isOptionField, isOptionValue, type OptionField } from './options';
 import { useProfileEditInfo, useSaveProfileEdit } from './queries';
-import { resolveSubmitError, type ProfileFormErrorKey } from './submit-error';
+import { formErrorText, showSubmitError } from './submit-error';
 import type { ProfileEditInfo } from './types';
 import { useProfilePhotoPicker } from './use-profile-photo-picker';
 
@@ -99,8 +99,7 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
     }
   }, [params, setValue]);
 
-  const errorText = (message?: string) =>
-    message ? t(`profileSetup.errors.${message as ProfileFormErrorKey}`) : undefined;
+  const errorText = (message?: string) => formErrorText(t, message);
 
   const openOption = (field: OptionField) => {
     router.push({
@@ -138,15 +137,12 @@ function EditForm({ info }: { info: ProfileEditInfo }) {
       savedRef.current = true;
       setSaved(true);
     } catch (error) {
-      // 백엔드 에러를 해당 칸(닉네임, 상태 메시지, 사진) 아래에 보이고, 토스트로도 알린다
-      const resolved = resolveSubmitError(error, {
-        hadPhoto: form.photo !== null,
-        inSignup: false,
-      });
-      resolved.fields.forEach(({ name, key }, index) =>
-        setError(name, { message: key }, { shouldFocus: index === 0 }),
+      showSubmitError(
+        error,
+        { hadPhoto: form.photo !== null, inSignup: false },
+        setError,
+        toast.show,
       );
-      toast.show(resolved.toast);
     }
   };
   const submit = () => handleSubmit(onSubmit)();

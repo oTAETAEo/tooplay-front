@@ -7,6 +7,11 @@ function isSupported(code: string | null): code is Language {
   return SUPPORTED_LANGUAGES.includes(code as Language);
 }
 
+/** i18next의 지금 언어(i18n.language)를 지원 언어로. 모르는 값이면 한국어 */
+export function toLanguage(code: string | null | undefined): Language {
+  return code != null && isSupported(code) ? code : DEFAULT_LANGUAGE;
+}
+
 /**
  * 기기의 선호 언어 목록(설정 순서)에서 지원하는 첫 언어를 고른다. 없으면 한국어.
  * 예: [영어, 일본어] → 일본어

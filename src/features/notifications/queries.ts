@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { notificationKeys } from '@/shared/api/notifications';
+import { nextCursor } from '@/shared/lib/cursor-page';
 
 import {
   deleteNotification,
@@ -42,8 +43,7 @@ export function useNotificationList() {
     queryKey: notificationListKeys.list(),
     queryFn: ({ pageParam }) => getNotifications({ cursor: pageParam }),
     initialPageParam: undefined as NotificationCursor | undefined,
-    getNextPageParam: (last) =>
-      last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+    getNextPageParam: nextCursor,
   });
 }
 

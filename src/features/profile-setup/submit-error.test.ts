@@ -2,8 +2,10 @@ import { ApiError } from '@/shared/api/client';
 import { i18n, setupI18n } from '@/shared/i18n';
 
 import {
+  formErrorText,
   ProfilePhotoUploadError,
   resolveSubmitError,
+  showSubmitError,
   type ProfileFormErrorKey,
 } from './submit-error';
 
@@ -158,5 +160,31 @@ describe('resolveSubmitError (가입완료 실패 → 어디에 무엇을 보일
       fields: [],
       toast: i18n.t('errors.UNKNOWN'),
     });
+  });
+});
+
+describe('formErrorText', () => {
+  test('문구 키를 칸 아래 문구로 바꾸고, 에러가 없으면 undefined', () => {
+    expect(formErrorText(i18n.t, 'nickNameTaken')).toBe(text('nickNameTaken'));
+    expect(formErrorText(i18n.t, undefined)).toBeUndefined();
+  });
+});
+
+describe('showSubmitError', () => {
+  test('칸마다 에러를 넣고 첫 칸에만 포커스를 옮기고, 토스트로도 알린다', () => {
+    const setError = jest.fn();
+    const showToast = jest.fn();
+    const error = new ApiError(400, 'G002', 'x', [
+      { field: 'nickName', code: 'V004', message: 'x' },
+      { field: 'statusMsg', code: 'V004', message: 'x' },
+    ]);
+
+    showSubmitError(error, { hadPhoto: false, inSignup: true }, setError, showToast);
+
+    expect(setError.mock.calls).toEqual([
+      ['nickName', { message: 'nickNameTooLong' }, { shouldFocus: true }],
+      ['statusMsg', { message: 'statusMsgTooLong' }, { shouldFocus: false }],
+    ]);
+    expect(showToast).toHaveBeenCalledWith(text('nickNameTooLong'));
   });
 });
