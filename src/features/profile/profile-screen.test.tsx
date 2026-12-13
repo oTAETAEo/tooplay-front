@@ -247,6 +247,34 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('아직 쇽에 올린 글이 없어요')).toBeOnTheScreen();
   });
 
+  test('빈 격자는 잠긴 화면처럼 동그라미 속 아이콘으로 보이고, 전체는 카메라, 쇽은 쇽 아이콘이다', async () => {
+    const user = userEvent.setup();
+    await render(<ProfileScreen />);
+    await screen.findByText('아직 올린 글이 없어요');
+    // 아이콘은 스크린 리더에서 숨긴 꾸밈이라 숨은 요소까지 찾는다. 동그라미는 보이는 탭 것만 잡힌다
+    expect(
+      within(screen.getByTestId('profile-grid-empty')).getByTestId(
+        'profile-grid-empty-photoCameraThin',
+        {
+          includeHiddenElements: true,
+        },
+      ),
+    ).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('tab', { name: '쇽' }));
+
+    await screen.findByText('아직 쇽에 올린 글이 없어요');
+    // 아이콘은 스크린 리더에서 숨긴 꾸밈이라 숨은 요소까지 찾는다. 동그라미는 보이는 탭 것만 잡힌다
+    expect(
+      within(screen.getByTestId('profile-grid-empty')).getByTestId(
+        'profile-grid-empty-motionPlayThin',
+        {
+          includeHiddenElements: true,
+        },
+      ),
+    ).toBeOnTheScreen();
+  });
+
   test('쇽 탭의 첫 페이지가 비어 와도 다음 페이지가 있으면 빈 화면 대신 이어 받아 칸을 보인다', async () => {
     mockGetMyProfileShokGrid
       .mockResolvedValueOnce({ items: [], nextCursor: 'next', hasNext: true })
