@@ -1,5 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
@@ -7,7 +8,7 @@ import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import { radius, useTheme } from '@/shared/theme';
 import { Icon } from '@/shared/ui';
 
-import { photoOffset, toggleTop } from '../media-sheet-layout';
+import { isSwipeUp, photoOffset, SWIPE_UP_BAND_HEIGHT, toggleTop } from '../media-sheet-layout';
 import type { DetailMedia, PostDetail } from '../types';
 import { PhotoPager } from './photo-pager';
 import { RouteMap } from './route-map';
@@ -15,6 +16,8 @@ import { RouteMap } from './route-map';
 /** 시안의 사진 바꾸기 버튼 한 변(pt). 시트 윗변에서 띄우는 거리는 media-sheet-layout.ts의 toggleTop */
 const TOGGLE_SIZE = 40;
 const TOGGLE_MARGIN = 12;
+/** 위로 이만큼 움직이면 쓸어 올리기로 본다. 옆으로 먼저 이만큼 움직이면 사진 넘기기라 포기한다(pt) */
+const SWIPE_START = 12;
 
 /** 맨 위 영역에 그릴 것(지도나 사진)이 있는지. 지도는 토큰과 경로가 둘 다 있어야 한다 */
 export function hasHero(post: PostDetail, config: MapboxConfig | null): boolean {
@@ -36,7 +39,25 @@ type PostHeroProps = {
   mapBottomInset: number;
   /** 글 상세가 보이고 이 영역이 화면에 있을 때 true. 사진 넘겨보기의 동영상을 재생한다 */
   videoActive?: boolean;
+  /**
+   * 시트가 아래 상태일 때만 넘긴다. 사진은 어디서든, 지도는 손잡이 바로 위 띠에서 위로 쓸면 부른다
+   * (지도는 끌어 옮겨야 하니 지도 전체로 받지 않는다)
+   */
+  onSwipeUp?: () => void;
 };
+
+/** 위로 쓸어 올리기. 아래로 움직이거나 옆으로 먼저 움직이면(사진 넘기기) 시작하지 않는다 */
+function swipeUpGesture(testId: string, onSwipeUp: (() => void) | undefined, enabled: boolean) {
+  return Gesture.Pan()
+    .runOnJS(true)
+    .withTestId(testId)
+    .enabled(enabled && onSwipeUp != null)
+    .activeOffsetY(-SWIPE_START)
+    .failOffsetX([-SWIPE_START, SWIPE_START])
+    .onEnd((event) => {
+      if (isSwipeUp(event.translationY, event.velocityY)) onSwipeUp?.();
+    });
+}
 
 /**
  * 글 상세 기록 시트 뒤에 깔린 지도·사진. 시트 윗변 바로 위 오른쪽 버튼으로 둘을 바꾼다.
@@ -52,6 +73,7 @@ export const PostHero = memo(function PostHero({
   sheetTop,
   mapBottomInset,
   videoActive = false,
+  onSwipeUp,
 }: PostHeroProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -71,22 +93,37 @@ export const PostHero = memo(function PostHero({
   // 지도가 없으면 사진, 사진이 없으면 지도, 둘 다 있으면 지도부터 보인다
   const photosVisible = hasPhotos && (!hasMap || showPhotos);
   const canToggle = hasMap && hasPhotos;
+  const photoSwipe = swipeUpGesture('hero-photo-swipe-up', onSwipeUp, photosVisible);
+  const mapSwipe = swipeUpGesture('hero-map-swipe-up', onSwipeUp, !photosVisible);
+  const showSwipeBand = onSwipeUp != null && hasMap && !photosVisible;
 
   return (
-    // 사진 칸 위아래로 남는 곳은 화면 바탕색이다
-    <View style={{ width, height: containerHeight, backgroundColor: colors.surface }}>
+    // 사진 칸 위아래로 남는 곳은 화면 바탕(background)색이다. 기록 시트는 떠 있는 면(surfaceElevated)이라
+    // 아래 상태에서 둘이 구분된다
+    <View
+      testID="post-hero"
+      style={{ width, height: containerHeight, backgroundColor: colors.background }}
+    >
       {/* 지도와 사진은 둘 다 그려 두고 보이는 쪽만 바꾼다. 바꿀 때마다 새로 만들면 지도는 타일을, 사진은 그림을
           다시 읽는 동안 칸이 하얗게 비어 깜빡인다. 가린 쪽은 손가락과 스크린 리더가 닿지 않게 한다 */}
       {hasPhotos && (
         <HeroLayer visible={photosVisible}>
-          <Animated.View testID="hero-photos" style={[{ width, height: heroHeight }, photosStyle]}>
-            <PhotoPager
-              images={images}
-              width={width}
-              height={heroHeight}
-              active={videoActive && photosVisible}
-            />
-          </Animated.View>
+          {/* 사진 칸 밖(위아래 바탕)에서 쓸어도 받도록 화면 전체에 붙인다 */}
+          <GestureDetector gesture={photoSwipe}>
+            <View style={StyleSheet.absoluteFill}>
+              <Animated.View
+                testID="hero-photos"
+                style={[{ width, height: heroHeight }, photosStyle]}
+              >
+                <PhotoPager
+                  images={images}
+                  width={width}
+                  height={heroHeight}
+                  active={videoActive && photosVisible}
+                />
+              </Animated.View>
+            </View>
+          </GestureDetector>
         </HeroLayer>
       )}
       {hasMap && config && map && (
@@ -99,6 +136,21 @@ export const PostHero = memo(function PostHero({
             bottomInset={mapBottomInset}
           />
         </HeroLayer>
+      )}
+      {showSwipeBand && (
+        // 지도에서 위로 쓸기를 받는 띠. 시트 윗변(아래 상태) 바로 위에 두고, 바꾸기 버튼은 이 위에 그린다
+        <GestureDetector gesture={mapSwipe}>
+          <View
+            testID="hero-swipe-band"
+            style={[
+              styles.swipeBand,
+              {
+                top: containerHeight - mapBottomInset - SWIPE_UP_BAND_HEIGHT,
+                height: SWIPE_UP_BAND_HEIGHT,
+              },
+            ]}
+          />
+        </GestureDetector>
       )}
       {canToggle && (
         <Animated.View
@@ -141,6 +193,7 @@ function HeroLayer({ visible, children }: { visible: boolean; children: ReactNod
 
 const styles = StyleSheet.create({
   hidden: { opacity: 0 },
+  swipeBand: { position: 'absolute', left: 0, right: 0 },
   toggleWrap: { position: 'absolute', top: 0, right: TOGGLE_MARGIN },
   toggle: {
     width: TOGGLE_SIZE,

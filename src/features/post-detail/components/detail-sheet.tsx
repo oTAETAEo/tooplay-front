@@ -1,5 +1,12 @@
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -23,7 +30,11 @@ import { DRAG_START } from './chart-pointer';
  */
 const SHEET_FAIL_OFFSET_X: [number, number] = [-DRAG_START, DRAG_START];
 
+/** 화면이 시트를 움직일 때 쓴다. 아래 상태에서 사진·지도를 위로 쓸면 raise()로 중간까지 올린다 */
+export type DetailSheetHandle = { raise: () => void };
+
 type DetailSheetProps = {
+  ref?: Ref<DetailSheetHandle>;
   /** 시트 높이 [아래, 중간, 위](media-sheet-layout.ts의 sheetSnapPoints) */
   snapPoints: [number, number, number];
   /** gorhom이 시트 윗변의 화면 기준 y를 매 프레임 쓴다. 뒤의 사진·버튼이 읽는다 */
@@ -47,6 +58,7 @@ type DetailSheetProps = {
  * 본문 맨 위에서 당기면 손잡이만 남기고 내려간다. 끌어서 닫히지는 않는다.
  */
 export function DetailSheet({
+  ref: handleRef,
   snapPoints,
   sheetTop,
   peekTop,
@@ -60,6 +72,10 @@ export function DetailSheet({
   const [index, setIndex] = useState<SheetIndex>(SHEET_INDEX.mid);
   // 아래로 내리면 홈 표시줄 높이만큼 본문 첫머리가 손잡이 밑으로 보인다. 내려가는 동안 흐리게 감춘다
   const bodyStyle = useAnimatedStyle(() => ({ opacity: bodyOpacity(sheetTop.value, peekTop) }));
+
+  useImperativeHandle(handleRef, () => ({
+    raise: () => ref.current?.snapToIndex(SHEET_INDEX.mid),
+  }));
 
   const handleChange = useCallback(
     (next: number) => {
@@ -101,7 +117,8 @@ export function DetailSheet({
       failOffsetX={SHEET_FAIL_OFFSET_X}
       onChange={handleChange}
       handleComponent={renderHandle}
-      backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radius.lg }}
+      // 떠 있는 면 색. 아래 상태에서 사진 뒤 바탕(background)과 구분된다(다크는 surface가 바탕과 같다)
+      backgroundStyle={{ backgroundColor: colors.surfaceElevated, borderRadius: radius.lg }}
     >
       <BottomSheetScrollView
         testID="detail-scroll"

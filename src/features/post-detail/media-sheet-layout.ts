@@ -22,6 +22,12 @@ const TOGGLE_SIZE = 40;
 const TOGGLE_MARGIN = 12;
 /** 시트가 아래 상태에서 이만큼 올라오는 동안 본문이 나타난다. 아래 상태에서는 손잡이만 보이게 한다 */
 const BODY_FADE_DISTANCE = 80;
+/** 아래 상태에서 사진·지도를 위로 이만큼 쓸면 시트를 올린다(pt) */
+const SWIPE_UP_DISTANCE = 40;
+/** 짧게 쓸어도 위로 이만큼 빠르면(초당 pt) 올린다 */
+const SWIPE_UP_VELOCITY = 500;
+/** 지도에서 위로 쓸기를 받는 띠 높이. 손잡이 바로 위에 두고, 나머지 지도는 끌어 옮길 수 있게 둔다 */
+export const SWIPE_UP_BAND_HEIGHT = 80;
 
 type SnapInput = {
   /** 시트를 담은 화면 높이 */
@@ -81,4 +87,11 @@ function clamp01(value: number): number {
 export function bodyOpacity(sheetTop: number, peekTop: number): number {
   'worklet';
   return clamp01((peekTop - sheetTop) / BODY_FADE_DISTANCE);
+}
+
+/** 아래 상태에서 사진·지도를 쓸어 올린 손짓이 시트를 올릴 만한지. 아래로 끝났으면 빨라도 올리지 않는다 */
+export function isSwipeUp(translationY: number, velocityY: number): boolean {
+  'worklet';
+  if (translationY >= 0) return false;
+  return translationY <= -SWIPE_UP_DISTANCE || velocityY <= -SWIPE_UP_VELOCITY;
 }

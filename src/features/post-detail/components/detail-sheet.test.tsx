@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { createRef } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { setupI18n } from '@/shared/i18n';
+import { ColorSchemeOverride, colors } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
-import { DetailSheet } from './detail-sheet';
+import { DetailSheet, type DetailSheetHandle } from './detail-sheet';
 
 const SNAP_POINTS: [number, number, number] = [59, 371, 812];
 const sheetTop = { value: 503 } as SharedValue<number>;
@@ -107,6 +109,47 @@ describe('DetailSheet', () => {
     await fireEvent(screen.getByTestId('bottom-sheet'), 'change', 1);
     expect(body()).toHaveProp('pointerEvents', 'auto');
     expect(screen.getByText('본문')).toBeOnTheScreen();
+  });
+
+  test('시트는 떠 있는 면 색이라, 아래 상태에서 사진 뒤 바탕(background)과 구분된다', async () => {
+    // 라이트는 surface와 surfaceElevated가 같은 흰색이라 다크에서 본다(다크는 바탕과 surface가 같다)
+    await render(
+      <ColorSchemeOverride scheme="dark">
+        <DetailSheet
+          snapPoints={SNAP_POINTS}
+          sheetTop={sheetTop}
+          peekTop={PEEK_TOP}
+          onIndexChange={jest.fn()}
+          locked={false}
+        >
+          <AppText>본문</AppText>
+        </DetailSheet>
+      </ColorSchemeOverride>,
+    );
+    expect(screen.getByTestId('bottom-sheet').props.backgroundStyle).toMatchObject({
+      backgroundColor: colors.dark.surfaceElevated,
+    });
+  });
+
+  test('ref의 raise()로 중간 높이까지 올리고 onIndexChange(1)을 부른다', async () => {
+    const ref = createRef<DetailSheetHandle>();
+    const onIndexChange = jest.fn();
+    await render(
+      <DetailSheet
+        ref={ref}
+        snapPoints={SNAP_POINTS}
+        sheetTop={sheetTop}
+        peekTop={PEEK_TOP}
+        onIndexChange={onIndexChange}
+        locked={false}
+      >
+        <AppText>본문</AppText>
+      </DetailSheet>,
+    );
+    await fireEvent(screen.getByTestId('bottom-sheet'), 'change', 0);
+
+    await act(() => ref.current?.raise());
+    expect(onIndexChange).toHaveBeenLastCalledWith(1);
   });
 
   test('중간 높이에서는 본문이 다 보인다', async () => {

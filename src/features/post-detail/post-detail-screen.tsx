@@ -26,7 +26,7 @@ import {
 import { pickChannels } from './chart-data';
 import { ActivityChips } from './components/activity-chips';
 import { ChannelChart } from './components/channel-chart';
-import { DetailSheet } from './components/detail-sheet';
+import { DetailSheet, type DetailSheetHandle } from './components/detail-sheet';
 import { hasHero, PostHero } from './components/post-hero';
 import { StatGrid } from './components/stat-grid';
 import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
@@ -85,6 +85,9 @@ export function PostDetailScreen({
   // 기록 시트 윗변의 화면 기준 y(gorhom이 매 프레임 쓴다). 처음은 중간 높이라 사진 칸 아래 끝이다
   const sheetTop = useSharedValue(heroHeight);
   const [sheetIndex, setSheetIndex] = useState<SheetIndex>(SHEET_INDEX.mid);
+  const sheetRef = useRef<DetailSheetHandle>(null);
+  // 아래 상태에서 사진·지도를 위로 쓸면 시트를 중간까지 올린다
+  const raiseSheet = useCallback(() => sheetRef.current?.raise(), []);
   // 상태 표시줄 + 뒤로 가기 줄. 시트를 끝까지 올려도 이 아래에서 멈춰 뒤로 가기 버튼이 본문을 가리지 않는다
   const topReserve = insets.top + BACK_SIZE + 2 * BACK_TOP_GAP;
   // 그래프를 끌어 값을 보는 동안 시트와 본문이 위아래로 움직이지 않게 한다
@@ -287,11 +290,13 @@ export function PostDetailScreen({
           containerHeight={screenHeight}
           sheetTop={sheetTop}
           mapBottomInset={mapBottomInset(sheetIndex, snapPoints)}
+          onSwipeUp={sheetIndex === SHEET_INDEX.peek ? raiseSheet : undefined}
           videoActive={videoActive}
         />
       </View>
       {/* 위쪽 띠를 두지 않는다. 시트를 끝까지 올려도 상태 표시줄과 뒤로 가기 줄 뒤로 지도·사진(동영상은 멈춘 장면)이 보인다 */}
       <DetailSheet
+        ref={sheetRef}
         snapPoints={snapPoints}
         sheetTop={sheetTop}
         peekTop={screenHeight - snapPoints[SHEET_INDEX.peek]}
