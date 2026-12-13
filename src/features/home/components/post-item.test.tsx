@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { Share } from 'react-native';
 import { router } from 'expo-router';
 
@@ -6,6 +7,7 @@ import { formatDateTimeDot } from '@/shared/lib/date';
 import { setupI18n } from '@/shared/i18n';
 
 import { getMapboxConfig } from '@/shared/lib/mapbox';
+import { TabPagerContext, type TabPagerControl } from '@/shared/ui/tab-pager-swipe';
 import { makePost } from '../test-utils/home-fixture';
 import { PostItem } from './post-item';
 
@@ -37,6 +39,55 @@ async function renderPost(
   const post = makePost(overrides);
   await render(<PostItem post={post} width={WIDTH} onToggleLike={onToggleLike} onOpen={onOpen} />);
   return { post, onToggleLike, onOpen };
+}
+
+/**
+ * 그린 제스처를 남겨 둔다. jest.setup.ts의 GestureDetector 목은 자식만 그려 제스처가 네이티브에 붙지 않으니
+ * 받은 gesture의 콜백을 직접 부른다(profile-screen.test.tsx와 같은 방법)
+ */
+type RecordedGesture = {
+  config: { testId?: string; enabled?: boolean };
+  handlers: Partial<
+    Record<'onBegin' | 'onUpdate' | 'onEnd', (event: never, success: boolean) => void>
+  >;
+};
+type DetectorProps = { gesture: RecordedGesture; children: ReactNode };
+
+function spyGestures(testId: string) {
+  const gestures: RecordedGesture[] = [];
+  const handler = jest.requireMock<{ GestureDetector: (props: DetectorProps) => ReactNode }>(
+    'react-native-gesture-handler',
+  );
+  jest.spyOn(handler, 'GestureDetector').mockImplementation(({ gesture, children }) => {
+    gestures.push(gesture);
+    return children;
+  });
+  return () => gestures.filter((gesture) => gesture.config.testId === testId);
+}
+
+function spyMediaTabSwipe() {
+  const all = spyGestures('media-tab-swipe');
+  return () => all().at(-1);
+}
+
+async function renderPostInTabs(overrides: Parameters<typeof makePost>[0] = {}) {
+  const pager: TabPagerControl = {
+    activeOffsetX: -15,
+    begin: jest.fn(),
+    update: jest.fn(),
+    end: jest.fn(),
+  };
+  await render(
+    <TabPagerContext.Provider value={pager}>
+      <PostItem
+        post={makePost(overrides)}
+        width={WIDTH}
+        onToggleLike={jest.fn()}
+        onOpen={jest.fn()}
+      />
+    </TabPagerContext.Provider>,
+  );
+  return pager;
 }
 
 describe('PostItem', () => {
@@ -217,6 +268,66 @@ describe('PostItem', () => {
       expect(screen.getAllByTestId(/^media-slide-/)).toHaveLength(1);
       expect(screen.getByTestId('media-slide-map')).toBeOnTheScreen();
       expect(screen.queryByTestId('media-dots')).toBeNull();
+    });
+
+    describe('옆으로 끌기', () => {
+      afterEach(() => jest.restoreAllMocks());
+
+      const event = (translationX: number) =>
+        ({ translationX, velocityX: 0, translationY: 0 }) as never;
+
+      test('한 장뿐이면 끌었을 때 아래 탭이 손가락을 따라 넘어간다', async () => {
+        const swipe = spyMediaTabSwipe();
+        const pager = await renderPostInTabs({ map: null });
+
+        const gesture = swipe();
+        expect(gesture?.config.enabled).toBe(true);
+        gesture?.handlers.onBegin?.(event(0), true);
+        gesture?.handlers.onUpdate?.(event(-120), true);
+        gesture?.handlers.onEnd?.(event(-120), true);
+
+        expect(pager.begin).toHaveBeenCalled();
+        expect(pager.update).toHaveBeenCalledWith(-120);
+        expect(pager.end).toHaveBeenCalledWith(-120, 0);
+      });
+
+      test('지도 한 장도 같다', async () => {
+        const swipe = spyMediaTabSwipe();
+        await renderPostInTabs({ media: [] });
+
+        expect(screen.getByTestId('media-slide-map')).toBeOnTheScreen();
+        expect(swipe()?.config.enabled).toBe(true);
+      });
+
+      test('여러 장이면 지금처럼 장을 넘기고 탭은 넘기지 않는다', async () => {
+        const swipe = spyMediaTabSwipe();
+        await renderPostInTabs();
+
+        expect(screen.getByLabelText('2장 중 1번째')).toBeOnTheScreen();
+        expect(swipe()).toBeUndefined();
+      });
+
+      test('작성자 줄과 좋아요 줄 아래를 끌어도 탭이 넘어간다', async () => {
+        const swipes = spyGestures('post-tab-swipe');
+        const pager = await renderPostInTabs();
+
+        // 그릴 때마다 새로 만드니 마지막 두 개(작성자 줄, 좋아요 줄 아래)를 본다
+        const [head, foot] = swipes().slice(-2);
+        expect(head?.config.enabled).toBe(true);
+        expect(foot?.config.enabled).toBe(true);
+        head?.handlers.onUpdate?.(event(-80), true);
+        foot?.handlers.onEnd?.(event(-150), true);
+
+        expect(pager.update).toHaveBeenCalledWith(-80);
+        expect(pager.end).toHaveBeenCalledWith(-150, 0);
+      });
+
+      test('탭 위에 쌓은 화면이면 넘길 탭이 없어 끄지 않는다', async () => {
+        const swipe = spyMediaTabSwipe();
+        await renderPost({ map: null });
+
+        expect(swipe()?.config.enabled).toBe(false);
+      });
     });
 
     test('Mapbox 토큰이 없으면 지도 장만 빠진다', async () => {

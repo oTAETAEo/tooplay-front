@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
 import { layout } from '@/shared/theme';
 import { PostActionBar, PostAuthorRow, WorkoutStats } from '@/shared/ui';
+import { TabSwipeArea } from '@/shared/ui/tab-pager-swipe';
 
 import type { HomePost } from '../types';
 import { MediaCarousel } from './media-carousel';
@@ -30,6 +31,8 @@ type PostItemProps = {
 /**
  * 홈 피드의 글 한 개. 인스타그램처럼 테두리 상자 없이 위에서 아래로 쌓는다
  * (docs/superpowers/specs/2026-12-11-home-feed-and-tab-bar-design.md의 배치 스케치).
+ * 작성자 줄과 좋아요 줄 아래를 옆으로 끌면 옆 탭으로 넘어간다(사용자 요청 2026-12-13). 여러 장인 사진은
+ * 장을 넘기고, 한 장이면 MediaCarousel이 탭을 넘긴다.
  */
 export function PostItem({
   post,
@@ -46,18 +49,20 @@ export function PostItem({
   const { t } = useTranslation();
   return (
     <View testID="post-item" style={styles.item}>
-      <PostAuthorRow
-        imageUrl={post.author?.profile_image_url}
-        nickname={post.author?.nickname}
-        createdAt={post.createdAt}
-        address={post.location?.address}
-        // 주소가 없어도 위치 줄을 남겨 글마다 머리 높이를 맞춘다
-        addressFallback={t('home.unknownLocation')}
-        onAuthorPress={
-          authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
-        }
-        onMorePress={() => openPostMenu({ postId: post.id, authorId })}
-      />
+      <TabSwipeArea testID="post-tab-swipe">
+        <PostAuthorRow
+          imageUrl={post.author?.profile_image_url}
+          nickname={post.author?.nickname}
+          createdAt={post.createdAt}
+          address={post.location?.address}
+          // 주소가 없어도 위치 줄을 남겨 글마다 머리 높이를 맞춘다
+          addressFallback={t('home.unknownLocation')}
+          onAuthorPress={
+            authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
+          }
+          onMorePress={() => openPostMenu({ postId: post.id, authorId })}
+        />
+      </TabSwipeArea>
       <MediaCarousel
         post={post}
         width={width}
@@ -67,36 +72,40 @@ export function PostItem({
         muted={muted}
         onToggleMuted={onToggleMuted}
       />
-      {/* 댓글은 바텀시트(app/post/[postId]/comments)로 연다 */}
-      <PostActionBar
-        liked={post.social?.isLiked ?? false}
-        likeCount={post.social?.likeCount ?? 0}
-        commentCount={post.social?.commentCount ?? 0}
-        shareUrl={post.social?.url}
-        onToggleLike={(liked) => onToggleLike(post.id, liked)}
-        onOpenComments={() =>
-          openPostComments({
-            postId: post.id,
-            authorId: post.author?.userId,
-            authorName: post.author?.nickname,
-          })
-        }
-        style={styles.actions}
-      />
-      <PostText activity={post.activity} onOpen={() => onOpen(post.id)} />
-      <WorkoutStats
-        stats={post.stats}
-        deviceName={post.dataSource?.deviceName}
-        onPress={() => onOpen(post.id)}
-        accessibilityHint={t('home.openPost')}
-        style={styles.stats}
-      />
+      <TabSwipeArea testID="post-tab-swipe" style={styles.foot}>
+        {/* 댓글은 바텀시트(app/post/[postId]/comments)로 연다 */}
+        <PostActionBar
+          liked={post.social?.isLiked ?? false}
+          likeCount={post.social?.likeCount ?? 0}
+          commentCount={post.social?.commentCount ?? 0}
+          shareUrl={post.social?.url}
+          onToggleLike={(liked) => onToggleLike(post.id, liked)}
+          onOpenComments={() =>
+            openPostComments({
+              postId: post.id,
+              authorId: post.author?.userId,
+              authorName: post.author?.nickname,
+            })
+          }
+          style={styles.actions}
+        />
+        <PostText activity={post.activity} onOpen={() => onOpen(post.id)} />
+        <WorkoutStats
+          stats={post.stats}
+          deviceName={post.dataSource?.deviceName}
+          onPress={() => onOpen(post.id)}
+          accessibilityHint={t('home.openPost')}
+          style={styles.stats}
+        />
+      </TabSwipeArea>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  item: { paddingBottom: 16, gap: 6 },
+  item: { gap: 6 },
+  // 글 사이 아래 여백까지 끌 수 있게 여백을 이 안에 둔다
+  foot: { paddingBottom: 16, gap: 6 },
   actions: { paddingVertical: 8 },
   stats: { paddingHorizontal: layout.screenMargin },
 });
