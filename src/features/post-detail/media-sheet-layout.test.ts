@@ -3,7 +3,6 @@ import {
   mapBottomInset,
   photoOffset,
   sheetSnapPoints,
-  stripOpacity,
   toggleTop,
 } from './media-sheet-layout';
 
@@ -51,15 +50,5 @@ describe('bodyOpacity', () => {
     expect(bodyOpacity(731, 811)).toBe(1);
     expect(bodyOpacity(503, 811)).toBe(1);
     expect(bodyOpacity(830, 811)).toBe(0);
-  });
-});
-
-describe('stripOpacity', () => {
-  // 위 상태의 시트 윗변(상태 표시줄 62 + 뒤로 가기 줄 56)은 118
-  test('시트가 위에 닿으면 띠가 보이고, 40 내려가면 사라진다', () => {
-    expect(stripOpacity(118, 118)).toBe(1);
-    expect(stripOpacity(138, 118)).toBe(0.5);
-    expect(stripOpacity(158, 118)).toBe(0);
-    expect(stripOpacity(503, 118)).toBe(0);
   });
 });

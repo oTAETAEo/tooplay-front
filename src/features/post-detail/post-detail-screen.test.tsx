@@ -333,17 +333,13 @@ describe('PostDetailScreen', () => {
   });
 
   describe('상태 표시줄 배경 띠', () => {
-    test('맨 위 영역(지도나 사진)이 있으면 띠는 상태 표시줄과 뒤로 가기 줄을 덮고, 시트가 중간이면 투명하다', async () => {
+    test('맨 위 영역(지도나 사진)이 있으면 띠를 두지 않아, 시트를 끝까지 올려도 위쪽에 뒤의 지도·사진이 보인다', async () => {
       mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
       await renderScreenWithInsets();
       await screen.findByText('Great Ride!');
+      await settleSheet(2);
 
-      // 상태 표시줄 + 뒤로 가기 줄(위 8 + 지름 40 + 아래 8) + 시트 둥근 모서리(radius.lg 20). 시트 뒤에 깔려
-      // 모서리 틈으로 지도·사진이 비치지 않는다. 시트가 위에 닿을 때 보이는 것은 media-sheet-layout의 stripOpacity
-      expect(screen.getByTestId('status-strip')).toHaveStyle({
-        height: INSET_TOP + 56 + 20,
-        opacity: 0,
-      });
+      expect(screen.queryByTestId('status-strip')).toBeNull();
     });
 
     test('맨 위 영역이 없으면 처음부터 띠가 있고, 뒤로 가기 버튼 자리만큼 비워 둔다', async () => {

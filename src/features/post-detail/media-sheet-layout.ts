@@ -22,8 +22,6 @@ const TOGGLE_SIZE = 40;
 const TOGGLE_MARGIN = 12;
 /** 시트가 아래 상태에서 이만큼 올라오는 동안 본문이 나타난다. 아래 상태에서는 손잡이만 보이게 한다 */
 const BODY_FADE_DISTANCE = 80;
-/** 시트가 위 상태에서 이만큼 내려가는 동안 위쪽 띠가 사라진다 */
-const STRIP_FADE_DISTANCE = 40;
 
 type SnapInput = {
   /** 시트를 담은 화면 높이 */
@@ -83,13 +81,4 @@ function clamp01(value: number): number {
 export function bodyOpacity(sheetTop: number, peekTop: number): number {
   'worklet';
   return clamp01((peekTop - sheetTop) / BODY_FADE_DISTANCE);
-}
-
-/**
- * 위쪽 띠(상태 표시줄 + 뒤로 가기 줄을 덮는 바탕색) 불투명도. 위 상태(시트 윗변 = fullTop)에서 1,
- * 그보다 40 내려가면 0이다. 위에서는 본문이 그 밑으로 지나가고, 내려가면 뒤의 지도·사진이 보여야 한다
- */
-export function stripOpacity(sheetTop: number, fullTop: number): number {
-  'worklet';
-  return clamp01(1 - (sheetTop - fullTop) / STRIP_FADE_DISTANCE);
 }
