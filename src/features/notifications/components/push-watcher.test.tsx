@@ -149,7 +149,7 @@ describe('PushWatcher 등록', () => {
     expect(mockRegister).toHaveBeenCalledWith('token-2');
   });
 
-  test('같은 토큰은 한 번만 보낸다(같은 토큰 등록이 동시에 두 번 오면 서버가 DB 교착으로 500을 낸다)', async () => {
+  test('같은 토큰은 한 번만 보낸다(토큰 받기와 토큰 바뀜 알림이 같은 토큰으로 함께 와도)', async () => {
     let resolveToken: (token: string) => void = () => undefined;
     mockGetToken.mockReturnValue(new Promise((resolve) => (resolveToken = resolve)));
     await render(<PushWatcher signedIn />, { wrapper: Wrapper });
