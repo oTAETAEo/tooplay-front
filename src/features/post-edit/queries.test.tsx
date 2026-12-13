@@ -36,6 +36,7 @@ const form = (media: PostEditFormInput['media']) =>
     shokVisibility: false,
     activityScope: 'FRIEND',
     graphVisibility: graph,
+    tagDraft: '',
   });
 const existing = {
   kind: 'existing' as const,

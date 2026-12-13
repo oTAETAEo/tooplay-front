@@ -141,7 +141,7 @@ test('선택을 다시 끄면 미리보기 중인 한 장만 남는다', async (
   expect(screen.getAllByRole('button', { name: '사진' })[0]).not.toBeSelected();
 });
 
-test('여러 장에서 남은 칸보다 많이 고르면 더 고르지 않고 알린다', async () => {
+test('여러 장에서 남은 칸보다 많이 고르면 더 고르지 않고 몇 개 더 고를 수 있는지 알린다', async () => {
   await renderPicker(1);
   const user = userEvent.setup();
   const [, second] = await screen.findAllByRole('button', { name: '사진' });
@@ -149,7 +149,8 @@ test('여러 장에서 남은 칸보다 많이 고르면 더 고르지 않고 �
   await user.press(screen.getByRole('button', { name: '여러 장 선택' }));
   await user.press(second);
 
-  expect(screen.getByText('1개까지 고를 수 있어요.')).toBeOnTheScreen();
+  // 글에 이미 미디어가 있어 남은 칸이 4보다 적으면 "N개 더"
+  expect(screen.getByText('1개 더 고를 수 있어요.')).toBeOnTheScreen();
   expect(second).not.toBeSelected();
 });
 
@@ -243,11 +244,11 @@ test('채우기 버튼으로 미리보기를 꽉 채우기와 전체 보기 사�
   expect(screen.getByTestId('picker-preview-image')).toHaveProp('contentFit', 'cover');
 });
 
-test('목록 제목은 선택 목록이고 앨범을 고르지 않는다(보관함 전체를 읽는다)', async () => {
+test('목록 제목은 최근 항목이고 앨범을 고르지 않는다(보관함 전체를 읽는다)', async () => {
   await renderPicker();
   await screen.findAllByRole('button', { name: '사진' });
 
-  expect(screen.getByText('선택 목록')).toBeOnTheScreen();
+  expect(screen.getByText('최근 항목')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: '앨범 고르기' })).toBeNull();
   expect(getLibraryPage).toHaveBeenLastCalledWith(undefined);
 });

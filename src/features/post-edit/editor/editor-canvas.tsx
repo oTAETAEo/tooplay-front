@@ -1,9 +1,11 @@
 import { Canvas, type SkImage } from '@shopify/react-native-skia';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue } from 'react-native-reanimated';
+
+import { useTheme } from '@/shared/theme';
 
 import type { EditCrop, EditState } from './edit-state';
 import { EditedPhoto, type EditorFonts, type EditorLook } from './edited-photo';
@@ -42,6 +44,7 @@ export function EditorCanvas({
   children,
 }: EditorCanvasProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
   const startScale = useSharedValue(1);
@@ -50,8 +53,14 @@ export function EditorCanvas({
   const frameOrNull =
     imageSize && ready ? frameSize(state.ratio, imageSize, box, state.rotate90) : null;
 
-  if (!image || !fonts || !imageSize || !frameOrNull)
-    return <View style={{ width: box.width, height: box.height }} />;
+  // 작업본 사진을 만드는 동안(1~2초) 빈 검은 화면만 보이지 않게 가운데에 도는 표시를 둔다
+  if (!image || !fonts || !imageSize || !frameOrNull) {
+    return (
+      <View style={[styles.loading, { width: box.width, height: box.height }]}>
+        <ActivityIndicator testID="editor-canvas-loading" color={colors.mediaText} />
+      </View>
+    );
+  }
   const frame = frameOrNull;
   const clamp = (crop: EditCrop) =>
     clampCrop(crop, imageSize, frame, state.rotate90, state.straighten);
@@ -113,4 +122,5 @@ export function EditorCanvas({
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
+  loading: { alignItems: 'center', justifyContent: 'center' },
 });

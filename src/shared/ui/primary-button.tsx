@@ -10,7 +10,7 @@ export const PRIMARY_BUTTON_HEIGHT = 52;
 type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
-  /** 요청을 보내는 중처럼 누를 수 없을 때. 흐리게 보이고 눌리지 않는다 */
+  /** 요청을 보내는 중이거나 바꾼 것이 없어 누를 수 없을 때. 흐리게 보이고 눌리지 않는다 */
   disabled?: boolean;
 };
 
@@ -26,7 +26,8 @@ export function PrimaryButton({ label, onPress, disabled = false }: PrimaryButto
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: colors.accent, borderRadius: radius.full },
-        (pressed || disabled) && styles.pressed,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       <AppText variant="m" style={[styles.label, { color: colors.onPrimary }]}>
@@ -47,5 +48,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
+  },
+  // 누를 때(0.8)와 구분되게 더 흐리게 한다. 0.8이면 켜진 버튼과 잘 구분되지 않았다
+  disabled: {
+    opacity: 0.4,
   },
 });
