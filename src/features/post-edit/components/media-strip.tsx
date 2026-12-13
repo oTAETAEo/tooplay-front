@@ -172,6 +172,15 @@ function MediaTile({ item, index, count, size, onRemove, onMove }: MediaTileProp
             contentFit="cover"
           />
         )}
+        {/* 바탕과 비슷한 어두운 사진도 칸 경계가 보이게 가는 테두리를 겹친다 */}
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            styles.outline,
+            { borderRadius: radius.md, borderColor: colors.border },
+          ]}
+        />
         {item.type === 'VIDEO' && (
           <View style={[StyleSheet.absoluteFill, styles.center]}>
             <Icon
@@ -202,6 +211,7 @@ const styles = StyleSheet.create({
   tile: { overflow: 'visible' },
   lifted: { zIndex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
+  outline: { borderWidth: StyleSheet.hairlineWidth },
   add: { borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   remove: {
     position: 'absolute',

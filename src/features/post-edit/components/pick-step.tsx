@@ -39,6 +39,7 @@ import {
   type LibraryAccess,
   type LibraryAsset,
 } from '../media-library';
+import { MAX_POST_MEDIA } from '../media-file';
 import { useLibraryAssets, useLibraryChangeRefresh } from '../queries';
 import type { PickedMedia } from '../types';
 import { LibraryTile } from './library-tile';
@@ -142,7 +143,14 @@ export function PickStep({
   const onTilePress = useCallback(
     (asset: LibraryAsset) => {
       const result = toggleLibrarySelection(current, asset, remaining, multiple);
-      if (result.limitReached) toast.show(t('postEdit.picker.limit', { max: remaining }));
+      // 글에 이미 미디어가 있으면 "N개 더"로 알린다(4개 제한은 글 전체 기준)
+      if (result.limitReached) {
+        toast.show(
+          t(remaining < MAX_POST_MEDIA ? 'postEdit.picker.limitMore' : 'postEdit.picker.limit', {
+            max: remaining,
+          }),
+        );
+      }
       setSelection(result.selection);
     },
     [current, remaining, multiple, toast, t],

@@ -1,8 +1,10 @@
 import {
+  addTags,
   hasEditChanges,
   normalizeTag,
   postEditFormSchema,
   toEditFormValues,
+  splitTagInput,
   toEditRequest,
   type PostEditFormInput,
 } from './edit-form';
@@ -63,6 +65,7 @@ describe('toEditFormValues', () => {
       shokVisibility: true,
       activityScope: 'PUBLIC',
       graphVisibility: info.graphVisibility,
+      tagDraft: '',
     });
   });
 });
@@ -158,6 +161,34 @@ describe('normalizeTag', () => {
   });
 });
 
+describe('splitTagInput', () => {
+  test('띄어쓰기·쉼표 앞은 칩이 되고 마지막 구분자 뒤 글은 입력칸에 남는다(붙여 넣기도 같다)', () => {
+    expect(splitTagInput('야간')).toEqual({ complete: [], rest: '야간' });
+    expect(splitTagInput('야간 ')).toEqual({ complete: ['야간'], rest: '' });
+    expect(splitTagInput('run,ride')).toEqual({ complete: ['run'], rest: 'ride' });
+    expect(splitTagInput('a b, c,')).toEqual({ complete: ['a', 'b', 'c'], rest: '' });
+  });
+});
+
+describe('addTags', () => {
+  test('# 붙여 끝에 더하고, 대소문자만 다른 같은 태그와 빈 글은 넣지 않는다', () => {
+    expect(addTags(['#Run'], ['run', ' ', 'ride', '#RIDE'])).toEqual(['#Run', '#ride']);
+  });
+
+  test('10개를 넘기지 않는다', () => {
+    const nine = Array.from({ length: 9 }, (_, i) => `#t${i}`);
+    expect(addTags(nine, ['a', 'b'])).toEqual([...nine, '#a']);
+  });
+});
+
+describe('태그 입력칸에 남은 글', () => {
+  test('완료를 누르지 않은 태그도 저장 값에 들어간다', () => {
+    const form = postEditFormSchema.parse({ ...toEditFormValues(info), tagDraft: ' 야간 ' });
+    expect(form.tags).toEqual(['#한강', '#야간']);
+    expect(form).not.toHaveProperty('tagDraft');
+  });
+});
+
 describe('hasEditChanges', () => {
   test('값이 같으면 false, 미디어 순서나 칸 하나라도 다르면 true', () => {
     const initial = toEditFormValues(info);
@@ -169,5 +200,17 @@ describe('hasEditChanges', () => {
         graphVisibility: { ...initial.graphVisibility, gps: false },
       }),
     ).toBe(true);
+  });
+
+  test('제목 앞뒤 공백만 바꾸면 바뀐 것이 아니다(보낼 때 공백을 뺀다)', () => {
+    const initial = toEditFormValues(info);
+    expect(hasEditChanges(initial, { ...initial, title: `${initial.title} ` })).toBe(false);
+  });
+
+  test('입력칸에 남은 태그는 바뀐 것이다. 공백이나 이미 있는 태그면 아니다', () => {
+    const initial = toEditFormValues(info);
+    expect(hasEditChanges(initial, { ...initial, tagDraft: '야간' })).toBe(true);
+    expect(hasEditChanges(initial, { ...initial, tagDraft: ' ' })).toBe(false);
+    expect(hasEditChanges(initial, { ...initial, tagDraft: '한강' })).toBe(false);
   });
 });

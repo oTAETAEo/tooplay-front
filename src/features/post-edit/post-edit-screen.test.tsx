@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { usePreventRemove } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
@@ -232,6 +232,59 @@ describe('글 수정 화면', () => {
     expect(savedBody().tags).toEqual(['#야간']);
   });
 
+  test('완료를 누르지 않은 태그도 저장 버튼을 켜고 저장할 때 들어간다', async () => {
+    await renderScreen();
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText('태그'), '야간');
+    expect(saveButton()).toBeEnabled();
+    await user.press(saveButton());
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalled());
+    expect(savedBody().tags).toEqual(['#한강', '#야간']);
+  });
+
+  test('붙여 넣은 글은 띄어쓰기·쉼표로 나누어 칩으로 만들고, 대소문자만 다른 태그는 넣지 않는다', async () => {
+    await renderScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('태그'), 'run,Ride ride');
+
+    expect(screen.getByRole('button', { name: '#run 태그 빼기' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '#Ride 태그 빼기' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '#ride 태그 빼기' })).toBeNull();
+    expect(screen.getByLabelText('태그')).toHaveDisplayValue('ride');
+  });
+
+  test('제목 끝에 공백만 더하면 저장할 것이 없다', async () => {
+    await renderScreen();
+    await userEvent.setup().type(screen.getByLabelText('제목'), ' ');
+    expect(saveButton()).toBeDisabled();
+  });
+
+  test('저장을 빠르게 두 번 눌러도 한 번만 보낸다', async () => {
+    await renderScreen();
+    let finishSave = () => {};
+    mockSave.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+    await userEvent.setup().type(screen.getByLabelText('제목'), '!');
+
+    // 버튼이 꺼지기 전(같은 프레임)에 두 번 누른다
+    const button = saveButton();
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+    });
+    await waitFor(() => expect(mockSave).toHaveBeenCalled());
+    expect(mockSave).toHaveBeenCalledTimes(1);
+
+    finishSave();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
   test('고르기 화면에서 고른 것 중 조건에 맞는 것만 넣고, 맞지 않은 것은 알린다. 저장하면 올린 뒤 보낸다', async () => {
     jest.mocked(getLibraryPage).mockResolvedValue({
       assets: [
@@ -288,6 +341,15 @@ describe('글 수정 화면', () => {
     expect(
       screen.getByText('글을 수정했어요. 사진과 영상은 처리가 끝나면 보여요.'),
     ).toBeOnTheScreen();
+  });
+
+  test('미디어가 두 개 이상일 때만 순서 바꾸기 안내를 보인다', async () => {
+    await renderScreen();
+    expect(screen.getByText('2/4 · 길게 눌러 끌면 순서를 바꿔요')).toBeOnTheScreen();
+
+    await userEvent.setup().press(screen.getByRole('button', { name: '1번째 사진, 빼기' }));
+    expect(screen.getByText('1/4')).toBeOnTheScreen();
+    expect(screen.queryByText(/순서를 바꿔요/)).toBeNull();
   });
 
   test('미디어가 4개면 더하기 칸이 없다', async () => {

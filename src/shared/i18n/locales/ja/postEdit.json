@@ -11,6 +11,7 @@
   "media": {
     "label": "写真・動画",
     "hint": "{{n}}/{{max}} · 長押しでドラッグすると順番を変えられます",
+    "count": "{{n}}/{{max}}",
     "add": "写真・動画を追加",
     "remove": "外す",
     "item": "{{n}}番目の{{type}}",
@@ -60,9 +61,10 @@
   },
   "picker": {
     "title": "写真・動画を選択",
-    "listTitle": "選択リスト",
+    "listTitle": "最近の項目",
     "selectedCount": "{{n}}/{{max}}",
     "limit": "{{max}}件まで選べます。",
+    "limitMore": "あと{{max}}件まで選べます。",
     "limited": "選択した一部の写真と動画にのみアクセスできる権限を\nTOOPLAYアプリに付与しました。",
     "manage": "管理",
     "empty": "写真や動画がありません。",

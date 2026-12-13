@@ -11,6 +11,7 @@
   "media": {
     "label": "사진·영상",
     "hint": "{{n}}/{{max}} · 길게 눌러 끌면 순서를 바꿔요",
+    "count": "{{n}}/{{max}}",
     "add": "사진·영상 추가",
     "remove": "빼기",
     "item": "{{n}}번째 {{type}}",
@@ -60,9 +61,10 @@
   },
   "picker": {
     "title": "사진·영상 선택",
-    "listTitle": "선택 목록",
+    "listTitle": "최근 항목",
     "selectedCount": "{{n}}/{{max}}",
     "limit": "{{max}}개까지 고를 수 있어요.",
+    "limitMore": "{{max}}개 더 고를 수 있어요.",
     "limited": "선택한 일부 사진과 동영상에만 액세스할 수 있는 권한을\nTOOPLAY 앱에 부여했습니다.",
     "manage": "관리",
     "empty": "사진이나 영상이 없어요.",

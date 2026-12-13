@@ -164,7 +164,17 @@ function EditForm({
       toast.show(getErrorMessage(error));
     }
   };
-  const submit = () => handleSubmit(onSubmit)();
+  // 저장을 빠르게 두 번 누르면 버튼이 꺼지기 전에 두 번 보낼 수 있어 ref로 한 번만 받는다
+  const submittingRef = useRef(false);
+  const submit = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await handleSubmit(onSubmit)();
+    } finally {
+      submittingRef.current = false;
+    }
+  };
 
   const errorText = (message?: string) =>
     message ? t(`postEdit.errors.${message}` as 'postEdit.errors.titleTooShort') : undefined;
@@ -190,7 +200,11 @@ function EditForm({
       >
         <EditField
           label={t('postEdit.media.label')}
-          hint={t('postEdit.media.hint', { n: media.length, max: MAX_POST_MEDIA })}
+          // 순서 바꾸기 안내는 두 개 이상일 때만 보인다
+          hint={t(media.length > 1 ? 'postEdit.media.hint' : 'postEdit.media.count', {
+            n: media.length,
+            max: MAX_POST_MEDIA,
+          })}
         >
           <MediaStrip
             items={media}
@@ -214,6 +228,7 @@ function EditForm({
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 placeholder={t('postEdit.titlePlaceholder')}
+                selectionColor={colors.link}
                 placeholderTextColor={colors.textDisabled}
                 keyboardAppearance={scheme}
                 accessibilityLabel={t('postEdit.titleLabel')}
@@ -243,6 +258,7 @@ function EditForm({
                 multiline
                 maxLength={CONTENT_MAX_LENGTH}
                 placeholder={t('postEdit.contentPlaceholder')}
+                selectionColor={colors.link}
                 placeholderTextColor={colors.textDisabled}
                 keyboardAppearance={scheme}
                 accessibilityLabel={t('postEdit.contentLabel')}
@@ -261,7 +277,12 @@ function EditForm({
               accessory={t('postEdit.tagsCount', { n: field.value.length, max: MAX_TAGS })}
               error={errorText(fieldState.error?.message)}
             >
-              <TagInput value={field.value} onChange={field.onChange} />
+              <TagInput
+                value={field.value}
+                onChange={field.onChange}
+                draft={values.tagDraft}
+                onDraftChange={(draft) => setValue('tagDraft', draft)}
+              />
             </EditField>
           )}
         />
@@ -325,7 +346,7 @@ function EditForm({
 
         <PrimaryButton
           label={t(save.isPending ? 'postEdit.saving' : 'postEdit.save')}
-          onPress={submit}
+          onPress={() => void submit()}
           disabled={!changed || save.isPending || saved}
         />
       </ScrollView>
