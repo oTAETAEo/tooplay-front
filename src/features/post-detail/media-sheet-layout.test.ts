@@ -1,4 +1,11 @@
-import { mapBottomInset, photoOffset, sheetSnapPoints, toggleTop } from './media-sheet-layout';
+import {
+  bodyOpacity,
+  mapBottomInset,
+  photoOffset,
+  sheetSnapPoints,
+  stripOpacity,
+  toggleTop,
+} from './media-sheet-layout';
 
 describe('sheetSnapPoints', () => {
   test('아래는 손잡이 + 홈 표시줄, 중간은 4:5 아래, 위는 상태 표시줄 아래', () => {
@@ -34,4 +41,25 @@ test('mapBottomInset은 위에서 중간 값을 쓴다', () => {
   expect(mapBottomInset(0, [59, 371, 812])).toBe(59);
   expect(mapBottomInset(1, [59, 371, 812])).toBe(371);
   expect(mapBottomInset(2, [59, 371, 812])).toBe(371);
+});
+
+describe('bodyOpacity', () => {
+  // 화면 874, 아래 높이 63이면 아래 상태의 시트 윗변은 811
+  test('아래 상태에서는 본문이 보이지 않고, 80 올라오면 다 보인다', () => {
+    expect(bodyOpacity(811, 811)).toBe(0);
+    expect(bodyOpacity(771, 811)).toBe(0.5);
+    expect(bodyOpacity(731, 811)).toBe(1);
+    expect(bodyOpacity(503, 811)).toBe(1);
+    expect(bodyOpacity(830, 811)).toBe(0);
+  });
+});
+
+describe('stripOpacity', () => {
+  // 위 상태의 시트 윗변(상태 표시줄 62 + 뒤로 가기 줄 56)은 118
+  test('시트가 위에 닿으면 띠가 보이고, 40 내려가면 사라진다', () => {
+    expect(stripOpacity(118, 118)).toBe(1);
+    expect(stripOpacity(138, 118)).toBe(0.5);
+    expect(stripOpacity(158, 118)).toBe(0);
+    expect(stripOpacity(503, 118)).toBe(0);
+  });
 });

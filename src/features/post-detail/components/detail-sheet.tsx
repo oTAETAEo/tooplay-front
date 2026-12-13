@@ -2,11 +2,12 @@ import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { radius, useTheme } from '@/shared/theme';
 
 import {
+  bodyOpacity,
   GRABBER_HEIGHT,
   GRABBER_TOP_GAP,
   GRABBER_WIDTH,
@@ -14,15 +15,28 @@ import {
   SHEET_INDEX,
   type SheetIndex,
 } from '../media-sheet-layout';
+import { DRAG_START } from './chart-pointer';
+
+/**
+ * 손가락이 위아래로 움직이기 전에 옆으로 이만큼 움직이면 시트 끌기를 포기한다. 그래프 값 보기(옆으로 끌기)가
+ * 시작되는 거리와 같아서, 그래프를 끄는 동안 시트가 따라 움직이지 않는다
+ */
+const SHEET_FAIL_OFFSET_X: [number, number] = [-DRAG_START, DRAG_START];
 
 type DetailSheetProps = {
   /** 시트 높이 [아래, 중간, 위](media-sheet-layout.ts의 sheetSnapPoints) */
   snapPoints: [number, number, number];
   /** gorhom이 시트 윗변의 화면 기준 y를 매 프레임 쓴다. 뒤의 사진·버튼이 읽는다 */
   sheetTop: SharedValue<number>;
+  /** 아래 상태일 때 시트 윗변의 화면 기준 y. 여기에 가까워지면 본문을 감춰 손잡이만 보이게 한다 */
+  peekTop: number;
   /** 시트가 다른 높이로 멈출 때 부른다 */
   onIndexChange: (index: SheetIndex) => void;
-  /** true면 시트 끌기와 본문 스크롤을 막는다(그래프를 끌어 값을 보는 동안) */
+  /**
+   * true면 본문 스크롤을 막는다(그래프를 끌어 값을 보는 동안). 시트 끌기 설정(enableContentPanningGesture)은
+   * 바꾸지 않는다. 바꾸면 gorhom이 본문 손짓을 새로 만들며 본문을 다시 그려, 끄던 그래프가 손 뗌을 놓치고
+   * 잠금이 풀리지 않는다. 시트는 SHEET_FAIL_OFFSET_X로 옆 손짓을 받지 않는다
+   */
   locked: boolean;
   children: ReactNode;
 };
@@ -35,6 +49,7 @@ type DetailSheetProps = {
 export function DetailSheet({
   snapPoints,
   sheetTop,
+  peekTop,
   onIndexChange,
   locked,
   children,
@@ -43,6 +58,8 @@ export function DetailSheet({
   const { colors } = useTheme();
   const ref = useRef<BottomSheet>(null);
   const [index, setIndex] = useState<SheetIndex>(SHEET_INDEX.mid);
+  // 아래로 내리면 홈 표시줄 높이만큼 본문 첫머리가 손잡이 밑으로 보인다. 내려가는 동안 흐리게 감춘다
+  const bodyStyle = useAnimatedStyle(() => ({ opacity: bodyOpacity(sheetTop.value, peekTop) }));
 
   const handleChange = useCallback(
     (next: number) => {
@@ -79,7 +96,7 @@ export function DetailSheet({
       animatedPosition={sheetTop}
       enableDynamicSizing={false}
       enablePanDownToClose={false}
-      enableContentPanningGesture={!locked}
+      failOffsetX={SHEET_FAIL_OFFSET_X}
       onChange={handleChange}
       handleComponent={renderHandle}
       backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radius.lg }}
@@ -89,7 +106,9 @@ export function DetailSheet({
         scrollEnabled={!locked}
         contentContainerStyle={styles.content}
       >
-        {children}
+        <Animated.View testID="detail-body" style={[styles.body, bodyStyle]}>
+          {children}
+        </Animated.View>
       </BottomSheetScrollView>
     </BottomSheet>
   );
@@ -98,6 +117,7 @@ export function DetailSheet({
 const styles = StyleSheet.create({
   handle: { height: SHEET_HANDLE_HEIGHT, alignItems: 'center', paddingTop: GRABBER_TOP_GAP },
   grabber: { width: GRABBER_WIDTH, height: GRABBER_HEIGHT, borderRadius: GRABBER_HEIGHT / 2 },
+  content: { paddingBottom: 40 },
   // 덩어리 사이 기본 간격. 글 상세 화면의 본문과 같다
-  content: { paddingBottom: 40, gap: 20 },
+  body: { gap: 20 },
 });
