@@ -8,7 +8,7 @@ import Animated, { useSharedValue } from 'react-native-reanimated';
 import type { EditCrop, EditState } from './edit-state';
 import { EditedPhoto, type EditorFonts, type EditorLook } from './edited-photo';
 import { clampCrop, frameSize, type Size } from './geometry';
-import { useResizeMotion } from './resize-motion';
+import { resizeLayoutTransition } from './resize-motion';
 import type { StickerContent } from './sticker-text';
 
 type EditorCanvasProps = {
@@ -49,7 +49,6 @@ export function EditorCanvas({
   const imageSize = image ? { width: image.width(), height: image.height() } : null;
   const frameOrNull =
     imageSize && ready ? frameSize(state.ratio, imageSize, box, state.rotate90) : null;
-  const motion = useResizeMotion(frameOrNull?.width ?? 0, box.height);
 
   if (!image || !fonts || !imageSize || !frameOrNull)
     return <View style={{ width: box.width, height: box.height }} />;
@@ -82,7 +81,10 @@ export function EditorCanvas({
 
   return (
     <View style={[styles.box, { width: box.width, height: box.height }]}>
-      <Animated.View style={[{ width: frame.width, height: frame.height }, motion]}>
+      <Animated.View
+        layout={resizeLayoutTransition}
+        style={{ width: frame.width, height: frame.height }}
+      >
         <GestureDetector gesture={Gesture.Simultaneous(pan, pinch)}>
           <View
             accessible

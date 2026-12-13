@@ -437,7 +437,6 @@ const styles = StyleSheet.create({
   },
   // 캔버스는 영역을 꽉 채우는 크기(box)로 그리고 가운데 맞춤은 캔버스 안에서 한다. 영역 위쪽에 붙여 두어야
   // 시트가 열려 영역이 줄어든 첫 프레임에 옛 크기 캔버스가 가운데로 다시 맞춰지며 튀지 않는다
-  // (줄고 커지는 움직임은 resize-motion.ts가 위쪽을 기준으로 한다)
   canvasArea: {
     flex: 1,
     alignItems: 'center',

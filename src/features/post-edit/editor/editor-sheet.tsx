@@ -12,14 +12,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { layout, useTheme } from '@/shared/theme';
 import { AppText } from '@/shared/ui';
 
-/** 올라오고 내려가는 시간(ms). 캔버스도 같은 시간에 줄고 커진다(resize-motion.ts) */
+/** 올라오고 내려가는 시간(ms). 사진도 같은 시간·곡선으로 줄고 커진다(resize-motion.ts) */
 export const SHEET_ENTER_MS = 260;
 export const SHEET_EXIT_MS = 200;
 /** 시트 손잡이(녹화 기준 약 36×4), 아래 줄 높이(약 56) */
 const HANDLE_WIDTH = 36;
 const HANDLE_HEIGHT = 4;
 const BAR_HEIGHT = 56;
-const EASING = Easing.out(Easing.cubic);
+/** 시트와 사진이 같은 곡선으로 움직인다 */
+export const SHEET_EASING = Easing.out(Easing.cubic);
 
 /**
  * 제 높이만큼만 아래에서 올라온다. 기본 SlideInDown은 화면 높이만큼 아래에서 출발해서,
@@ -30,7 +31,9 @@ export function slideUpFromOwnHeight(values: EntryAnimationsValues) {
   return {
     initialValues: { transform: [{ translateY: values.targetHeight }] },
     animations: {
-      transform: [{ translateY: withTiming(0, { duration: SHEET_ENTER_MS, easing: EASING }) }],
+      transform: [
+        { translateY: withTiming(0, { duration: SHEET_ENTER_MS, easing: SHEET_EASING }) },
+      ],
     },
   };
 }
@@ -43,7 +46,10 @@ export function slideDownByOwnHeight(values: ExitAnimationsValues) {
     animations: {
       transform: [
         {
-          translateY: withTiming(values.currentHeight, { duration: SHEET_EXIT_MS, easing: EASING }),
+          translateY: withTiming(values.currentHeight, {
+            duration: SHEET_EXIT_MS,
+            easing: SHEET_EASING,
+          }),
         },
       ],
     },

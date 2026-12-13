@@ -1,32 +1,81 @@
-import { useLayoutEffect, useRef } from 'react';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { withTiming, type LayoutAnimationsValues } from 'react-native-reanimated';
 
-import { SHEET_ENTER_MS, SHEET_EXIT_MS } from './editor-sheet';
+import { SHEET_EASING, SHEET_ENTER_MS, SHEET_EXIT_MS } from './editor-sheet';
+
+type Rect = Pick<
+  LayoutAnimationsValues,
+  | 'currentGlobalOriginX'
+  | 'currentGlobalOriginY'
+  | 'currentWidth'
+  | 'currentHeight'
+  | 'targetGlobalOriginX'
+  | 'targetGlobalOriginY'
+  | 'targetWidth'
+  | 'targetHeight'
+>;
 
 /**
- * 도구 시트가 열리고 닫히면 캔버스 영역 높이가 한 번에 바뀌어 사진이 튄다.
- * 새 크기로 바로 그리되, 그리기 전에 옛 크기·자리로 보이게 transform을 걸고 시트와 같은 시간에 풀어
- * 사진이 시트를 따라 부드럽게 줄고 커지게 한다(영역 위쪽은 그대로라 가운데가 높이 차의 절반만큼 옮겨진다).
+ * 새 자리·크기로 그린 사진이 옛 자리·크기로 보이게 하는 transform(가운데 기준 scale 뒤 이동).
+ * 가운데가 그대로면(비율·회전만 바뀌면) 움직이지 않는다(null)
  */
-/** frameWidth: 지금 비율 틀의 너비(그릴 준비가 안 됐으면 0) */
-export function useResizeMotion(frameWidth: number, boxHeight: number) {
-  const shiftY = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const last = useRef<{ frameWidth: number; boxHeight: number } | null>(null);
+export function resizeStart(values: Rect) {
+  'worklet';
+  const shiftX =
+    values.currentGlobalOriginX +
+    values.currentWidth / 2 -
+    (values.targetGlobalOriginX + values.targetWidth / 2);
+  const shiftY =
+    values.currentGlobalOriginY +
+    values.currentHeight / 2 -
+    (values.targetGlobalOriginY + values.targetHeight / 2);
+  if (Math.abs(shiftX) < 0.5 && Math.abs(shiftY) < 0.5) return null;
+  return {
+    shiftX,
+    shiftY,
+    scale: values.targetWidth > 0 ? values.currentWidth / values.targetWidth : 1,
+    shrinking: values.targetHeight < values.currentHeight,
+  };
+}
 
-  useLayoutEffect(() => {
-    if (frameWidth === 0 || boxHeight === 0) return;
-    const old = last.current;
-    last.current = { frameWidth, boxHeight };
-    if (!old || old.boxHeight === boxHeight) return;
-    const duration = boxHeight < old.boxHeight ? SHEET_ENTER_MS : SHEET_EXIT_MS;
-    shiftY.value = (old.boxHeight - boxHeight) / 2;
-    scale.value = old.frameWidth / frameWidth;
-    shiftY.value = withTiming(0, { duration });
-    scale.value = withTiming(1, { duration });
-  }, [frameWidth, boxHeight, shiftY, scale]);
-
-  return useAnimatedStyle(() => ({
-    transform: [{ translateY: shiftY.value }, { scale: scale.value }],
-  }));
+/**
+ * 도구 시트가 열리고 닫혀 사진 영역 높이가 바뀌면 사진이 새 크기로 바로 그려진다.
+ * 레이아웃 전환은 그 새 크기가 화면에 붙는 그 프레임에 UI 스레드에서 옛 자리·크기의 transform을 걸고
+ * 시트와 같은 시간·곡선으로 풀어, 사진이 시트를 따라 부드럽게 줄고 커진다.
+ * (JS에서 공유 값을 넣으면 새 크기가 먼저 한 프레임 보여 사진이 위로 튀었다가 내려왔다)
+ */
+export function resizeLayoutTransition(values: LayoutAnimationsValues) {
+  'worklet';
+  const start = resizeStart(values);
+  if (!start) {
+    return {
+      initialValues: { transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] },
+      animations: {
+        transform: [
+          { translateX: withTiming(0, { duration: 0 }) },
+          { translateY: withTiming(0, { duration: 0 }) },
+          { scale: withTiming(1, { duration: 0 }) },
+        ],
+      },
+    };
+  }
+  const timing = {
+    duration: start.shrinking ? SHEET_ENTER_MS : SHEET_EXIT_MS,
+    easing: SHEET_EASING,
+  };
+  return {
+    initialValues: {
+      transform: [
+        { translateX: start.shiftX },
+        { translateY: start.shiftY },
+        { scale: start.scale },
+      ],
+    },
+    animations: {
+      transform: [
+        { translateX: withTiming(0, timing) },
+        { translateY: withTiming(0, timing) },
+        { scale: withTiming(1, timing) },
+      ],
+    },
+  };
 }
