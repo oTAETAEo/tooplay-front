@@ -1,15 +1,8 @@
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/shared/api/client';
@@ -33,22 +26,26 @@ import {
 import { pickChannels } from './chart-data';
 import { ActivityChips } from './components/activity-chips';
 import { ChannelChart } from './components/channel-chart';
+import { DetailSheet } from './components/detail-sheet';
 import { hasHero, PostHero } from './components/post-hero';
 import { StatGrid } from './components/stat-grid';
 import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
 import type { PostDetail } from './types';
 import { useAfterTransition, useStaggeredCount } from './use-deferred-render';
 import { ChartCursorProvider } from './chart-cursor';
+import {
+  mapBottomInset,
+  SHEET_INDEX,
+  sheetSnapPoints,
+  type SheetIndex,
+} from './media-sheet-layout';
 
 /** 맨 위 지도·사진 영역의 세로 ÷ 가로. 인스타그램 세로 사진처럼 4:5로 정사각형보다 크게 보여 준다 */
 const HERO_RATIO = 1.25;
 /** 뒤로 가기 원형 버튼 지름(pt) */
 const BACK_SIZE = 40;
 const BACK_TOP_GAP = 8;
-/**
- * 작성자 줄 위(지도·사진 아래 끝)와 아래(제목) 간격(pt). 작성자 줄의 위아래 여백(10)에 더해지니
- * 지도에서 프로필 사진까지, 작성자 줄에서 제목까지가 같은 거리가 된다
- */
+/** 작성자 줄과 제목 사이 간격(pt). 작성자 줄의 아래 여백(10)에 더해진다 */
 const HEADER_GAP = 6;
 
 type PostDetailScreenProps = {
@@ -67,7 +64,8 @@ type PostDetailScreenProps = {
 
 /**
  * 글 상세(docs/superpowers/specs/2026-12-12-post-detail-screen-design.md).
- * 맨 위 지도/사진이 상태 표시줄 아래까지 올라가고, 뒤로 가기 버튼은 그 위에 떠 있다.
+ * 지도/사진이 있으면 화면 뒤에 깔고 그 아래 내용은 기록 시트에 담는다. 시트를 내리면 지도/사진을 크게 본다
+ * (docs/superpowers/specs/2026-12-13-post-detail-media-sheet-design.md). 뒤로 가기 버튼은 맨 위에 떠 있다.
  */
 export function PostDetailScreen({
   postId,
@@ -79,15 +77,15 @@ export function PostDetailScreen({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
   const toast = useToast();
-  const [pastHero, setPastHero] = useState(false);
   const focused = useIsFocused();
   const appActive = useAppActive();
-  // 지도를 두 손가락으로 확대하거나 끄는 동안 화면이 같이 위아래로 움직이지 않게 스크롤을 멈춘다
-  const [mapTouching, setMapTouching] = useState(false);
-  const handleMapTouching = useCallback((touching: boolean) => setMapTouching(touching), []);
-  // 그래프를 끌어 값을 보는 동안에도 화면이 위아래로 움직이지 않게 한다
+  const heroHeight = Math.round(width * HERO_RATIO);
+  // 기록 시트 윗변의 화면 기준 y(gorhom이 매 프레임 쓴다). 처음은 중간 높이라 사진 칸 아래 끝이다
+  const sheetTop = useSharedValue(heroHeight);
+  const [sheetIndex, setSheetIndex] = useState<SheetIndex>(SHEET_INDEX.mid);
+  // 그래프를 끌어 값을 보는 동안 시트와 본문이 위아래로 움직이지 않게 한다
   const [chartScrubbing, setChartScrubbing] = useState(false);
   const handleChartScrubbing = useCallback(
     (scrubbing: boolean) => setChartScrubbing(scrubbing),
@@ -183,101 +181,123 @@ export function PostDetailScreen({
   const chartWidth = width - 2 * layout.screenMargin;
   const deviceName = post.device?.name ?? post.dataSource?.deviceName ?? null;
 
-  const heroHeight = Math.round(width * HERO_RATIO);
-  // 맨 위 영역의 아래 끝이 상태 표시줄에 닿는 스크롤 위치.
-  // 영역이 없으면 첫 칸부터 글자가 상태 표시줄 밑으로 지나가니 처음부터 띠를 깐다
-  const stripAt = showHero ? heroHeight - insets.top : 0;
-  const stripVisible = !showHero || pastHero;
-  // 글 상세가 맨 위에 있고(댓글 시트나 다른 화면이 덮지 않고) 맨 위 영역이 보일 때만 동영상을 재생한다
-  const videoActive = focused && appActive && !pastHero;
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = event.nativeEvent.contentOffset.y > stripAt;
-    if (next !== pastHero) setPastHero(next);
-  };
+  // 기록(작성자 줄부터 그래프까지). 지도/사진이 있으면 시트에, 없으면 화면 스크롤에 담는다
+  const body = (
+    <>
+      {/* 작성자 줄 아래(제목)는 다른 덩어리 사이(20)보다 좁게 둔다 */}
+      <View>
+        <PostAuthorRow
+          imageUrl={post.author?.profile_image_url}
+          nickname={post.author?.nickname}
+          createdAt={post.created_at}
+          address={post.location}
+          onAuthorPress={authorId != null ? () => openProfile(authorId) : undefined}
+          onMorePress={() => openPostMenu({ postId, authorId })}
+        />
+        {post.title || post.content ? (
+          <View style={[styles.texts, styles.afterHeader]}>
+            {post.title ? <AppText variant="l">{post.title}</AppText> : null}
+            {post.content ? <AppText variant="s">{post.content}</AppText> : null}
+          </View>
+        ) : null}
+      </View>
+      <PostActionBar
+        liked={post.social?.isLiked ?? false}
+        likeCount={post.social?.likeCount ?? 0}
+        commentCount={post.social?.commentCount ?? 0}
+        shareUrl={post.social?.url}
+        onToggleLike={(liked) => toggleLike.mutate({ postId: post.id, liked })}
+        onOpenComments={() =>
+          openPostComments({
+            postId: post.id,
+            authorId: post.author?.id,
+            authorName: post.author?.nickname,
+          })
+        }
+      />
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+      <StatGrid stats={post.stats} />
+      <ActivityChips type={post.type} deviceName={deviceName} />
+      <ChartCursorProvider>
+        {channels.slice(0, chartCount).map(({ key, channel }) => (
+          <View key={key} style={styles.chart}>
+            <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
+            <ChannelChart
+              channelKey={key}
+              channel={channel}
+              width={chartWidth}
+              onScrubbingChange={handleChartScrubbing}
+            />
+          </View>
+        ))}
+      </ChartCursorProvider>
+    </>
+  );
+
+  const statusStrip = (
+    <View
+      testID="status-strip"
+      pointerEvents="none"
+      style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.surface }]}
+    />
+  );
+
+  if (!showHero) {
+    // 맨 위 영역이 없으면 첫 칸부터 글자가 상태 표시줄 밑으로 지나가니 처음부터 띠를 깐다
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.surface }]}>
+        <ScrollView
+          testID="detail-scroll"
+          scrollEnabled={!chartScrubbing}
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="never"
+        >
+          <View
+            testID="hero-spacer"
+            style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
+          />
+          {body}
+        </ScrollView>
+        {statusStrip}
+        {backButton}
+      </View>
+    );
+  }
+
+  const snapPoints = sheetSnapPoints({
+    containerHeight: screenHeight,
+    heroHeight,
+    topInset: insets.top,
+    bottomInset: insets.bottom,
+  });
+  const sheetFull = sheetIndex === SHEET_INDEX.full;
+  // 글 상세가 맨 위에 있고(댓글 시트나 다른 화면이 덮지 않고) 시트가 사진을 덮지 않을 때만 동영상을 재생한다
+  const videoActive = focused && appActive && !sheetFull;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.surface }]}>
-      <ScrollView
-        testID="detail-scroll"
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        scrollEnabled={!mapTouching && !chartScrubbing}
-        contentContainerStyle={styles.content}
-        // 맨 위 영역이 상태 표시줄 밑까지 올라가야 하니 자동 여백을 끈다
-        contentInsetAdjustmentBehavior="never"
+      <View style={StyleSheet.absoluteFill}>
+        <PostHero
+          map={post.map}
+          images={post.images}
+          width={width}
+          heroHeight={heroHeight}
+          containerHeight={screenHeight}
+          sheetTop={sheetTop}
+          mapBottomInset={mapBottomInset(sheetIndex, snapPoints)}
+          videoActive={videoActive}
+        />
+      </View>
+      <DetailSheet
+        snapPoints={snapPoints}
+        sheetTop={sheetTop}
+        onIndexChange={setSheetIndex}
+        locked={chartScrubbing}
       >
-        {/* 작성자 줄 위(지도·사진)와 아래(제목)는 다른 덩어리 사이(20)보다 좁게, 같은 간격으로 둔다 */}
-        <View>
-          <View style={showHero ? styles.heroTop : styles.top}>
-            {showHero ? (
-              <PostHero
-                map={post.map}
-                images={post.images}
-                width={width}
-                height={heroHeight}
-                onMapTouchingChange={handleMapTouching}
-                videoActive={videoActive}
-              />
-            ) : (
-              <View
-                testID="hero-spacer"
-                style={{ height: insets.top + BACK_SIZE + 2 * BACK_TOP_GAP }}
-              />
-            )}
-            <PostAuthorRow
-              imageUrl={post.author?.profile_image_url}
-              nickname={post.author?.nickname}
-              createdAt={post.created_at}
-              address={post.location}
-              onAuthorPress={authorId != null ? () => openProfile(authorId) : undefined}
-              onMorePress={() => openPostMenu({ postId, authorId })}
-            />
-          </View>
-          {post.title || post.content ? (
-            <View style={[styles.texts, styles.afterHeader]}>
-              {post.title ? <AppText variant="l">{post.title}</AppText> : null}
-              {post.content ? <AppText variant="s">{post.content}</AppText> : null}
-            </View>
-          ) : null}
-        </View>
-        <PostActionBar
-          liked={post.social?.isLiked ?? false}
-          likeCount={post.social?.likeCount ?? 0}
-          commentCount={post.social?.commentCount ?? 0}
-          shareUrl={post.social?.url}
-          onToggleLike={(liked) => toggleLike.mutate({ postId: post.id, liked })}
-          onOpenComments={() =>
-            openPostComments({
-              postId: post.id,
-              authorId: post.author?.id,
-              authorName: post.author?.nickname,
-            })
-          }
-        />
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <StatGrid stats={post.stats} />
-        <ActivityChips type={post.type} deviceName={deviceName} />
-        <ChartCursorProvider>
-          {channels.slice(0, chartCount).map(({ key, channel }) => (
-            <View key={key} style={styles.chart}>
-              <View style={[styles.chartDivider, { backgroundColor: colors.border }]} />
-              <ChannelChart
-                channelKey={key}
-                channel={channel}
-                width={chartWidth}
-                onScrubbingChange={handleChartScrubbing}
-              />
-            </View>
-          ))}
-        </ChartCursorProvider>
-      </ScrollView>
-      {stripVisible && (
-        <View
-          testID="status-strip"
-          pointerEvents="none"
-          style={[styles.statusStrip, { height: insets.top, backgroundColor: colors.surface }]}
-        />
-      )}
+        {body}
+      </DetailSheet>
+      {/* 시트가 위까지 올라가면 본문이 상태 표시줄 밑으로 지나가니 띠를 깐다 */}
+      {sheetFull && statusStrip}
       {backButton}
     </View>
   );
@@ -287,9 +307,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   // 덩어리 사이 기본 간격. 선과 그래프 앞뒤는 아래 여백으로 더 띄운다
   content: { paddingBottom: 40, gap: 20 },
-  // 맨 위 영역이 없을 때는 뒤로 가기 자리와 작성자 줄 사이를 다른 덩어리처럼 띄운다
-  top: { gap: 20 },
-  heroTop: { gap: HEADER_GAP },
   afterHeader: { marginTop: HEADER_GAP },
   texts: { paddingHorizontal: layout.screenMargin, gap: 8 },
   chart: { paddingHorizontal: layout.screenMargin, marginTop: 8 },

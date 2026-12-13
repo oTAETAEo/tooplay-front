@@ -111,11 +111,16 @@ async function renderScreenWithInsets() {
   );
 }
 
-async function scrollTo(y: number) {
-  await fireEvent.scroll(screen.getByTestId('detail-scroll'), {
-    nativeEvent: { contentOffset: { x: 0, y } },
-  });
+/** 기록 시트가 그 높이(0 아래, 1 중간, 2 위)로 멈춘 것처럼 알린다 */
+async function settleSheet(index: number) {
+  await fireEvent(screen.getByTestId('bottom-sheet'), 'change', index);
 }
+
+const MAP_CONFIG = {
+  token: 'pk.test',
+  style: 'mapbox/streets-v12',
+  darkStyle: 'mapbox/dark-v11',
+};
 
 describe('PostDetailScreen', () => {
   test('시안 글: 제목, 좋아요 수, 기록 카드, 종목, 그래프 순서를 보여 준다', async () => {
@@ -328,19 +333,17 @@ describe('PostDetailScreen', () => {
   });
 
   describe('상태 표시줄 배경 띠', () => {
-    test('맨 위 영역(지도나 사진)이 있으면 그 영역의 아래 끝이 상태 표시줄에 닿을 때부터 나온다', async () => {
+    test('맨 위 영역(지도나 사진)이 있으면 시트가 위까지 올라갔을 때만 띠가 있다', async () => {
       mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
       await renderScreenWithInsets();
       await screen.findByText('Great Ride!');
-      // 맨 위 영역은 세로가 긴 4:5(폭 × 1.25)다
-      const edge = Math.round(Dimensions.get('window').width * 1.25) - INSET_TOP;
 
       expect(screen.queryByTestId('status-strip')).toBeNull();
-      await scrollTo(edge - 1);
-      expect(screen.queryByTestId('status-strip')).toBeNull();
-      await scrollTo(edge + 1);
+      await settleSheet(2);
       expect(screen.getByTestId('status-strip')).toHaveStyle({ height: INSET_TOP });
-      await scrollTo(0);
+      await settleSheet(1);
+      expect(screen.queryByTestId('status-strip')).toBeNull();
+      await settleSheet(0);
       expect(screen.queryByTestId('status-strip')).toBeNull();
     });
 
@@ -378,25 +381,66 @@ describe('PostDetailScreen', () => {
     expect(screen.queryByTestId('hero-spacer')).toBeNull();
   });
 
-  test('지도에 손가락이 닿아 있는 동안은 화면이 위아래로 스크롤되지 않는다', async () => {
-    jest.mocked(getMapboxConfig).mockReturnValue({
-      token: 'pk.test',
-      style: 'mapbox/streets-v12',
-      darkStyle: 'mapbox/dark-v11',
+  test('시트 높이는 아래(손잡이), 중간(4:5 아래), 위(상태 표시줄 아래)다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreenWithInsets();
+    await screen.findByText('Great Ride!');
+    const { width, height } = Dimensions.get('window');
+
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('snapPoints', [
+      // 손잡이 29 + 홈 표시줄 34
+      29 + 34,
+      height - Math.round(width * 1.25),
+      height - INSET_TOP,
+    ]);
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('index', 1);
+  });
+
+  test('시트가 위에 있으면 동영상을 틀지 않는다', async () => {
+    const players: { play: jest.Mock; pause: jest.Mock }[] =
+      jest.requireMock('expo-video').__players;
+    players.splice(0);
+    mockGetPostDetail.mockResolvedValue({
+      activity: makePostDetail({
+        map: null,
+        images: [
+          {
+            type: 'VIDEO',
+            url: 'https://example.com/v.mp4',
+            thumbnail_url: 'https://example.com/t.jpg',
+            order: 0,
+          },
+        ],
+      }),
     });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+    const player = players[0]!;
+    expect(player.play).toHaveBeenCalled();
+
+    player.pause.mockClear();
+    await settleSheet(2);
+    expect(player.pause).toHaveBeenCalled();
+  });
+
+  test('시트가 아래로 내려가면 지도 아래 여백을 시트 높이에 맞춘다', async () => {
+    jest.mocked(getMapboxConfig).mockReturnValue(MAP_CONFIG);
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
     await renderScreen();
     await screen.findByText('Great Ride!');
-    const area = screen.getByLabelText('경로 지도');
+    const snapPoints = screen.getByTestId('bottom-sheet').props.snapPoints;
+    const paddingBottom = () =>
+      screen.getByTestId('map-camera', { includeHiddenElements: true }).props.bounds.paddingBottom;
 
-    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
-    await fireEvent(area, 'touchStart', { nativeEvent: { touches: [{}, {}] } });
-    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
-    await fireEvent(area, 'touchEnd', { nativeEvent: { touches: [] } });
-    expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
+    expect(paddingBottom()).toBe(snapPoints[1] + 48);
+    await settleSheet(0);
+    expect(paddingBottom()).toBe(snapPoints[0] + 48);
+    // 위에서는 지도가 가려지니 중간 높이에 맞춰 둔다(다시 내려올 때 중간이 가장 흔하다)
+    await settleSheet(2);
+    expect(paddingBottom()).toBe(snapPoints[1] + 48);
   });
 
-  test('그래프를 끌어 값을 보는 동안은 화면이 위아래로 스크롤되지 않는다', async () => {
+  test('그래프를 끌어 값을 보는 동안은 시트와 본문이 움직이지 않는다', async () => {
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
     await renderScreen();
     await waitFor(() => expect(screen.getAllByTestId('chart-pointer')).toHaveLength(5));
@@ -409,12 +453,14 @@ describe('PostDetailScreen', () => {
       nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
     });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableContentPanningGesture', false);
     // 같은 시점의 값을 모든 그래프가 함께 보여 준다
     expect(screen.getAllByTestId('chart-value')).toHaveLength(5);
     await fireEvent(area, 'responderRelease', {
       nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
     });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableContentPanningGesture', true);
   });
 
   // 그래프 순서: 파워, 심박수, 속도, 케이던스, 고도(각 점 5개)
