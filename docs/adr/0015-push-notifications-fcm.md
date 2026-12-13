@@ -27,6 +27,7 @@
 2. **권한, Android 채널, iOS 푸시 권한(entitlement), Android 알림 아이콘은 `expo-notifications`로 둔다.** RN Firebase의 `requestPermission`은 deprecated이고 expo-notifications를 쓰라고 안내한다. Android 13은 채널이 있어야 권한 창이 뜨는데, RN Firebase만으로는 채널을 만들 수 없다.
    - 두 라이브러리는 iOS 알림 센터의 위임자를 서로 이어 준다(먼저 있던 위임자에게 넘긴다). Android에서는 expo-notifications가 FCM 서비스를 우선순위 -1로 두어 RN Firebase 서비스가 메시지를 받는다. 그래서 함께 써도 받기와 누르기가 RN Firebase로 온다.
    - expo-notifications의 표시 처리기(`setNotificationHandler`)는 두지 않는다. 앱이 앞에 있을 때는 배너를 띄우지 않는다(ADR-0014 결정 2).
+   - 두 라이브러리가 Android 매니페스트에 기본 알림 채널(`com.google.firebase.messaging.default_notification_channel_id`)을 각각 넣는다. expo-notifications는 `defaultChannel` 값(`default`)을, RN Firebase는 `firebase.json`의 `messaging_android_notification_channel_id`(없으면 빈 값)를 넣는다. 값이 다르면 매니페스트 합치기가 실패해 Android가 빌드되지 않으니, 저장소 루트의 `firebase.json`에 같은 `default`를 둔다(2026-12-13 추가). 채널 이름을 바꾸면 app.json과 `firebase.json`을 함께 바꾼다.
 3. RN Firebase v27은 Firebase Apple SDK를 Swift Package Manager로만 받고 동적 프레임워크를 요구해서, `expo-build-properties`로 `ios.useFrameworks: "dynamic"`을 둔다.
 
 ### Firebase 프로젝트와 설정 파일
