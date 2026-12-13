@@ -96,8 +96,9 @@ describe('NotificationsScreen', () => {
     );
     await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
 
-    expect(await screen.findByTestId('notification-unread-1')).toBeOnTheScreen();
-    expect(screen.queryByTestId('notification-unread-2')).toBeNull();
+    // 강조한 줄은 스크린 리더가 "읽지 않음"을 먼저 읽는다
+    expect(await screen.findByTestId('notification-row-1')).toHaveAccessibleName(/^읽지 않음/);
+    expect(screen.getByTestId('notification-row-2')).not.toHaveAccessibleName(/읽지 않음/);
     await waitFor(() => expect(mockReadAll).toHaveBeenCalledTimes(1));
   });
 
@@ -133,7 +134,7 @@ describe('NotificationsScreen', () => {
       wrapper: Shared,
     });
 
-    expect(await screen.findByTestId('notification-unread-3')).toBeOnTheScreen();
+    expect(await screen.findByTestId('notification-row-3')).toHaveAccessibleName(/^읽지 않음/);
     await waitFor(() => expect(mockReadAll).toHaveBeenCalledTimes(1));
   });
 

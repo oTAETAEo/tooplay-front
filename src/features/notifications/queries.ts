@@ -14,9 +14,19 @@ import {
   readAllNotifications,
   readNotification,
 } from './api';
-import type { NotificationCursor, NotificationPage } from './types';
+import type { AppNotification, NotificationCursor, NotificationPage } from './types';
 
 type NotificationListData = InfiniteData<NotificationPage, NotificationCursor | undefined>;
+
+/** 목록 캐시의 모든 페이지 항목을 바꾼다. 캐시가 없으면 그대로 둔다 */
+function updateListItems(
+  data: NotificationListData | undefined,
+  update: (items: AppNotification[]) => AppNotification[],
+) {
+  return data
+    ? { ...data, pages: data.pages.map((page) => ({ ...page, items: update(page.items) })) }
+    : data;
+}
 
 /** 운동 완료 시트가 한 번에 확인하는 안 읽은 새 운동 수. 보통 한두 개다 */
 export const UNREAD_WORKOUTS_SIZE = 20;
@@ -47,15 +57,9 @@ export function useReadAllNotifications() {
     mutationFn: () => readAllNotifications(),
     onSuccess: () => {
       queryClient.setQueryData<NotificationListData>(notificationListKeys.list(), (data) =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map((page) => ({
-                ...page,
-                items: page.items.map((item) => (item.isRead ? item : { ...item, isRead: true })),
-              })),
-            }
-          : data,
+        updateListItems(data, (items) =>
+          items.map((item) => (item.isRead ? item : { ...item, isRead: true })),
+        ),
       );
       queryClient.invalidateQueries({ queryKey: notificationKeys.hasUnread() });
       queryClient.invalidateQueries({ queryKey: notificationListKeys.unreadWorkouts() });
@@ -74,15 +78,7 @@ export function useDeleteNotification({ onError }: { onError?: (error: unknown) 
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<NotificationListData>(key);
       queryClient.setQueryData<NotificationListData>(key, (data) =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map((page) => ({
-                ...page,
-                items: page.items.filter((item) => item.id !== id),
-              })),
-            }
-          : data,
+        updateListItems(data, (items) => items.filter((item) => item.id !== id)),
       );
       return { previous };
     },

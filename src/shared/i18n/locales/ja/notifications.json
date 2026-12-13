@@ -24,7 +24,6 @@
   },
   "empty": "まだお知らせはありません",
   "delete": "削除",
-  "unread": "未読",
   "workoutDone": {
     "title": "運動記録の登録完了",
     "body": "今すぐ運動記録を確認できます。\n運動画面に移動しますか？",
@@ -32,5 +31,6 @@
     "view": "記録を見る"
   },
   "rowLabel": "{{message}} {{time}}",
-  "timeSuffix": " {{time}}"
+  "timeSuffix": " {{time}}",
+  "rowLabelUnread": "未読。{{message}} {{time}}"
 }

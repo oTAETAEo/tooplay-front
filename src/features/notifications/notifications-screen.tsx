@@ -118,12 +118,14 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
           <AppText
             accessibilityRole="header"
             variant="m"
-            style={{
-              fontFamily: fontFamily.semiBold,
-              paddingHorizontal: layout.screenMargin,
-              paddingTop: spacing.md,
-              paddingBottom: spacing.sm,
-            }}
+            style={[
+              styles.sectionHeader,
+              {
+                paddingHorizontal: layout.screenMargin,
+                paddingTop: spacing.md,
+                paddingBottom: spacing.sm,
+              },
+            ]}
           >
             {t(`notifications.sections.${section.key}`)}
           </AppText>
@@ -148,7 +150,7 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
         }
         ListFooterComponent={
           list.isFetchingNextPage ? (
-            <ActivityIndicator style={styles.footer} color={colors.accent} />
+            <ActivityIndicator style={{ paddingVertical: spacing.md }} color={colors.accent} />
           ) : undefined
         }
         onEndReached={() => {
@@ -204,5 +206,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { height: HEADER_HEIGHT, flexDirection: 'row', alignItems: 'center' },
   empty: { flex: 1, justifyContent: 'center' },
-  footer: { paddingVertical: 16 },
+  sectionHeader: { fontFamily: fontFamily.semiBold },
 });

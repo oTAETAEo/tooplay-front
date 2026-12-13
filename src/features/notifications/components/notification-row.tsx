@@ -92,6 +92,12 @@ export function NotificationRow({
   // 스크린 리더는 굵게 표시 없이 읽는다
   const message =
     view.serverMessage ?? t(view.messageKey, { name: view.name }).replace(/<\/?b>/g, '');
+  // 줄 바탕. 종류 표시 테두리도 이 색으로 둘러 사진과 떼어 보인다
+  const background = swiping
+    ? colors.surfaceSubtle
+    : highlighted
+      ? colors.notificationUnread
+      : colors.surface;
 
   const closeRow = useCallback(() => swipeRef.current?.close(), []);
 
@@ -103,15 +109,17 @@ export function NotificationRow({
   const startRemove = () => {
     if (removing) return;
     setRemoving(true);
-    removingValue.value = 1;
-    collapse.value = withTiming(0, { duration: COLLAPSE_MS }, (finished) => {
-      if (finished) scheduleOnRN(onDelete);
-    });
+    removingValue.set(1);
+    collapse.set(
+      withTiming(0, { duration: COLLAPSE_MS }, (finished) => {
+        if (finished) scheduleOnRN(onDelete);
+      }),
+    );
   };
 
   const collapseStyle = useAnimatedStyle(() =>
-    removingValue.value === 1
-      ? { height: rowHeight.value * collapse.value, overflow: 'hidden' }
+    removingValue.get() === 1
+      ? { height: rowHeight.get() * collapse.get(), overflow: 'hidden' }
       : {},
   );
 
@@ -119,7 +127,7 @@ export function NotificationRow({
     <Animated.View
       style={collapseStyle}
       onLayout={(event) => {
-        if (!removing) rowHeight.value = event.nativeEvent.layout.height;
+        if (!removing) rowHeight.set(event.nativeEvent.layout.height);
       }}
     >
       <ReanimatedSwipeable
@@ -154,7 +162,11 @@ export function NotificationRow({
           testID={`notification-row-${item.id}`}
           accessible
           accessibilityRole={onPress ? 'button' : undefined}
-          accessibilityLabel={t('notifications.rowLabel', { message, time })}
+          // 강조한(안 읽었던) 줄은 "읽지 않음"을 먼저 읽는다
+          accessibilityLabel={t(
+            highlighted ? 'notifications.rowLabelUnread' : 'notifications.rowLabel',
+            { message, time },
+          )}
           accessibilityActions={[{ name: 'delete', label: t('notifications.delete') }]}
           onAccessibilityAction={(event) => {
             if (event.nativeEvent.actionName === 'delete') onDelete();
@@ -167,26 +179,14 @@ export function NotificationRow({
               paddingHorizontal: layout.screenMargin,
               paddingVertical: spacing.sm,
               gap: spacing.md,
-              backgroundColor: swiping
-                ? colors.surfaceSubtle
-                : highlighted
-                  ? colors.notificationUnread
-                  : colors.surface,
+              backgroundColor: background,
               borderTopRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
               borderBottomRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
               opacity: removing ? 0 : pressed ? 0.6 : 1,
             },
           ]}
         >
-          {/* 강조 표시(테스트와 확인용). absolute로 두어 줄의 gap 한 칸을 차지하지 않게 한다 */}
-          {highlighted ? (
-            <View
-              testID={`notification-unread-${item.id}`}
-              pointerEvents="none"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
-          <NotificationAvatar kind={view.kind} uri={view.avatarUri} />
+          <NotificationAvatar kind={view.kind} uri={view.avatarUri} ringColor={background} />
           <AppText numberOfLines={MAX_LINES} style={[styles.text, styles.message]}>
             {view.serverMessage ?? (
               <Trans
