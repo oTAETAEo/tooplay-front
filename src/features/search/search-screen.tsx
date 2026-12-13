@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { isSearchableKeyword, useShokTiles, type ShokTile } from '@/shared/api/shok-tiles';
+import { isSearchableKeyword, useShokTiles } from '@/shared/api/shok-tiles';
 import { getErrorMessage } from '@/shared/i18n';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { useOpenShokViewer } from '@/shared/lib/shok-routes';
+import { uniqueBy } from '@/shared/lib/unique';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
@@ -161,7 +162,10 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
     if (query.isPending) return <LoadingView />;
     if (query.isError && !query.data)
       return <ErrorView error={query.error} onRetry={() => query.refetch()} />;
-    const tiles = uniqueByPostId(query.data?.pages.flatMap((page) => page.posts) ?? []);
+    const tiles = uniqueBy(
+      query.data?.pages.flatMap((page) => page.posts) ?? [],
+      (tile) => tile.postId,
+    );
     return (
       <ShokTileGrid
         testID={testID}
@@ -248,7 +252,10 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
     if (users.isPending) return <LoadingView />;
     if (users.isError && !users.data)
       return <ErrorView error={users.error} onRetry={() => users.refetch()} />;
-    const people = uniqueByUserId(users.data?.pages.flatMap((page) => page.users) ?? []);
+    const people = uniqueBy(
+      users.data?.pages.flatMap((page) => page.users) ?? [],
+      (user) => user.userId,
+    );
     return (
       <FlatList<SearchUser>
         testID="account-list"
@@ -314,17 +321,6 @@ export function SearchScreen({ initialKeyword }: SearchScreenProps) {
 function searchableOrEmpty(keyword: string | undefined) {
   const value = keyword?.trim() ?? '';
   return isSearchableKeyword(value) ? value : '';
-}
-
-/** 쪽 사이에 새 글이 끼면 같은 칸이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다 */
-function uniqueByPostId(tiles: ShokTile[]) {
-  const seen = new Set<number>();
-  return tiles.filter((tile) => (seen.has(tile.postId) ? false : (seen.add(tile.postId), true)));
-}
-
-function uniqueByUserId(users: SearchUser[]) {
-  const seen = new Set<number>();
-  return users.filter((user) => (seen.has(user.userId) ? false : (seen.add(user.userId), true)));
 }
 
 const styles = StyleSheet.create({

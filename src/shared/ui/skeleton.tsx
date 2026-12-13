@@ -21,8 +21,6 @@ import Animated, {
 
 import { useTheme } from '@/shared/theme';
 
-import { AppText } from './app-text';
-
 /** 숨 쉬기 반 주기. 밝음 → 흐림에 이만큼, 다시 밝음까지 같은 시간(한 주기 1.6초) */
 export const SKELETON_PULSE_MS = 800;
 /** 가장 흐릴 때 불투명도. 더 낮추면 뼈대가 사라졌다 나타나는 깜빡임으로 보인다 */
@@ -53,7 +51,6 @@ export function SkeletonGroup({
   testID = 'skeleton',
 }: SkeletonGroupProps) {
   const { t } = useTranslation();
-  const { colors, spacing } = useTheme();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
 
@@ -122,7 +119,3 @@ export function SkeletonBone({ width, height, radius, style }: SkeletonBoneProps
     />
   );
 }
-
-const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center' },
-});

@@ -12,6 +12,7 @@ import {
   USER_ID_KEY,
   applyLoginResponse,
   clearSession,
+  completeSignup,
   refreshAccessToken,
   restoreSession,
   saveSession,
@@ -65,6 +66,24 @@ beforeEach(() => {
   mockedDevUserId.mockReturnValue(null);
   useSessionStore.setState({ status: 'restoring', accessToken: null, signup: null, userId: null });
   queryClient.clear();
+});
+
+describe('completeSignup', () => {
+  test('가입 정보의 회원 id를 함께 남기고 가입 정보는 비운다', async () => {
+    useSessionStore.setState({
+      signup: { userId: 9, signupTempToken: 'temp', email: null },
+    });
+
+    await completeSignup({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+
+    expect(keychain.get(USER_ID_KEY)).toBe('9');
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedIn',
+      accessToken: 'access-1',
+      signup: null,
+      userId: 9,
+    });
+  });
 });
 
 describe('saveSession', () => {

@@ -1,22 +1,16 @@
+import { createEmitter } from '@/shared/lib/emitter';
+
 import { api } from './client';
 
-type FollowListener = (userId: number, following: boolean) => void;
-const followListeners = new Set<FollowListener>();
+const followChanges = createEmitter<[userId: number, following: boolean]>();
 
 /**
  * 팔로우, 팔로우 취소가 성공할 때마다 부른다. 돌려준 함수를 부르면 그만 듣는다.
  * 다른 기능의 화면에서 바꾼 팔로우를 자기 캐시에 맞출 때 쓴다(쇽은 프로필 화면을 import하지 못한다).
  */
-export function subscribeFollowChanges(listener: FollowListener): () => void {
-  followListeners.add(listener);
-  return () => {
-    followListeners.delete(listener);
-  };
-}
+export const subscribeFollowChanges = followChanges.subscribe;
 
-function notifyFollowChange(userId: number, following: boolean) {
-  followListeners.forEach((listener) => listener(userId, following));
-}
+const notifyFollowChange = followChanges.emit;
 
 /**
  * 회원 팔로우. 쇽, 프로필, 팔로우 목록이 함께 쓴다. 백엔드는 팔로우한 사람의 id를 돌려준다.

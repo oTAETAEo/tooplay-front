@@ -14,6 +14,7 @@ import { useShokTiles, type ShokTile } from '@/shared/api/shok-tiles';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMediaSheetTop, mediaShrink } from '@/shared/lib/media-sheet';
 import { useSkeletonTiming } from '@/shared/lib/use-skeleton-timing';
+import { uniqueBy } from '@/shared/lib/unique';
 import { useTheme } from '@/shared/theme';
 import { Icon, iconShadow, useToast } from '@/shared/ui';
 
@@ -62,7 +63,10 @@ export function ShokViewerScreen({ postId, keyword, myUserId, onBack }: ShokView
       .overlayOpacity,
   }));
 
-  const list = uniqueByPostId(tiles.data?.pages.flatMap((page) => page.posts) ?? []);
+  const list = uniqueBy(
+    tiles.data?.pages.flatMap((page) => page.posts) ?? [],
+    (tile) => tile.postId,
+  );
   const startIndex = list.findIndex((tile) => tile.postId === postId);
 
   const loadMore = () => {
@@ -208,12 +212,6 @@ function ShokViewerFeed({
       ) : null}
     </View>
   );
-}
-
-/** 페이지 사이에 새 글이 끼면 같은 칸이 두 번 올 수 있다. 같은 key가 두 번 나오면 목록이 깨진다 */
-function uniqueByPostId(tiles: ShokTile[]) {
-  const seen = new Set<number>();
-  return tiles.filter((tile) => (seen.has(tile.postId) ? false : (seen.add(tile.postId), true)));
 }
 
 const styles = StyleSheet.create({

@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSessionStore } from '@/features/auth/session-store';
 import { FollowsScreen } from '@/features/follows/follows-screen';
 import { toFollowTab } from '@/features/follows/types';
-import { isMe, parseUserId } from '@/shared/lib/profile-routes';
+import { isMe } from '@/shared/lib/profile-routes';
+import { parseRouteId } from '@/shared/lib/route-params';
 import { ErrorView } from '@/shared/ui';
 
 /**
@@ -13,7 +14,7 @@ import { ErrorView } from '@/shared/ui';
 export default function UserFollowsRoute() {
   const { userId, tab } = useLocalSearchParams<{ userId: string; tab?: string }>();
   const myUserId = useSessionStore((state) => state.userId);
-  const id = parseUserId(userId);
+  const id = parseRouteId(userId);
 
   if (id === null) return <ErrorView error={new Error(`invalid userId ${userId}`)} />;
   return (

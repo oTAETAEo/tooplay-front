@@ -41,7 +41,7 @@ type PagerTabsContentProps = NavigatorContentProps<
 >;
 
 /**
- * 탭 화면들을 화면 폭만큼 떨어뜨려 나란히 두고, 화면이 내준 곳(useTabPagerSwipe)을 끌면 손가락을 따라
+ * 탭 화면들을 화면 폭만큼 떨어뜨려 나란히 두고, 화면이 내준 곳(TabSwipeArea)을 끌면 손가락을 따라
  * 옆 탭이 들어오는 아래 탭 틀(ADR-0015). 탭은 처음 갈 때 그리고(끌기 시작할 때는 옆 탭을 미리 그린다),
  * 한 번 그린 탭은 옆에 남겨 둔다(expo-router 탭 상태가 그 탭들을 들고 있다). 보이지 않는 탭은 누를 수 없고
  * 스크린 리더도 건너뛴다.

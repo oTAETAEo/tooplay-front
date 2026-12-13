@@ -6,13 +6,8 @@ import { CommentsSheetScreen } from '@/features/comments/comments-sheet-screen';
 import { adjustCommentCount } from '@/features/home/queries';
 import { adjustDetailCommentCount } from '@/features/post-detail/queries';
 import { adjustShokCommentCount } from '@/features/shok/queries';
+import { parseRouteId } from '@/shared/lib/route-params';
 import { ErrorView } from '@/shared/ui';
-
-/** 링크 파라미터는 문자열이다. 빈 값이나 숫자가 아니면 null */
-function toId(value: string | undefined) {
-  const id = Number(value);
-  return value && Number.isInteger(id) && id > 0 ? id : null;
-}
 
 export default function PostCommentsRoute() {
   const { postId, authorId, authorName, overMedia } = useLocalSearchParams<{
@@ -24,7 +19,7 @@ export default function PostCommentsRoute() {
   }>();
   const queryClient = useQueryClient();
   const myUserId = useSessionStore((state) => state.userId);
-  const id = toId(postId);
+  const id = parseRouteId(postId);
 
   if (id === null) return <ErrorView error={new Error(`invalid postId ${postId}`)} />;
   return (
@@ -33,7 +28,7 @@ export default function PostCommentsRoute() {
       {overMedia === '1' ? <Stack.Screen options={{ statusBarStyle: 'light' }} /> : null}
       <CommentsSheetScreen
         postId={id}
-        postAuthorId={toId(authorId)}
+        postAuthorId={parseRouteId(authorId)}
         postAuthorName={authorName || null}
         myUserId={myUserId}
         overMedia={overMedia === '1'}

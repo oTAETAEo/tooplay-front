@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { isMe, openProfile, parseUserId } from './profile-routes';
+import { isMe, openProfile } from './profile-routes';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -26,17 +26,5 @@ describe('openProfile', () => {
       pathname: '/user/[userId]',
       params: { userId: '7' },
     });
-  });
-});
-
-describe('parseUserId', () => {
-  test('양의 정수 문자열만 id로, 나머지는 null', () => {
-    expect(parseUserId('7')).toBe(7);
-    expect(parseUserId(undefined)).toBeNull();
-    expect(parseUserId('')).toBeNull();
-    expect(parseUserId('0')).toBeNull();
-    expect(parseUserId('-3')).toBeNull();
-    expect(parseUserId('1.5')).toBeNull();
-    expect(parseUserId('abc')).toBeNull();
   });
 });
