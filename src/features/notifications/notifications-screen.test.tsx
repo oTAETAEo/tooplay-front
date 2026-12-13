@@ -75,7 +75,7 @@ describe('NotificationsScreen', () => {
         makeNotification({ id: 2, type: 'FOLLOW', createdAt: daysAgo(60) }),
       ]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     expect(await screen.findByText('오늘')).toBeOnTheScreen();
     expect(screen.getByText('이전 활동')).toBeOnTheScreen();
@@ -94,7 +94,7 @@ describe('NotificationsScreen', () => {
         makeNotification({ id: 2, isRead: true }),
       ]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     // 강조한 줄은 스크린 리더가 "읽지 않음"을 먼저 읽는다
     expect(await screen.findByTestId('notification-row-1')).toHaveAccessibleName(/^읽지 않음/);
@@ -116,7 +116,7 @@ describe('NotificationsScreen', () => {
     mockGetNotifications.mockResolvedValue(
       makeNotificationPage([makeNotification({ id: 1, isRead: true })]),
     );
-    const first = await rntlRender(<NotificationsScreen myUserId={1} onBack={jest.fn()} />, {
+    const first = await rntlRender(<NotificationsScreen onBack={jest.fn()} />, {
       wrapper: Shared,
     });
     await screen.findByRole('button', { name: /좋아요를 눌렀어요/ });
@@ -130,7 +130,7 @@ describe('NotificationsScreen', () => {
         makeNotification({ id: 1, isRead: true }),
       ]),
     );
-    await rntlRender(<NotificationsScreen myUserId={1} onBack={jest.fn()} />, {
+    await rntlRender(<NotificationsScreen onBack={jest.fn()} />, {
       wrapper: Shared,
     });
 
@@ -147,7 +147,7 @@ describe('NotificationsScreen', () => {
     mockGetNotifications.mockResolvedValueOnce(
       makeNotificationPage([makeNotification({ id: 1, isRead: true })]),
     );
-    await rntlRender(<NotificationsScreen myUserId={1} onBack={jest.fn()} />, {
+    await rntlRender(<NotificationsScreen onBack={jest.fn()} />, {
       wrapper: ({ children }) => (
         <QueryClientProvider client={client}>
           <ToastProvider>{children}</ToastProvider>
@@ -160,7 +160,7 @@ describe('NotificationsScreen', () => {
 
   test('좋아요 줄을 누르면 글 상세를 연다', async () => {
     mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([makeNotification()]));
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     await userEvent.press(await screen.findByRole('button', { name: /좋아요를 눌렀어요/ }));
 
@@ -170,17 +170,19 @@ describe('NotificationsScreen', () => {
     });
   });
 
-  test('댓글 줄은 내 글의 댓글 시트를 연다', async () => {
+  test('댓글 줄은 그 글 상세를 열고 댓글 시트를 띄우게 한다', async () => {
     mockGetNotifications.mockResolvedValueOnce(
       makeNotificationPage([makeNotification({ type: 'COMMENT' })]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     await userEvent.press(await screen.findByRole('button', { name: /댓글을 남겼어요/ }));
 
+    // 알림 화면 위에 시트를 띄우지 않고, 글 상세로 가서 그 위에 댓글 시트를 띄운다
+    expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
-      pathname: '/post/[postId]/comments',
-      params: { postId: '555', authorId: '1', authorName: '' },
+      pathname: '/post/[postId]',
+      params: { postId: '555', comments: '1' },
     });
   });
 
@@ -188,7 +190,7 @@ describe('NotificationsScreen', () => {
     mockGetNotifications.mockResolvedValueOnce(
       makeNotificationPage([makeNotification({ type: 'FOLLOW', dataUid: null })]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     await userEvent.press(await screen.findByRole('button', { name: /팔로우하기 시작했어요/ }));
 
@@ -204,7 +206,7 @@ describe('NotificationsScreen', () => {
         makeNotification({ type: 'SYSTEM_ALERT', sender: null, messageText: '점검 안내' }),
       ]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     expect(await screen.findByText(/점검 안내/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /점검 안내/ })).toBeNull();
@@ -214,14 +216,14 @@ describe('NotificationsScreen', () => {
     mockGetNotifications.mockResolvedValueOnce(
       makeNotificationPage([makeNotification({ id: 1 }), makeNotification({ id: 1 })]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     expect(await screen.findAllByRole('button', { name: /좋아요를 눌렀어요/ })).toHaveLength(1);
   });
 
   test('줄을 누르고 있는 동안에도 줄은 불투명해서 아래 깔린 휴지통이 비치지 않는다', async () => {
     mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([makeNotification({ id: 1 })]));
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
     const row = await screen.findByTestId('notification-row-1');
 
     // 손가락을 댄 채로(떼지 않은 상태) 눌림 표시를 본다
@@ -246,7 +248,7 @@ describe('NotificationsScreen', () => {
 
   test('스크린 리더의 삭제 동작으로 알림을 지운다', async () => {
     mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([makeNotification({ id: 9 })]));
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     const row = await screen.findByRole('button', { name: /좋아요를 눌렀어요/ });
     fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
@@ -261,7 +263,7 @@ describe('NotificationsScreen', () => {
     mockGetNotifications.mockResolvedValueOnce(
       makeNotificationPage([makeNotification({ id: 1 }), makeNotification({ id: 2 })]),
     );
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
     await screen.findByTestId('notification-row-2');
     const [first, second] = swipeables;
 
@@ -276,7 +278,7 @@ describe('NotificationsScreen', () => {
 
   test('알림이 없으면 빈 화면 문구를 보인다', async () => {
     mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([]));
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     expect(await screen.findByText('아직 알림이 없어요')).toBeOnTheScreen();
     expect(mockReadAll).not.toHaveBeenCalled();
@@ -284,7 +286,7 @@ describe('NotificationsScreen', () => {
 
   test('불러오지 못하면 다시 시도할 수 있다', async () => {
     mockGetNotifications.mockRejectedValueOnce(new ApiError(0, 'NETWORK', 'network'));
-    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await render(<NotificationsScreen onBack={jest.fn()} />);
 
     expect(await screen.findByRole('button', { name: '다시 시도' })).toBeOnTheScreen();
   });
@@ -292,7 +294,7 @@ describe('NotificationsScreen', () => {
   test('뒤로 가기 버튼', async () => {
     mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([]));
     const onBack = jest.fn();
-    await render(<NotificationsScreen myUserId={1} onBack={onBack} />);
+    await render(<NotificationsScreen onBack={onBack} />);
 
     await userEvent.press(screen.getByRole('button', { name: '뒤로 가기' }));
     expect(onBack).toHaveBeenCalled();

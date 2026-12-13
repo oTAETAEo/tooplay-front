@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -60,6 +60,8 @@ type PostDetailScreenProps = {
    * 피드에는 같은 글의 경로가 있다. 피드 캐시는 라우트 파일이 꺼내 준다
    */
   fallbackMap?: PostDetail['map'];
+  /** 글이 다 들어온 뒤 그 위에 댓글 시트를 한 번 띄운다(댓글 알림으로 열 때) */
+  openComments?: boolean;
   onBack: () => void;
 };
 
@@ -71,6 +73,7 @@ export function PostDetailScreen({
   postId,
   onLikedChange,
   fallbackMap = null,
+  openComments = false,
   onBack,
 }: PostDetailScreenProps) {
   const { t } = useTranslation();
@@ -147,6 +150,17 @@ export function PostDetailScreen({
   const authorId = post?.author?.id;
   const transitionDone = useAfterTransition();
   const chartCount = useStaggeredCount(channels.length, transitionDone);
+
+  // 댓글 알림으로 열었으면 화면이 다 들어오고 글을 받은 뒤 댓글 시트를 한 번 띄운다.
+  // 넘어가는 중에 시트를 쌓으면 두 화면 전환이 겹친다. 글쓴이는 받은 글에서 넘긴다(내 글이면 지우기 권한)
+  const commentsOpened = useRef(false);
+  const loadedPostId = post?.id;
+  const authorName = post?.author?.nickname;
+  useEffect(() => {
+    if (!openComments || commentsOpened.current || !transitionDone || loadedPostId == null) return;
+    commentsOpened.current = true;
+    openPostComments({ postId: loadedPostId, authorId, authorName });
+  }, [openComments, transitionDone, loadedPostId, authorId, authorName]);
 
   if (detail.isPending) return withBack(<LoadingView />);
   // 이미 받은 글이 있으면 백그라운드 새로고침이 실패해도 화면을 그대로 둔다. 글이 없을 때만 에러 화면이다

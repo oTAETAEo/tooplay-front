@@ -12,7 +12,8 @@ function toId(value: string | undefined) {
 }
 
 export default function PostDetailRoute() {
-  const { postId } = useLocalSearchParams<{ postId: string }>();
+  // comments=1이면 글 상세가 다 들어온 뒤 댓글 시트를 띄운다(댓글 알림, shared/lib/post-routes의 useOpenPost)
+  const { postId, comments } = useLocalSearchParams<{ postId: string; comments?: string }>();
   const queryClient = useQueryClient();
   const id = toId(postId);
 
@@ -28,6 +29,7 @@ export default function PostDetailRoute() {
       // 글 상세는 홈 기능을 모른다. 피드의 좋아요 표시는 여기서 이어 준다
       onLikedChange={(postId, liked) => setFeedLiked(queryClient, postId, liked)}
       fallbackMap={fallbackMap}
+      openComments={comments === '1'}
       onBack={() => router.back()}
     />
   );
