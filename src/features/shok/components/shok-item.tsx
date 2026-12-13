@@ -14,13 +14,19 @@ import { ShokAuthor } from './shok-author';
 import { ShokMedia } from './shok-media';
 
 /** 아래 글자 왼쪽 여백. 시안(60px ÷ 2.5 = 24)보다 화면 왼쪽에 붙였다(사용자 결정, 2026-12-12) */
-const TEXT_LEFT = 12;
+export const TEXT_LEFT = 12;
 /** 시안 오른쪽 버튼, 팔로우 버튼의 오른쪽 여백 41px ÷ 2.5 */
-const RIGHT = 16;
+export const RIGHT = 16;
 /** 본문(과 기록 줄) 아래 여백 */
-const BOTTOM = 24;
+export const BOTTOM = 24;
+/** 오른쪽 버튼 줄과 아래 글자 묶음 사이 */
+export const OVERLAY_GAP = 24;
+/** 작성자 줄, 제목·본문, 기록 줄 사이 */
+export const INFO_GAP = 10;
+/** 제목과 본문 사이 */
+export const TEXT_GAP = 4;
 /** 글자가 읽히도록 아래에서부터 까는 그라데이션 높이(아이템 높이 비율) */
-const SCRIM_RATIO = 0.5;
+export const SCRIM_RATIO = 0.5;
 
 type ShokItemProps = {
   post: ShokPost;
@@ -169,8 +175,8 @@ const styles = StyleSheet.create({
   // 줄어들 때 둥근 모서리 밖으로 미디어가 삐져나오지 않게 자른다
   frame: { overflow: 'hidden' },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  overlay: { position: 'absolute', left: 0, right: 0, gap: 24 },
+  overlay: { position: 'absolute', left: 0, right: 0, gap: OVERLAY_GAP },
   actions: { alignItems: 'flex-end', paddingRight: RIGHT },
-  info: { paddingLeft: TEXT_LEFT, paddingRight: RIGHT, gap: 10 },
-  texts: { gap: 4 },
+  info: { paddingLeft: TEXT_LEFT, paddingRight: RIGHT, gap: INFO_GAP },
+  texts: { gap: TEXT_GAP },
 });

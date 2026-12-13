@@ -339,6 +339,38 @@ describe('ShokScreen', () => {
     });
   });
 
+  test('처음 불러오는 동안 잠깐은 비워 두었다가, 길어지면 글 배치를 닮은 뼈대를 보인다', async () => {
+    mockGetShokFeed.mockReturnValue(new Promise<ShokFeedPage>(() => undefined));
+    await renderLaidOut();
+
+    // 바로 오는 경우에 뼈대가 번쩍이지 않도록 잠깐은 아무것도 그리지 않는다
+    expect(screen.queryByTestId('shok-skeleton')).toBeNull();
+    const skeleton = await screen.findByTestId('shok-skeleton');
+    // 화면 낭독기에는 뼈대 하나하나가 아니라 "불러오는 중" 하나로 읽힌다
+    expect(skeleton).toHaveAccessibleName('불러오는 중');
+    expect(skeleton).toHaveProp('accessibilityRole', 'progressbar');
+  });
+
+  test('곧바로 받으면 뼈대 없이 글을 보인다', async () => {
+    mockGetShokFeed.mockResolvedValueOnce(makeShokPage([makeShokPost({ id: 1 })]));
+    await renderLaidOut();
+
+    expect(await screen.findByTestId('shok-feed')).toBeOnTheScreen();
+    expect(screen.queryByTestId('shok-skeleton')).toBeNull();
+  });
+
+  test('뼈대가 보인 뒤 글이 오면 뼈대를 걷고 글을 보인다', async () => {
+    let resolvePage: (page: ShokFeedPage) => void = () => undefined;
+    mockGetShokFeed.mockReturnValueOnce(new Promise((resolve) => (resolvePage = resolve)));
+    await renderLaidOut();
+    await screen.findByTestId('shok-skeleton');
+
+    await act(async () => resolvePage(makeShokPage([makeShokPost({ id: 1 })])));
+
+    expect(await screen.findByTestId('shok-feed')).toBeOnTheScreen();
+    expect(screen.queryByTestId('shok-skeleton')).toBeNull();
+  });
+
   test('글이 없으면 빈 화면을 보여 준다', async () => {
     mockGetShokFeed.mockResolvedValueOnce(makeShokPage([]));
     await renderLaidOut();

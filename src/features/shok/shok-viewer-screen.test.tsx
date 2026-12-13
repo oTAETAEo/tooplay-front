@@ -215,7 +215,9 @@ describe('ShokViewerScreen', () => {
     const client = createClient();
     await renderViewer(client, { postId: 9 });
 
-    expect(screen.getByLabelText('불러오는 중')).toBeOnTheScreen();
+    // 받는 동안 쇽 탭처럼 글 배치를 닮은 뼈대를 보인다(바로 오면 보이지 않도록 잠깐 기다린 뒤)
+    expect(screen.queryByTestId('shok-skeleton')).toBeNull();
+    expect(await screen.findByLabelText('불러오는 중')).toHaveProp('testID', 'shok-skeleton');
     await act(async () => resolvePage(tilePage([1, 2], true)));
 
     const list = await layOut();
@@ -274,6 +276,24 @@ describe('ShokViewerScreen', () => {
     expect(preview.props.source).toEqual([
       expect.objectContaining({ uri: 'https://cdn.test/2.jpg' }),
     ]);
+    // 길어지면 미리보기는 그대로 두고 그 위에 글자·버튼 뼈대를 겹친다
+    expect(await screen.findByTestId('shok-skeleton')).toBeOnTheScreen();
+    expect(screen.getByTestId('shok-viewer-preview')).toBeOnTheScreen();
+  });
+
+  test('글 내용이 오면 뼈대를 걷고 글을 그린다', async () => {
+    let resolvePost: (post: ShokPost) => void = () => undefined;
+    mockGetShokPost.mockReturnValue(new Promise<ShokPost>((resolve) => (resolvePost = resolve)));
+    const client = createClient();
+    seedTiles(client, [2]);
+    await renderViewer(client, { postId: 2 });
+    await layOut();
+    await screen.findByTestId('shok-skeleton');
+
+    await act(async () => resolvePost(shokPost(2)));
+
+    expect(await screen.findByText('제동은옵션')).toBeOnTheScreen();
+    expect(screen.queryByTestId('shok-skeleton')).toBeNull();
   });
 
   test('볼 수 없게 된 글이면 그 자리에 문구를 보인다', async () => {

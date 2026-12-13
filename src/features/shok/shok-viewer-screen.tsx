@@ -13,9 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShokTiles, type ShokTile } from '@/shared/api/shok-tiles';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMediaSheetTop, mediaShrink } from '@/shared/lib/media-sheet';
+import { useSkeletonTiming } from '@/shared/lib/use-skeleton-timing';
 import { useTheme } from '@/shared/theme';
-import { Icon, LoadingView, iconShadow, useToast } from '@/shared/ui';
+import { Icon, iconShadow, useToast } from '@/shared/ui';
 
+import { ShokSkeleton } from './components/shok-skeleton';
 import { ShokViewerPage } from './components/shok-viewer-page';
 import { useRecordShokView } from './queries';
 import { useShokItemActions } from './use-shok-item-actions';
@@ -49,6 +51,7 @@ export function ShokViewerScreen({ postId, keyword, myUserId, onBack }: ShokView
   // 탭 안이 아니라 루트 Stack에 바로 올라간 화면이라 자기 옵션을 바꾼다
   useLightStatusBar(visible, 'self');
   const tiles = useShokTiles({ keyword });
+  const loadingPhase = useSkeletonTiming(tiles.isPending);
   const { height: windowHeight } = useWindowDimensions();
 
   // 댓글 시트가 올라오면 글 위의 버튼과 글자처럼 뒤로 버튼도 흐려진다(shared/lib/media-sheet).
@@ -70,8 +73,10 @@ export function ShokViewerScreen({ postId, keyword, myUserId, onBack }: ShokView
   };
 
   const body = () => {
-    // 캐시에 목록이 없으면(앱을 다시 켠 뒤 등) 첫 페이지를 받는다
-    if (tiles.isPending) return <LoadingView />;
+    // 캐시에 목록이 없으면(앱을 다시 켠 뒤 등) 첫 페이지를 받는다. 그동안 쇽 탭처럼 뼈대를 보인다
+    if (loadingPhase === 'blank') return null;
+    if (loadingPhase === 'skeleton')
+      return <ShokSkeleton key="skeleton" bottomInset={insets.bottom} />;
     if (startIndex >= 0)
       return (
         <ShokViewerFeed
