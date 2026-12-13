@@ -30,6 +30,12 @@ import { DRAG_START } from './chart-pointer';
  */
 const SHEET_FAIL_OFFSET_X: [number, number] = [-DRAG_START, DRAG_START];
 
+/**
+ * 위아래로 이만큼 움직이면 시트 끌기를 시작한다. gesture-handler는 Android에서 failOffsetX만 두고 시작 거리를
+ * 두지 않으면, 곧게 위아래로 끌어도 손짓을 실패로 끝내 시트가 움직이지 않는다(iOS는 괜찮다)
+ */
+const SHEET_ACTIVE_OFFSET_Y: [number, number] = [-DRAG_START, DRAG_START];
+
 /** 화면이 시트를 움직일 때 쓴다. 아래 상태에서 사진·지도를 위로 쓸면 raise()로 중간까지 올린다 */
 export type DetailSheetHandle = { raise: () => void };
 
@@ -114,6 +120,7 @@ export function DetailSheet({
       animatedPosition={sheetTop}
       enableDynamicSizing={false}
       enablePanDownToClose={false}
+      activeOffsetY={SHEET_ACTIVE_OFFSET_Y}
       failOffsetX={SHEET_FAIL_OFFSET_X}
       onChange={handleChange}
       handleComponent={renderHandle}

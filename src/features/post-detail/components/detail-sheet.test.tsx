@@ -75,6 +75,12 @@ describe('DetailSheet', () => {
     expect(screen.getByTestId('bottom-sheet')).toHaveProp('failOffsetX', [-6, 6]);
   });
 
+  test('Android에서 위아래 끌기가 실패하지 않게 위아래 시작 거리도 함께 둔다', async () => {
+    await renderSheet();
+    // gesture-handler는 Android에서 failOffsetX만 두면 곧게 위아래로 끌어도 시트 손짓을 실패로 끝낸다
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('activeOffsetY', [-6, 6]);
+  });
+
   test('아래 상태에서 손잡이를 누르면 중간으로 올라오고 onIndexChange(1)을 부른다', async () => {
     const user = userEvent.setup();
     const onIndexChange = jest.fn();
