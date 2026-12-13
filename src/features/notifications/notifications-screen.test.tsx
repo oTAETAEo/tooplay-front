@@ -11,8 +11,11 @@ import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
+import { formatRelativeTime } from '@/shared/lib/date';
+import { keepTogether } from '@/shared/lib/keep-together';
 import { notificationKeys } from '@/shared/api/notifications';
 import { setupI18n } from '@/shared/i18n';
+import { colors } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
 import { deleteNotification, getNotifications, readAllNotifications } from './api';
@@ -274,6 +277,55 @@ describe('NotificationsScreen', () => {
     await act(async () => second?.props.onSwipeableOpenStartDrag?.('left'));
     expect(first?.close).toHaveBeenCalledTimes(1);
     expect(second?.close).not.toHaveBeenCalled();
+  });
+
+  test('닫힌 줄은 오른쪽으로 끌어도 밀기가 시작되지 않아 왼쪽 가장자리 뒤로 가기를 막지 않는다', async () => {
+    mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([makeNotification({ id: 1 })]));
+    await render(<NotificationsScreen onBack={jest.fn()} />);
+    await screen.findByTestId('notification-row-1');
+    const [row] = swipeables;
+
+    // 닫혀 있으면 오른쪽 끌기로는 밀기가 시작되지 않는다
+    expect(row?.props.dragOffsetFromLeft).toBe(Number.MAX_SAFE_INTEGER);
+
+    // 열린 줄은 오른쪽으로 끌어 닫을 수 있다
+    await act(async () => row?.props.onSwipeableOpenStartDrag?.('left'));
+    expect(row?.props.dragOffsetFromLeft).toBeLessThan(20);
+
+    await act(async () => row?.props.onSwipeableClose?.('right'));
+    expect(row?.props.dragOffsetFromLeft).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  test('다른 줄을 밀어 먼저 열린 줄이 닫히기 시작하면 회색 카드도 바로 없어진다', async () => {
+    mockGetNotifications.mockResolvedValueOnce(
+      makeNotificationPage([makeNotification({ id: 1 }), makeNotification({ id: 2 })]),
+    );
+    await render(<NotificationsScreen onBack={jest.fn()} />);
+    const firstRow = await screen.findByTestId('notification-row-1');
+    const [first, second] = swipeables;
+
+    await act(async () => first?.props.onSwipeableOpenStartDrag?.('left'));
+    expect(firstRow).toHaveStyle({ backgroundColor: colors.light.surfaceSubtle });
+
+    // 닫는 애니메이션이 끝나기(onSwipeableClose) 전에 바탕이 돌아간다
+    await act(async () => second?.props.onSwipeableOpenStartDrag?.('left'));
+    expect(firstRow).not.toHaveStyle({ backgroundColor: colors.light.surfaceSubtle });
+    expect(firstRow).toHaveStyle({ borderTopRightRadius: 0 });
+  });
+
+  test('시간은 줄 끝에서 가운데가 끊기지 않고, 한국어 문장은 단어 단위로 줄이 바뀐다', async () => {
+    const createdAt = daysAgo(3);
+    mockGetNotifications.mockResolvedValueOnce(
+      makeNotificationPage([makeNotification({ id: 1, createdAt })]),
+    );
+    await render(<NotificationsScreen onBack={jest.fn()} />);
+
+    const message = await screen.findByTestId('notification-message-1');
+    expect(message).toHaveProp('lineBreakStrategyIOS', 'hangul-word');
+    // 시간 앞의 띄어쓰기에서만 줄이 바뀔 수 있다. 시간은 통째로 다음 줄로 넘어간다
+    expect(
+      screen.getByText(` ${keepTogether(formatRelativeTime(createdAt))}`, { normalizer: (s) => s }),
+    ).toBeOnTheScreen();
   });
 
   test('알림이 없으면 빈 화면 문구를 보인다', async () => {

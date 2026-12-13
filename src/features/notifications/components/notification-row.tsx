@@ -16,21 +16,23 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { formatRelativeTime } from '@/shared/lib/date';
+import { keepTogether } from '@/shared/lib/keep-together';
 import { fontFamily, radius, useTheme } from '@/shared/theme';
 import { AppText, Icon } from '@/shared/ui';
 
 import type { NotificationView } from '../presentation';
 import type { AppNotification } from '../types';
+import { deleteButtonScale } from './delete-action-motion';
 import { NotificationAvatar } from './notification-avatar';
 
 /** 오른쪽 글 썸네일 한 변. 인스타그램 캡처(3배, 폭 924px)에서 약 120px을 360pt 폭으로 옮긴 값 */
 const THUMBNAIL_SIZE = 44;
 /**
- * 문장 글자 크기. 인스타그램 알림 캡처(폭 428pt 기기)에서 잰 글자 높이에 맞춘 값.
- * 영문 x높이 6.5pt(SF 12pt)와 한글 높이 10.3pt에, Pretendard 12pt(x높이 6.4pt, 한글 10.7pt)가 가장 가깝다.
- * 굵기도 인스타그램처럼 문장은 Regular, 닉네임은 SemiBold, 시간은 같은 크기의 보조 글자로 둔다.
+ * 문장 글자 크기. 인스타그램 알림 캡처(폭 428pt 기기)에서 잰 글자 높이에는 Pretendard 12pt가 가장 가까웠지만
+ * (영문 x높이 6.5pt, 한글 10.3pt), 화면에서 읽기에 작아 1pt 키웠다(2026-12-13 사용자 요청).
+ * 굵기는 인스타그램처럼 문장은 Regular, 닉네임은 SemiBold, 시간은 같은 크기의 보조 글자로 둔다.
  */
-const MESSAGE_FONT_SIZE = 12;
+const MESSAGE_FONT_SIZE = 13;
 /** 휴지통 버튼. 인스타그램 밀기 캡처(3배 원본)에서 132px 정사각형(44pt), 모서리 약 12pt */
 const DELETE_BUTTON_SIZE = 44;
 /** 줄과 휴지통 사이, 휴지통과 화면 오른쪽 끝 사이. 같은 캡처에서 48px(16pt) */
@@ -50,6 +52,17 @@ const FULL_SWIPE_RATIO = 0.5;
 const COLLAPSE_MS = 250;
 /** 문장 줄 수 제한. 인스타그램처럼 길면 셋째 줄에서 자른다 */
 const MAX_LINES = 3;
+/**
+ * 열린 줄을 오른쪽으로 끌어 닫기 시작하는 거리(RNGH 기본값). 닫힌 줄은 오른쪽으로 끌어도 밀기를 시작하지 않아
+ * 왼쪽 가장자리에서 끄는 뒤로 가기에 양보한다(인스타그램처럼). 줄은 왼쪽으로만 열리니 닫힌 줄의 오른쪽 끌기는 쓸 데가 없다
+ */
+const OPEN_ROW_DRAG_OFFSET = 10;
+const CLOSED_ROW_DRAG_OFFSET = Number.MAX_SAFE_INTEGER;
+/**
+ * 누름 표시를 늦추는 시간. 뒤로 가기나 목록 스크롤처럼 끌기로 이어지는 손가락에 줄이 잠깐 회색으로
+ * 눌려 보이지 않게, iOS 목록처럼 잠깐 기다렸다가 표시한다. 짧게 톡 누르면 바로 눌림으로 처리된다
+ */
+const PRESS_HIGHLIGHT_DELAY_MS = 100;
 
 type NotificationRowProps = {
   item: AppNotification;
@@ -103,7 +116,11 @@ export function NotificationRow({
         ? colors.notificationUnread
         : colors.surface;
 
-  const closeRow = useCallback(() => swipeRef.current?.close(), []);
+  // 다른 줄을 밀어 이 줄을 닫을 때는 닫는 애니메이션을 기다리지 않고 회색 카드부터 되돌린다
+  const closeRow = useCallback(() => {
+    setSwiping(false);
+    swipeRef.current?.close();
+  }, []);
 
   const handleArmedChange = useCallback((armed: boolean) => {
     armedRef.current = armed;
@@ -140,6 +157,7 @@ export function NotificationRow({
         rightThreshold={ACTION_WIDTH / 2}
         overshootRight
         enabled={!removing}
+        dragOffsetFromLeft={swiping ? OPEN_ROW_DRAG_OFFSET : CLOSED_ROW_DRAG_OFFSET}
         onSwipeableOpenStartDrag={() => {
           setSwiping(true);
           onSwipeStart?.(closeRow);
@@ -148,6 +166,8 @@ export function NotificationRow({
           setSwiping(true);
           if (armedRef.current) startRemove();
         }}
+        // 닫히기 시작하면(손을 뗀 순간) 회색 카드를 되돌린다. 닫힘이 다 끝난 뒤(onSwipeableClose)까지 남기지 않는다
+        onSwipeableWillClose={() => setSwiping(false)}
         onSwipeableClose={() => setSwiping(false)}
         renderRightActions={(_progress, translation) => (
           <DeleteAction
@@ -177,6 +197,7 @@ export function NotificationRow({
           }}
           disabled={!onPress}
           onPress={onPress}
+          unstable_pressDelay={PRESS_HIGHLIGHT_DELAY_MS}
           onPressIn={() => setPressed(true)}
           onPressOut={() => setPressed(false)}
           style={[
@@ -193,7 +214,13 @@ export function NotificationRow({
           ]}
         >
           <NotificationAvatar kind={view.kind} uri={view.avatarUri} ringColor={background} />
-          <AppText numberOfLines={MAX_LINES} style={[styles.text, styles.message]}>
+          <AppText
+            testID={`notification-message-${item.id}`}
+            numberOfLines={MAX_LINES}
+            // 한국어 문장을 글자 단위가 아니라 단어 단위로 줄 바꾼다(iOS)
+            lineBreakStrategyIOS="hangul-word"
+            style={[styles.text, styles.message]}
+          >
             {view.serverMessage ?? (
               <Trans
                 i18nKey={view.messageKey}
@@ -204,7 +231,8 @@ export function NotificationRow({
               />
             )}
             <AppText tone="secondary" style={styles.message}>
-              {t('notifications.timeSuffix', { time })}
+              {/* 시간은 줄 끝에 걸려도 가운데에서 끊기지 않고 통째로 다음 줄로 넘어간다 */}
+              {t('notifications.timeSuffix', { time: keepTogether(time) })}
             </AppText>
           </AppText>
           {view.thumbnailUri ? (
@@ -234,7 +262,10 @@ type DeleteActionProps = {
   onArmedChange: (armed: boolean) => void;
 };
 
-/** 줄을 밀면 오른쪽에 나오는 휴지통. 버튼 폭보다 더 밀면 그만큼 왼쪽으로 늘어난다 */
+/**
+ * 줄을 밀면 오른쪽에 나오는 휴지통. 제자리에서 작게 시작해 밀린 거리만큼 커지며 앞으로 나오고(인스타그램처럼),
+ * 버튼 폭보다 더 밀면 그만큼 왼쪽으로 늘어난다
+ */
 function DeleteAction({
   translation,
   removing,
@@ -259,6 +290,7 @@ function DeleteAction({
       removing.value === 1
         ? rowWidth - DELETE_GAP * 2
         : Math.max(DELETE_BUTTON_SIZE, -translation.value - DELETE_GAP * 2),
+    transform: [{ scale: removing.value === 1 ? 1 : deleteButtonScale(-translation.value) }],
   }));
 
   return (
