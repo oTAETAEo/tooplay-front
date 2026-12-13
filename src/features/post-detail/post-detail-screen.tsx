@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/shared/api/client';
@@ -12,7 +12,7 @@ import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { useAppActive } from '@/shared/lib/use-app-active';
 import { useLeaveWhenPostRemoved } from '@/shared/lib/use-leave-when-post-removed';
-import { layout, radius, useTheme } from '@/shared/theme';
+import { layout, useTheme } from '@/shared/theme';
 import {
   AppText,
   ErrorView,
@@ -37,7 +37,6 @@ import {
   mapBottomInset,
   SHEET_INDEX,
   sheetSnapPoints,
-  stripOpacity,
   type SheetIndex,
 } from './media-sheet-layout';
 
@@ -88,10 +87,6 @@ export function PostDetailScreen({
   const [sheetIndex, setSheetIndex] = useState<SheetIndex>(SHEET_INDEX.mid);
   // 상태 표시줄 + 뒤로 가기 줄. 시트를 끝까지 올려도 이 아래에서 멈춰 뒤로 가기 버튼이 본문을 가리지 않는다
   const topReserve = insets.top + BACK_SIZE + 2 * BACK_TOP_GAP;
-  // 시트가 위에 닿으면 그 위를 바탕색으로 덮고, 내려가면 뒤의 지도·사진이 보이게 걷는다
-  const topStripStyle = useAnimatedStyle(() => ({
-    opacity: stripOpacity(sheetTop.value, topReserve),
-  }));
   // 그래프를 끌어 값을 보는 동안 시트와 본문이 위아래로 움직이지 않게 한다
   const [chartScrubbing, setChartScrubbing] = useState(false);
   const handleChartScrubbing = useCallback(
@@ -295,17 +290,7 @@ export function PostDetailScreen({
           videoActive={videoActive}
         />
       </View>
-      {/* 시트가 위까지 올라가면 뒤로 가기 줄을 바탕색으로 덮는다. 시트 뒤에 깔고 둥근 모서리만큼 더 내려
-          모서리 틈으로 지도·사진이 비치지 않게 한다(본문은 시트 안에서만 그려지니 띠가 시트 뒤에 있어도 된다) */}
-      <Animated.View
-        testID="status-strip"
-        pointerEvents="none"
-        style={[
-          styles.statusStrip,
-          { height: topReserve + radius.lg, backgroundColor: colors.surface },
-          topStripStyle,
-        ]}
-      />
+      {/* 위쪽 띠를 두지 않는다. 시트를 끝까지 올려도 상태 표시줄과 뒤로 가기 줄 뒤로 지도·사진(동영상은 멈춘 장면)이 보인다 */}
       <DetailSheet
         snapPoints={snapPoints}
         sheetTop={sheetTop}
