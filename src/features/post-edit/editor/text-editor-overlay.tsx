@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
@@ -153,7 +153,20 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
   const fontSize = textFontSize(style, width);
   const ink = { light: colors.mediaText, dark: colors.mediaTextBlack };
   const inputColor = style.background ? readableTextOn(style.color, ink) : style.color;
-  const padX = style.background ? fontSize * BACKGROUND_PAD_X : 0;
+  // 글자가 없으면 배경을 켜도 빈 상자를 그리지 않는다(첫 글자를 치면 바로 보인다)
+  const showBackground = style.background && text.length > 0;
+  const padX = showBackground ? fontSize * BACKGROUND_PAD_X : 0;
+  // iOS(RN 0.88)는 떠 있는 입력창의 글자색·글꼴·크기 바꾸기를 이미 쓴 글자에 그리지 않아, 바뀌면 새로 그린다
+  // (크기는 막대를 끄는 동안 너무 자주 새로 그리지 않게 5% 단위로)
+  const inputKey = `${inputColor}|${spec.native}|${style.background}|${Math.round(style.size * 20)}`;
+
+  // 키보드 탭이면 입력창이 키보드를 잡는다. 새로 그린 입력창은 autoFocus로 잡으면 앞 입력창이 사라지며
+  // 키보드를 내려 버려서, 다음 프레임에 잡는다
+  useEffect(() => {
+    if (tab !== 'keyboard') return;
+    const frame = requestAnimationFrame(() => input.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [inputKey, tab]);
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -184,16 +197,13 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
             },
           ]}
         >
-          {/* iOS(RN 0.88)는 떠 있는 입력창의 글자색·글꼴·크기 바꾸기를 이미 쓴 글자에 그리지 않아, 바뀌면 새로 그린다
-              (크기는 막대를 끄는 동안 너무 자주 새로 그리지 않게 5% 단위로). 글자는 value로 들고 있고,
-              키보드 탭일 때만 autoFocus로 키보드를 다시 잡는다 */}
+          {/* 글자는 value로 들고 있어 새로 그려도 남는다 */}
           <TextInput
-            key={`${inputColor}|${spec.native}|${style.background}|${Math.round(style.size * 20)}`}
+            key={inputKey}
             ref={input}
             value={text}
             onChangeText={setText}
             onFocus={() => setTab('keyboard')}
-            autoFocus={tab === 'keyboard'}
             multiline
             // 녹화처럼 빈 입력창에는 안내 글 없이 커서만 보인다. 스크린 리더는 이름으로 읽는다
             accessibilityLabel={t('postEdit.editor.text.placeholder')}
@@ -208,7 +218,7 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
                 maxWidth: width * TEXT_WRAP_RATIO + padX * 2,
                 paddingHorizontal: padX,
                 borderRadius: fontSize * BACKGROUND_RADIUS,
-                backgroundColor: style.background ? style.color : 'transparent',
+                backgroundColor: showBackground ? style.color : 'transparent',
               },
             ]}
           />
