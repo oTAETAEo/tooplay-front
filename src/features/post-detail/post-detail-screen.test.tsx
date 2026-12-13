@@ -333,18 +333,17 @@ describe('PostDetailScreen', () => {
   });
 
   describe('상태 표시줄 배경 띠', () => {
-    test('맨 위 영역(지도나 사진)이 있으면 시트가 위까지 올라갔을 때만 띠가 있다', async () => {
+    test('맨 위 영역(지도나 사진)이 있으면 띠는 상태 표시줄과 뒤로 가기 줄을 덮고, 시트가 중간이면 투명하다', async () => {
       mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
       await renderScreenWithInsets();
       await screen.findByText('Great Ride!');
 
-      expect(screen.queryByTestId('status-strip')).toBeNull();
-      await settleSheet(2);
-      expect(screen.getByTestId('status-strip')).toHaveStyle({ height: INSET_TOP });
-      await settleSheet(1);
-      expect(screen.queryByTestId('status-strip')).toBeNull();
-      await settleSheet(0);
-      expect(screen.queryByTestId('status-strip')).toBeNull();
+      // 상태 표시줄 + 뒤로 가기 줄(위 8 + 지름 40 + 아래 8) + 시트 둥근 모서리(radius.lg 20). 시트 뒤에 깔려
+      // 모서리 틈으로 지도·사진이 비치지 않는다. 시트가 위에 닿을 때 보이는 것은 media-sheet-layout의 stripOpacity
+      expect(screen.getByTestId('status-strip')).toHaveStyle({
+        height: INSET_TOP + 56 + 20,
+        opacity: 0,
+      });
     });
 
     test('맨 위 영역이 없으면 처음부터 띠가 있고, 뒤로 가기 버튼 자리만큼 비워 둔다', async () => {
@@ -381,7 +380,7 @@ describe('PostDetailScreen', () => {
     expect(screen.queryByTestId('hero-spacer')).toBeNull();
   });
 
-  test('시트 높이는 아래(손잡이), 중간(4:5 아래), 위(상태 표시줄 아래)다', async () => {
+  test('시트 높이는 아래(손잡이), 중간(4:5 아래), 위(뒤로 가기 줄 아래)다', async () => {
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
     await renderScreenWithInsets();
     await screen.findByText('Great Ride!');
@@ -391,7 +390,8 @@ describe('PostDetailScreen', () => {
       // 손잡이 29 + 홈 표시줄 34
       29 + 34,
       height - Math.round(width * 1.25),
-      height - INSET_TOP,
+      // 위에서도 뒤로 가기 버튼(위 8 + 지름 40 + 아래 8)이 본문을 가리지 않는다
+      height - (INSET_TOP + 56),
     ]);
     expect(screen.getByTestId('bottom-sheet')).toHaveProp('index', 1);
   });
@@ -440,7 +440,7 @@ describe('PostDetailScreen', () => {
     expect(paddingBottom()).toBe(snapPoints[1] + 48);
   });
 
-  test('그래프를 끌어 값을 보는 동안은 시트와 본문이 움직이지 않는다', async () => {
+  test('그래프를 끌어 값을 보는 동안은 본문이 스크롤되지 않는다(시트는 옆 손짓을 받지 않는다)', async () => {
     mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
     await renderScreen();
     await waitFor(() => expect(screen.getAllByTestId('chart-pointer')).toHaveLength(5));
@@ -453,14 +453,12 @@ describe('PostDetailScreen', () => {
       nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
     });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
-    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableContentPanningGesture', false);
     // 같은 시점의 값을 모든 그래프가 함께 보여 준다
     expect(screen.getAllByTestId('chart-value')).toHaveLength(5);
     await fireEvent(area, 'responderRelease', {
       nativeEvent: { locationX: 100, locationY: 50, pageX: 100, pageY: 50 },
     });
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
-    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableContentPanningGesture', true);
   });
 
   // 그래프 순서: 파워, 심박수, 속도, 케이던스, 고도(각 점 5개)

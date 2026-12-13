@@ -8,14 +8,19 @@ import { DetailSheet } from './detail-sheet';
 
 const SNAP_POINTS: [number, number, number] = [59, 371, 812];
 const sheetTop = { value: 503 } as SharedValue<number>;
+/** 아래 상태의 시트 윗변(화면 874 - 아래 높이 63) */
+const PEEK_TOP = 811;
 
 beforeAll(() => setupI18n('ko'));
 
-function renderSheet(props: { locked?: boolean; onIndexChange?: jest.Mock } = {}) {
+function renderSheet(
+  props: { locked?: boolean; onIndexChange?: jest.Mock; sheetTop?: SharedValue<number> } = {},
+) {
   return render(
     <DetailSheet
       snapPoints={SNAP_POINTS}
-      sheetTop={sheetTop}
+      sheetTop={props.sheetTop ?? sheetTop}
+      peekTop={PEEK_TOP}
       onIndexChange={props.onIndexChange ?? jest.fn()}
       locked={props.locked ?? false}
     >
@@ -36,18 +41,30 @@ describe('DetailSheet', () => {
     expect(screen.getByText('본문')).toBeOnTheScreen();
   });
 
-  test('잠그면 끌기와 스크롤을 막는다', async () => {
+  test('잠그면 본문 스크롤만 막고, 시트 끌기 설정은 바꾸지 않는다', async () => {
     const { rerender } = await renderSheet();
-    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableContentPanningGesture', true);
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', true);
 
     await rerender(
-      <DetailSheet snapPoints={SNAP_POINTS} sheetTop={sheetTop} onIndexChange={jest.fn()} locked>
+      <DetailSheet
+        snapPoints={SNAP_POINTS}
+        sheetTop={sheetTop}
+        peekTop={PEEK_TOP}
+        onIndexChange={jest.fn()}
+        locked
+      >
         <AppText>본문</AppText>
       </DetailSheet>,
     );
-    expect(screen.getByTestId('bottom-sheet')).toHaveProp('enableContentPanningGesture', false);
     expect(screen.getByTestId('detail-scroll')).toHaveProp('scrollEnabled', false);
+    // 이 설정이 바뀌면 gorhom이 본문 손짓을 새로 만들며 본문을 다시 그려, 끄던 그래프가 손 뗌을 놓친다
+    expect(screen.getByTestId('bottom-sheet').props.enableContentPanningGesture).toBeUndefined();
+  });
+
+  test('옆으로 먼저 움직인 손짓(그래프 값 보기)은 시트가 받지 않는다', async () => {
+    await renderSheet();
+    // 그래프가 값 보기를 시작하는 가로 거리(chart-pointer의 DRAG_START)와 같다
+    expect(screen.getByTestId('bottom-sheet')).toHaveProp('failOffsetX', [-6, 6]);
   });
 
   test('아래 상태에서 손잡이를 누르면 중간으로 올라오고 onIndexChange(1)을 부른다', async () => {
@@ -62,5 +79,15 @@ describe('DetailSheet', () => {
     await user.press(screen.getByRole('button', { name: '기록 보기' }));
     expect(onIndexChange).toHaveBeenLastCalledWith(1);
     expect(screen.queryByRole('button', { name: '기록 보기' })).toBeNull();
+  });
+
+  test('아래 상태에서는 본문을 감춰 손잡이만 보인다', async () => {
+    await renderSheet({ sheetTop: { value: PEEK_TOP } as SharedValue<number> });
+    expect(screen.getByTestId('detail-body')).toHaveStyle({ opacity: 0 });
+  });
+
+  test('중간 높이에서는 본문이 다 보인다', async () => {
+    await renderSheet();
+    expect(screen.getByTestId('detail-body')).toHaveStyle({ opacity: 1 });
   });
 });

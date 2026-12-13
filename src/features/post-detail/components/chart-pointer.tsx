@@ -4,7 +4,7 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 /** 움직이지 않고 이만큼 누르고 있으면 그 자리 값을 보여 준다(ms) */
 const HOLD_MS = 150;
 /** 옆으로 이만큼 움직이면 기다리지 않고 바로 값을 보여 준다(pt) */
-const DRAG_START = 6;
+export const DRAG_START = 6;
 /** 표시 점 지름(pt) */
 const DOT_SIZE = 8;
 

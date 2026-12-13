@@ -20,19 +20,23 @@ export const SHEET_HANDLE_HEIGHT = GRABBER_TOP_GAP + GRABBER_HEIGHT + GRABBER_BO
 /** 지도·사진 바꾸기 버튼(post-hero.tsx)의 한 변과, 시트 윗변에서 띄우는 거리 */
 const TOGGLE_SIZE = 40;
 const TOGGLE_MARGIN = 12;
+/** 시트가 아래 상태에서 이만큼 올라오는 동안 본문이 나타난다. 아래 상태에서는 손잡이만 보이게 한다 */
+const BODY_FADE_DISTANCE = 80;
+/** 시트가 위 상태에서 이만큼 내려가는 동안 위쪽 띠가 사라진다 */
+const STRIP_FADE_DISTANCE = 40;
 
 type SnapInput = {
   /** 시트를 담은 화면 높이 */
   containerHeight: number;
   /** 맨 위 사진 칸 높이(가로 × 1.25). 중간 높이에서 시트 윗변이 여기에 온다 */
   heroHeight: number;
-  /** 상태 표시줄 높이. 위로 올려도 그 아래에서 멈춘다 */
+  /** 위로 올려도 남겨 두는 높이(상태 표시줄 + 뒤로 가기 줄). 시트는 그 아래에서 멈춘다 */
   topInset: number;
   /** 홈 표시줄 높이. 아래로 내려도 손잡이가 그 위에 보인다 */
   bottomInset: number;
 };
 
-/** 시트 높이(화면 아래에서 잰 값). [아래(손잡이만), 중간(지금 화면), 위(상태 표시줄 아래까지)] */
+/** 시트 높이(화면 아래에서 잰 값). [아래(손잡이만), 중간(지금 화면), 위(뒤로 가기 줄 아래까지)] */
 export function sheetSnapPoints({
   containerHeight,
   heroHeight,
@@ -67,4 +71,25 @@ export function toggleTop(sheetTop: number): number {
  */
 export function mapBottomInset(index: SheetIndex, snapPoints: [number, number, number]): number {
   return snapPoints[Math.min(index, SHEET_INDEX.mid)];
+}
+
+/** 0~1로 자른다 */
+function clamp01(value: number): number {
+  'worklet';
+  return Math.min(1, Math.max(0, value));
+}
+
+/** 본문 불투명도. 아래 상태(시트 윗변 = peekTop)에서 0, 그보다 80 올라오면 1이다 */
+export function bodyOpacity(sheetTop: number, peekTop: number): number {
+  'worklet';
+  return clamp01((peekTop - sheetTop) / BODY_FADE_DISTANCE);
+}
+
+/**
+ * 위쪽 띠(상태 표시줄 + 뒤로 가기 줄을 덮는 바탕색) 불투명도. 위 상태(시트 윗변 = fullTop)에서 1,
+ * 그보다 40 내려가면 0이다. 위에서는 본문이 그 밑으로 지나가고, 내려가면 뒤의 지도·사진이 보여야 한다
+ */
+export function stripOpacity(sheetTop: number, fullTop: number): number {
+  'worklet';
+  return clamp01(1 - (sheetTop - fullTop) / STRIP_FADE_DISTANCE);
 }

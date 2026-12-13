@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/shared/api/client';
@@ -12,7 +12,7 @@ import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { useAppActive } from '@/shared/lib/use-app-active';
 import { useLeaveWhenPostRemoved } from '@/shared/lib/use-leave-when-post-removed';
-import { layout, useTheme } from '@/shared/theme';
+import { layout, radius, useTheme } from '@/shared/theme';
 import {
   AppText,
   ErrorView,
@@ -37,6 +37,7 @@ import {
   mapBottomInset,
   SHEET_INDEX,
   sheetSnapPoints,
+  stripOpacity,
   type SheetIndex,
 } from './media-sheet-layout';
 
@@ -85,6 +86,12 @@ export function PostDetailScreen({
   // 기록 시트 윗변의 화면 기준 y(gorhom이 매 프레임 쓴다). 처음은 중간 높이라 사진 칸 아래 끝이다
   const sheetTop = useSharedValue(heroHeight);
   const [sheetIndex, setSheetIndex] = useState<SheetIndex>(SHEET_INDEX.mid);
+  // 상태 표시줄 + 뒤로 가기 줄. 시트를 끝까지 올려도 이 아래에서 멈춰 뒤로 가기 버튼이 본문을 가리지 않는다
+  const topReserve = insets.top + BACK_SIZE + 2 * BACK_TOP_GAP;
+  // 시트가 위에 닿으면 그 위를 바탕색으로 덮고, 내려가면 뒤의 지도·사진이 보이게 걷는다
+  const topStripStyle = useAnimatedStyle(() => ({
+    opacity: stripOpacity(sheetTop.value, topReserve),
+  }));
   // 그래프를 끌어 값을 보는 동안 시트와 본문이 위아래로 움직이지 않게 한다
   const [chartScrubbing, setChartScrubbing] = useState(false);
   const handleChartScrubbing = useCallback(
@@ -267,7 +274,7 @@ export function PostDetailScreen({
   const snapPoints = sheetSnapPoints({
     containerHeight: screenHeight,
     heroHeight,
-    topInset: insets.top,
+    topInset: topReserve,
     bottomInset: insets.bottom,
   });
   const sheetFull = sheetIndex === SHEET_INDEX.full;
@@ -288,16 +295,26 @@ export function PostDetailScreen({
           videoActive={videoActive}
         />
       </View>
+      {/* 시트가 위까지 올라가면 뒤로 가기 줄을 바탕색으로 덮는다. 시트 뒤에 깔고 둥근 모서리만큼 더 내려
+          모서리 틈으로 지도·사진이 비치지 않게 한다(본문은 시트 안에서만 그려지니 띠가 시트 뒤에 있어도 된다) */}
+      <Animated.View
+        testID="status-strip"
+        pointerEvents="none"
+        style={[
+          styles.statusStrip,
+          { height: topReserve + radius.lg, backgroundColor: colors.surface },
+          topStripStyle,
+        ]}
+      />
       <DetailSheet
         snapPoints={snapPoints}
         sheetTop={sheetTop}
+        peekTop={screenHeight - snapPoints[SHEET_INDEX.peek]}
         onIndexChange={setSheetIndex}
         locked={chartScrubbing}
       >
         {body}
       </DetailSheet>
-      {/* 시트가 위까지 올라가면 본문이 상태 표시줄 밑으로 지나가니 띠를 깐다 */}
-      {sheetFull && statusStrip}
       {backButton}
     </View>
   );
