@@ -94,8 +94,9 @@ export default function RootLayout() {
           <ToastProvider>
             {/* 새 미디어로 고친 글이 처리 중이면 끝날 때까지 상태를 묻는다(수정 화면은 저장하면 바로 닫힌다) */}
             {signedIn && <PostProcessingWatcher />}
-            {/* 새 운동이 저장됐는지 앱을 열 때, 앞으로 돌아올 때, 홈으로 돌아올 때 확인해 시트를 띄운다(ADR-0014) */}
-            {ready && signedIn && <WorkoutDoneWatcher />}
+            {/* 새 운동이 저장됐는지 앱을 열 때, 앞으로 돌아올 때, 홈으로 돌아올 때 확인해 시트를 띄운다(ADR-0014).
+            시트는 네이티브 모달이라 스플래시(아래 AppSplash) 위에 뜨므로 스플래시가 끝난 뒤에 돈다 */}
+            {ready && signedIn && splashDone && <WorkoutDoneWatcher />}
             {ready && (
               // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
               // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.
