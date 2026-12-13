@@ -6,7 +6,7 @@ import { layout, useTheme } from '@/shared/theme';
 import { AppText, Icon, type IconName } from '@/shared/ui';
 
 import { INITIAL_CROP, type AdjustKey, type EditState } from './edit-state';
-import { EditorSheet } from './editor-sheet';
+import { EditorSheet, type EditorToolSheetProps } from './editor-sheet';
 import { ValueSlider } from './value-slider';
 
 type AdjustTool = 'straighten' | AdjustKey;
@@ -25,18 +25,11 @@ const CIRCLE = 72;
 /** 기울기 범위(도) */
 const MAX_STRAIGHTEN = 45;
 
-type SheetProps = {
-  state: EditState;
-  onChange: (state: EditState) => void;
-  onCancel: () => void;
-  onDone: () => void;
-};
-
 /**
  * 수정: 둥근 도구 줄 → 하나를 누르면 슬라이더. 도구 화면의 취소는 그 도구만 되돌리고 목록으로,
  * 목록의 취소는 시트를 연 뒤 바꾼 것을 모두 되돌린다(부모가 한다).
  */
-export function AdjustSheet({ state, onChange, onCancel, onDone }: SheetProps) {
+export function AdjustSheet({ state, onChange, onCancel, onDone }: EditorToolSheetProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const [active, setActive] = useState<{ tool: AdjustTool; start: EditState } | null>(null);

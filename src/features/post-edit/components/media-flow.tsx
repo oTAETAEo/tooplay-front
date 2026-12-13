@@ -5,7 +5,7 @@ import { Modal } from 'react-native';
 import { ColorSchemeOverride } from '@/shared/theme';
 import { ToastProvider } from '@/shared/ui';
 
-import { confirmDiscard, hasEdits } from '../editor/discard';
+import { confirmDiscardIfEdited } from '../editor/discard';
 import type { EditState } from '../editor/edit-state';
 import { EditorStep } from '../editor/editor-step';
 import type { LibrarySelection } from '../library-selection';
@@ -75,9 +75,7 @@ function FlowBody({ remaining, postId, onClose, onDone, backRef }: FlowBodyProps
     setStep('pick');
   };
   const back =
-    step === 'pick'
-      ? closePick
-      : () => (hasEdits(picked, edits) ? confirmDiscard(t, backToPick) : backToPick());
+    step === 'pick' ? closePick : () => confirmDiscardIfEdited(picked, edits, t, backToPick);
   useLayoutEffect(() => {
     backRef.current = back;
   });

@@ -13,7 +13,7 @@
     "hint": "{{n}}/{{max}} · 長押しでドラッグすると順番を変えられます",
     "count": "{{n}}/{{max}}",
     "add": "写真・動画を追加",
-    "remove": "外す",
+    "removeItem": "{{item}}を外す",
     "item": "{{n}}番目の{{type}}",
     "photo": "写真",
     "video": "動画",

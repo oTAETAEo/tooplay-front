@@ -45,6 +45,8 @@ export function WorkoutSticker({ style, content, frameWidth, fonts, look }: Work
 
   if (style === 'card') {
     const label = Skia.Font(fonts.regular, 11 * unit);
+    const full = Skia.Font(fonts.bold, 20 * unit);
+    const fullSmall = Skia.Font(fonts.regular, 12 * unit);
     const column = size.width / Math.max(1, content.card.length);
     // 칸 사이를 띄우고, 값이 칸보다 넓으면(긴 시간 등) 그 칸 글자만 줄인다
     const available = column - COLUMN_GAP * unit;
@@ -52,8 +54,6 @@ export function WorkoutSticker({ style, content, frameWidth, fonts, look }: Work
       <Group>
         {content.card.map((line, index) => {
           const cx = left + column * index + column / 2;
-          const full = Skia.Font(fonts.bold, 20 * unit);
-          const fullSmall = Skia.Font(fonts.regular, 12 * unit);
           const measure = (v: SkFont, u: SkFont) =>
             v.measureText(line.value).width +
             (line.unit ? u.measureText(line.unit).width + 2 * unit : 0);
