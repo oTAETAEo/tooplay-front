@@ -101,18 +101,21 @@ function FlowBody({ remaining, postId, onClose, onDone, backRef }: FlowBodyProps
     );
   }
   return (
-    <EditorStep
-      items={picked}
-      edits={edits}
-      onEditsChange={setEdits}
-      postId={postId}
-      canAddMore={picked.length < remaining}
-      onBack={backToPick}
-      onAddMore={() => {
-        setAddingMore(true);
-        setStep('pick');
-      }}
-      onDone={onDone}
-    />
+    // 편집 화면도 고르기 화면처럼 다크로 묶어 상태 표시줄 글자가 어두운 바탕 위에서 밝게 나오게 한다
+    <ColorSchemeOverride scheme="dark">
+      <EditorStep
+        items={picked}
+        edits={edits}
+        onEditsChange={setEdits}
+        postId={postId}
+        canAddMore={picked.length < remaining}
+        onBack={backToPick}
+        onAddMore={() => {
+          setAddingMore(true);
+          setStep('pick');
+        }}
+        onDone={onDone}
+      />
+    </ColorSchemeOverride>
   );
 }

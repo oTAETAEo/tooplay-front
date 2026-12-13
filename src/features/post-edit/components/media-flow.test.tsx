@@ -51,9 +51,11 @@ jest.mock('../editor/editor-step', () => {
       onEditsChange: (edits: unknown) => void;
     }) => {
       mockEditorProps(props);
+      const { scheme } = jest.requireActual('@/shared/theme').useTheme();
       return (
         <>
           <Text>편집 단계</Text>
+          <Text>{`편집 테마 ${scheme}`}</Text>
           <Pressable accessibilityRole="button" onPress={props.onAddMore}>
             <Text>편집 더하기</Text>
           </Pressable>
@@ -195,4 +197,12 @@ test('고르기 화면은 라이트 모드에서도 어두운 테마로 그린�
   jest.spyOn(jest.requireActual('react-native'), 'useColorScheme').mockReturnValue('light');
   await renderFlow();
   expect(screen.getByText('고르기 테마 dark')).toBeOnTheScreen();
+});
+
+test('편집 화면도 라이트 모드에서 어두운 테마로 그려 상태 표시줄 글자가 밝게 나온다', async () => {
+  jest.spyOn(jest.requireActual('react-native'), 'useColorScheme').mockReturnValue('light');
+  const user = userEvent.setup();
+  await renderFlow();
+  await user.press(screen.getByRole('button', { name: '고르기 다음' }));
+  expect(screen.getByText('편집 테마 dark')).toBeOnTheScreen();
 });
