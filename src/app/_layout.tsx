@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
 import { connectHomeToPostEdits, connectHomeToPostRemovals } from '@/features/home/queries';
+import { WorkoutDoneWatcher } from '@/features/notifications/components/workout-done-watcher';
 import { connectPostDetailToPostEdits } from '@/features/post-detail/queries';
 import {
   connectProfileToPostEdits,
@@ -93,6 +94,8 @@ export default function RootLayout() {
           <ToastProvider>
             {/* 새 미디어로 고친 글이 처리 중이면 끝날 때까지 상태를 묻는다(수정 화면은 저장하면 바로 닫힌다) */}
             {signedIn && <PostProcessingWatcher />}
+            {/* 새 운동이 저장됐는지 앱을 열 때, 앞으로 돌아올 때, 홈으로 돌아올 때 확인해 시트를 띄운다(ADR-0014) */}
+            {ready && signedIn && <WorkoutDoneWatcher />}
             {ready && (
               // 로그인 상태가 바뀌면 막힌 화면이 스스로 첫 번째로 열 수 있는 화면으로 바뀐다(SDK 58).
               // 로그인하면 홈((tabs)의 index), 로그아웃하면 login. 중간에 Redirect 화면을 두면 이동이 두 번 보인다.
@@ -142,6 +145,12 @@ export default function RootLayout() {
                   <Stack.Screen
                     name="user/[userId]/follows"
                     options={{ animation: 'slide_from_right', fullScreenGestureEnabled: false }}
+                  />
+                  {/* 새 운동이 저장되면 뜨는 운동 기록 등록 완료 시트. 글 메뉴 시트처럼 투명한 화면 위에
+                  gorhom 바텀시트를 내용 높이로 그린다(ADR-0014, ADR-0008) */}
+                  <Stack.Screen
+                    name="workout-done"
+                    options={{ presentation: 'transparentModal', animation: 'none' }}
                   />
                   {/* 홈 종으로 여는 알림 화면. 탭 위에 쌓여 오른쪽에서 밀려 들어온다.
                   줄을 왼쪽으로 밀어 지우므로 화면 전체 끌기 뒤로 가기를 끄고 왼쪽 가장자리에서 끄는 뒤로 가기만 남긴다 */}
