@@ -143,6 +143,9 @@ export function ProfileView({
         lists.get(page)?.scrollToOffset({ offset: scrollY.get()[tab], animated: false });
     }
   };
+  // 격자를 옆으로 미는 중인지. 목록은 통째로 옆으로 움직여 오른쪽 끝의 세로 스크롤 바도 함께 끌려가 보이니
+  // (사용자 제보, 2026-12-13) 미는 동안은 세로 스크롤과 스크롤 바를 끈다. 인스타그램도 옆으로 밀 때는 위아래로 가지 않는다
+  const [swiping, setSwiping] = useState(false);
   const changeTab = (next: ProfileGridTab) => {
     if (next === tab) return;
     alignPages();
@@ -152,6 +155,7 @@ export function ProfileView({
   // 끄는 동안은 JS에서 따라가도 transform 하나라 충분하다(runOnJS)
   const swipe = Gesture.Pan()
     .runOnJS(true)
+    .withTestId('profile-grid-swipe')
     .enabled(tabsVisible)
     .activeOffsetX(swipeActiveOffsetX(tab))
     .failOffsetY([-SWIPE_FAIL_Y, SWIPE_FAIL_Y])
@@ -161,7 +165,10 @@ export function ProfileView({
       const y = event.allTouches[0]?.y ?? 0;
       if (y < headerHeight.get() - scrollY.get()[tab]) manager.fail();
     })
-    .onStart(() => alignPages())
+    .onStart(() => {
+      alignPages();
+      setSwiping(true);
+    })
     .onUpdate((event) => {
       offset.set(-tabIndex * width + clampSwipe(tab, event.translationX, width));
     })
@@ -169,7 +176,9 @@ export function ProfileView({
       const target = swipeTargetTab(tab, event.translationX, event.velocityX, width);
       if (target) onTabChange(target);
       else offset.set(withTiming(-tabIndex * width, { duration: SETTLE_MS }));
-    });
+    })
+    // 놓았을 때뿐 아니라 취소되거나 시작 전에 실패해도 부른다
+    .onFinalize(() => setSwiping(false));
 
   const body = () => {
     if (profile.isPending) return <LoadingView />;
@@ -197,6 +206,7 @@ export function ProfileView({
               }}
               onScrollY={(y) => scrollY.set({ ...scrollY.get(), [page]: y })}
               minContentHeight={minContentHeight}
+              swiping={swiping}
               onHeaderHeight={(height) => {
                 if (page !== tab) return;
                 headerHeight.set(height);
@@ -260,6 +270,8 @@ type GridPageProps = {
   header: ReactNode;
   /** 목록 내용 최소 높이(0이면 두지 않는다) */
   minContentHeight: number;
+  /** 격자를 옆으로 미는 중이면 세로 스크롤과 스크롤 바를 끈다 */
+  swiping: boolean;
   listRef: (list: FlatList<ProfileGridItem> | null) => void;
   onScrollY: (y: number) => void;
   onHeaderHeight: (height: number) => void;
@@ -277,6 +289,7 @@ function GridPage({
   processingPostIds,
   header,
   minContentHeight,
+  swiping,
   listRef,
   onScrollY,
   onHeaderHeight,
@@ -399,6 +412,8 @@ function GridPage({
               : undefined
         }
         columnWrapperStyle={styles.row}
+        scrollEnabled={!swiping}
+        showsVerticalScrollIndicator={!swiping}
         onScroll={(event) => onScrollY(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={16}
         // 상태 표시줄을 눌러 맨 위로 가기는 보이는 목록만 한다
