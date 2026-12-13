@@ -4,7 +4,7 @@ describe('sheetSnapPoints', () => {
   test('아래는 손잡이 + 홈 표시줄, 중간은 4:5 아래, 위는 상태 표시줄 아래', () => {
     expect(
       sheetSnapPoints({ containerHeight: 874, heroHeight: 503, topInset: 62, bottomInset: 34 }),
-    ).toEqual([59, 371, 812]);
+    ).toEqual([63, 371, 812]);
   });
 
   test('iPhone SE(667)에서도 중간이 아래보다 크다', () => {

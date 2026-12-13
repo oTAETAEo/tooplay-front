@@ -2,6 +2,7 @@
   "showPhotos": "写真を見る",
   "showMap": "地図を見る",
   "routeMap": "ルートマップ",
+  "showRecords": "記録を見る",
   "stat": {
     "distance": "距離",
     "elev_gain": "獲得標高",
