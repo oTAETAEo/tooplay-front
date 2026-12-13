@@ -90,7 +90,43 @@ const tileRatio = (postId: number) => {
   );
   return height / width;
 };
-afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+afterEach(() => {
+  clients.splice(0).forEach((client) => client.clear());
+  jest.restoreAllMocks();
+});
+
+/**
+ * 마지막으로 그린 격자 넘기기 제스처. jest.setup.ts의 GestureDetector 목은 자식만 그려 제스처가 네이티브에 붙지
+ * 않는다(jest-utils의 fireGestureHandler도 닿지 않는다). 그래서 받은 gesture를 남겨 두고 그 콜백을 직접 부른다
+ * (제스처는 그릴 때마다 새로 만드니 마지막 것을 쓴다)
+ */
+type RecordedGesture = {
+  config: { testId?: string };
+  handlers: Partial<
+    Record<
+      'onStart' | 'onUpdate' | 'onEnd' | 'onFinalize',
+      (event: never, success: boolean) => void
+    >
+  >;
+};
+type DetectorProps = { gesture: RecordedGesture; children: ReactNode };
+
+function spyGridSwipe() {
+  const gestures: RecordedGesture[] = [];
+  // 화면이 부르는 모듈 객체 그대로를 바꾼다(import * as는 복사본을 줄 수 있다)
+  const handler = jest.requireMock<{ GestureDetector: (props: DetectorProps) => ReactNode }>(
+    'react-native-gesture-handler',
+  );
+  jest.spyOn(handler, 'GestureDetector').mockImplementation(({ gesture, children }) => {
+    gestures.push(gesture);
+    return children;
+  });
+  return () => {
+    const swipe = gestures.findLast((gesture) => gesture.config.testId === 'profile-grid-swipe');
+    if (!swipe) throw new Error('격자 넘기기 제스처를 그리지 않았다');
+    return swipe;
+  };
+}
 
 describe('ProfileScreen', () => {
   test('닉네임, 상태 메시지와 숫자 네 개를 보여 준다', async () => {
@@ -167,6 +203,38 @@ describe('ProfileScreen', () => {
     await user.press(screen.getByRole('tab', { name: '전체' }));
     expect(await screen.findByTestId('profile-tile-1')).toBeOnTheScreen();
     expect(mockGetMyProfileGrid).toHaveBeenCalledTimes(1);
+  });
+
+  test('격자를 옆으로 미는 동안은 목록 세로 스크롤과 스크롤 바를 끄고, 놓으면 되돌린다', async () => {
+    // 목록이 통째로 옆으로 움직이므로 오른쪽 끝의 스크롤 바가 함께 끌려가 보인다(사용자 제보, 2026-12-13)
+    mockGetMyProfileGrid.mockResolvedValue(gridPage([gridItem({ postId: 1 })]));
+    const gridSwipe = spyGridSwipe();
+    await render(<ProfileScreen />);
+    await screen.findByTestId('profile-tile-1');
+    const grid = () => screen.getByTestId('profile-grid');
+    expect(grid()).toHaveProp('scrollEnabled', true);
+    expect(grid()).toHaveProp('showsVerticalScrollIndicator', true);
+
+    // 콜백은 이벤트에서 translationX, velocityX만 읽는다
+    const event = (translationX: number) => ({ translationX, velocityX: 0 }) as never;
+    const handlers = () => gridSwipe().handlers;
+    await act(async () => {
+      handlers().onStart?.(event(-20), true);
+      handlers().onUpdate?.(event(-20), true);
+    });
+
+    expect(grid()).toHaveProp('scrollEnabled', false);
+    expect(grid()).toHaveProp('showsVerticalScrollIndicator', false);
+
+    // 덜 밀고 놓아 그 탭에 남아도 되돌린다
+    await act(async () => {
+      handlers().onEnd?.(event(-20), true);
+      handlers().onFinalize?.(event(-20), true);
+    });
+
+    expect(screen.getByRole('tab', { name: '전체' })).toBeSelected();
+    expect(grid()).toHaveProp('scrollEnabled', true);
+    expect(grid()).toHaveProp('showsVerticalScrollIndicator', true);
   });
 
   test('쇽에 올린 글이 없으면 쇽 탭에 쇽 빈 화면 문구를 보인다', async () => {
