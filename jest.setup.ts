@@ -212,3 +212,16 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     }),
   };
 });
+
+// 푸시(@react-native-firebase/messaging)는 네이티브 모듈이 있어야 불러올 수 있다. 루트 레이아웃을 그리는 테스트를 위해
+// 아무 일도 하지 않는 목을 둔다: 토큰은 없고(null), 듣기 함수는 멈추는 함수를 돌려준다.
+// 푸시 동작은 features/notifications/components/push-watcher.test.tsx가 자기 목으로 확인한다.
+jest.mock('@react-native-firebase/messaging', () => ({
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(() => Promise.resolve(null)),
+  deleteToken: jest.fn(() => Promise.resolve()),
+  onTokenRefresh: jest.fn(() => jest.fn()),
+  onMessage: jest.fn(() => jest.fn()),
+  onNotificationOpenedApp: jest.fn(() => jest.fn()),
+  getInitialNotification: jest.fn(() => Promise.resolve(null)),
+}));

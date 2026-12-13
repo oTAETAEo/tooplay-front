@@ -13,8 +13,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { notificationKeys } from '@/shared/api/notifications';
 import { getErrorMessage } from '@/shared/i18n';
-import { useOpenPost } from '@/shared/lib/post-routes';
-import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueById } from '@/shared/lib/unique';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
@@ -24,10 +22,10 @@ import {
   groupNotifications,
   toNotificationView,
   type NotificationSectionKey,
-  type NotificationTarget,
 } from './presentation';
 import { useDeleteNotification, useNotificationList, useReadAllNotifications } from './queries';
 import type { AppNotification } from './types';
+import { useOpenNotificationTarget } from './use-open-notification-target';
 
 /** 위쪽 머리 높이(팔로우 목록 머리와 같다) */
 const HEADER_HEIGHT = 52;
@@ -51,7 +49,7 @@ export function NotificationsScreen({ onBack }: NotificationsScreenProps) {
   const { colors, layout, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const openPost = useOpenPost();
+  const open = useOpenNotificationTarget();
   const queryClient = useQueryClient();
   const list = useNotificationList();
   const { mutate: markAllRead } = useReadAllNotifications();
@@ -89,14 +87,6 @@ export function NotificationsScreen({ onBack }: NotificationsScreenProps) {
     markedAtRef.current = dataUpdatedAt;
     markAllRead();
   }, [fresh, freshUnreadCount, dataUpdatedAt, queryClient, markAllRead]);
-
-  const open = (target: NotificationTarget) => {
-    if (!target) return;
-    if (target.screen === 'post') openPost(target.postId);
-    // 댓글은 알림 화면 위가 아니라 그 글 상세 위에 시트로 띄운다(인스타그램처럼)
-    else if (target.screen === 'comments') openPost(target.postId, { comments: true });
-    else openProfile(target.userId);
-  };
 
   const showError = (result: { isError: boolean; error: unknown }) => {
     if (result.isError) toast.show(getErrorMessage(result.error));

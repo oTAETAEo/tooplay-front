@@ -7,7 +7,7 @@ import { parseServerDate } from '@/shared/lib/date';
 import { useAppActive } from '@/shared/lib/use-app-active';
 
 import { useMarkWorkoutsSeen, useUnreadWorkouts } from '../queries';
-import { canPresentWorkoutSheet } from '../workout-done';
+import { canPresentWorkoutSheet, newestWorkoutOpenedFromPush } from '../workout-done';
 
 /** 이보다 오래된 새 운동은 시트 없이 읽음으로만 바꾼다(오래 쌓인 안 읽은 운동 알림으로 시트가 뜨지 않게) */
 const WORKOUT_SHEET_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -44,10 +44,12 @@ export function WorkoutDoneWatcher() {
     if (fresh.length === 0 || !canPresentWorkoutSheet(pathname)) return;
     fresh.forEach((item) => presented.current.add(item.id));
     // 받은 알림은 모두 읽음으로 바꾸고, 시트는 가장 최근 운동 하나로만 띄운다.
-    // 이미 띄운 것보다 오래된 운동(한 번에 받는 수를 넘겨 다음 확인에 온 것)과 하루가 지난 운동은 띄우지 않는다
+    // 이미 띄운 것보다 오래된 운동(한 번에 받는 수를 넘겨 다음 확인에 온 것), 푸시를 눌러 이미 연 운동과
+    // 그보다 오래된 운동, 하루가 지난 운동은 띄우지 않는다
     markSeen(fresh.map((item) => item.id));
     const latest = fresh[0];
-    if (!latest || latest.dataUid == null || latest.id <= newestPresented.current) return;
+    const shownUpTo = Math.max(newestPresented.current, newestWorkoutOpenedFromPush());
+    if (!latest || latest.dataUid == null || latest.id <= shownUpTo) return;
     newestPresented.current = latest.id;
     const age = Date.now() - parseServerDate(latest.createdAt).getTime();
     if (age > WORKOUT_SHEET_MAX_AGE_MS) return;

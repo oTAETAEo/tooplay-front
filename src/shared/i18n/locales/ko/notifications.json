@@ -32,5 +32,8 @@
   },
   "rowLabel": "{{message}} {{time}}",
   "timeSuffix": " {{time}}",
-  "rowLabelUnread": "읽지 않음. {{message}} {{time}}"
+  "rowLabelUnread": "읽지 않음. {{message}} {{time}}",
+  "push": {
+    "channelName": "알림"
+  }
 }

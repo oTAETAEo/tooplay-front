@@ -89,3 +89,11 @@ export async function readNotification(id: number) {
 export async function deleteNotification(id: number) {
   await api.delete<unknown>(`/api/v1/notification/${id}`);
 }
+
+/**
+ * 이 기기의 푸시(FCM) 토큰을 내 회원 정보에 등록한다(ADR-0015). 로그인할 때마다, 토큰이 바뀔 때마다 보낸다.
+ * 서버는 같은 토큰을 가진 다른 회원에게서 토큰을 지우고, 로그아웃(앱 헤더)하면 이 회원의 토큰을 지운다.
+ */
+export async function registerPushToken(fcmToken: string) {
+  await api.patch<unknown>('/api/v1/users/fcm-token', { fcmToken });
+}

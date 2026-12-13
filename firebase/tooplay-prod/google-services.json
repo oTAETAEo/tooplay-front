@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "110801444704",
+    "project_id": "tooplay-prod-server",
+    "storage_bucket": "tooplay-prod-server.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:110801444704:android:33dc24a9aef1f0e26f8805",
+        "android_client_info": {
+          "package_name": "com.tooplay.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBZABUG0dsCcyTFFes4TQLW-juSzNyrA6A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
