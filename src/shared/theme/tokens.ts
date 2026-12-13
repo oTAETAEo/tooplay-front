@@ -70,6 +70,8 @@ export const palette = {
   blackShadowStrong: 'rgba(18, 18, 18, 0.9)',
   /** 쇽 아래 어두운 탭 바의 위쪽 가는 선 */
   whiteHairline: 'rgba(255, 255, 255, 0.15)',
+  /** 쇽 스켈레톤 뼈대. 검은 미디어 바탕 위에서 글자 자리로 보일 만큼만 밝힌다(숨 쉬기로 0.4배까지 흐려진다) */
+  whiteSkeleton: 'rgba(255, 255, 255, 0.18)',
   /**
    * 쇽처럼 화면 가득 미디어를 보여 주는 화면의 바탕. 다크 화면 배경(darkBackground)과 같게 두어
    * 다크 모드에서 쇽 탭과 다른 탭을 오갈 때 탭 바 색이 바뀌지 않게 한다
@@ -167,6 +169,8 @@ const mediaColors = {
   mediaShadowStrong: palette.blackShadowStrong,
   /** 미디어 화면(어두운 바탕)의 구분선 */
   mediaBorder: palette.whiteHairline,
+  /** 미디어 화면을 불러오는 동안 글자·버튼 자리에 그리는 뼈대(쇽 스켈레톤) */
+  mediaSkeleton: palette.whiteSkeleton,
   /** 미디어 화면에 띄운 시트 면(사진 편집기의 수정·필터 시트) */
   mediaSurface: palette.darkSurfaceElevated,
   /** 미디어 화면의 보조 글자(시트의 도구 이름) */

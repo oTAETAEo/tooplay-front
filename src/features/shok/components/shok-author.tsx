@@ -8,7 +8,9 @@ import { AppText, Avatar, Icon } from '@/shared/ui';
 import type { ShokPost } from '../types';
 
 /** 작성자 사진 지름. 시안(125px ÷ 2.5 = 50)이 커 보여서 줄였다(사용자 결정, 2026-12-12) */
-const AVATAR_SIZE = 40;
+export const AVATAR_SIZE = 40;
+/** 사진과 닉네임 사이 */
+export const AUTHOR_GAP = 12;
 /** 시안 사진 둘레의 주황 테두리 */
 const AVATAR_BORDER = 1.5;
 /** 시안 팔로우 버튼 184×66px ÷ 2.5 */
@@ -93,8 +95,8 @@ export function ShokAuthor({ post, canFollow, onToggleFollow, onAuthorPress }: S
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: AUTHOR_GAP },
+  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: AUTHOR_GAP },
   avatarRing: { borderWidth: AVATAR_BORDER },
   texts: { flex: 1, gap: 1 },
   address: { flexDirection: 'row', alignItems: 'center', gap: 2 },

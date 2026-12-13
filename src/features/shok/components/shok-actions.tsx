@@ -9,9 +9,11 @@ import { AppText, ICON_SHADOW_RADIUS, Icon, iconShadow, type IconName } from '@/
 import type { ShokPost } from '../types';
 
 /** 아이콘 크기. 인스타그램 릴스처럼 원 없이 아이콘만 둔다(사용자 결정, 2026-12-12) */
-const ICON_SIZE = 30;
+export const ICON_SIZE = 30;
 /** 버튼 사이 간격 */
-const GAP = 18;
+export const GAP = 18;
+/** 아이콘과 그 아래 수 사이 */
+export const COUNT_GAP = 2;
 
 type ShokActionsProps = {
   post: ShokPost;
@@ -102,6 +104,6 @@ function ActionButton({ icon, iconColor, label, count, onPress }: ActionButtonPr
 
 const styles = StyleSheet.create({
   column: { alignItems: 'center', gap: GAP },
-  action: { alignItems: 'center', gap: 2 },
+  action: { alignItems: 'center', gap: COUNT_GAP },
   count: { textShadowOffset: { width: 0, height: 1 }, textShadowRadius: ICON_SHADOW_RADIUS },
 });
