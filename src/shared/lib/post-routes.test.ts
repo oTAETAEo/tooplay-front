@@ -33,6 +33,17 @@ describe('useOpenPost', () => {
     result.current(8);
     expect(router.push).toHaveBeenCalledTimes(2);
   });
+
+  test('댓글과 함께 열면 글 상세에 댓글 시트를 띄우라는 표시를 넘긴다', async () => {
+    const { result } = await renderHook(() => useOpenPost());
+
+    result.current(7, { comments: true });
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/post/[postId]',
+      params: { postId: '7', comments: '1' },
+    });
+  });
 });
 
 describe('openPostComments', () => {

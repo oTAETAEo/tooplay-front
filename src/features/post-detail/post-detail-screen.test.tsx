@@ -77,10 +77,20 @@ beforeEach(() => {
 });
 afterEach(() => queryClient.clear());
 
-async function renderScreen(onLikedChange = jest.fn(), onBack = jest.fn()) {
-  await render(<PostDetailScreen postId={1} onLikedChange={onLikedChange} onBack={onBack} />, {
-    wrapper,
-  });
+async function renderScreen(
+  onLikedChange = jest.fn(),
+  onBack = jest.fn(),
+  { openComments = false } = {},
+) {
+  await render(
+    <PostDetailScreen
+      postId={1}
+      onLikedChange={onLikedChange}
+      onBack={onBack}
+      openComments={openComments}
+    />,
+    { wrapper },
+  );
   return { onLikedChange, onBack };
 }
 
@@ -267,6 +277,32 @@ describe('PostDetailScreen', () => {
       pathname: '/post/[postId]/comments',
       params: { postId: '1', authorId: '7', authorName: '제동은옵션' },
     });
+  });
+
+  test('댓글과 함께 열면(댓글 알림) 화면이 다 들어온 뒤 글쓴이를 넘겨 댓글 시트를 한 번 연다', async () => {
+    mockHoldTransition = true;
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen(jest.fn(), jest.fn(), { openComments: true });
+    await screen.findByText('Great Ride!');
+    expect(router.push).not.toHaveBeenCalled();
+
+    await act(async () => mockEndTransition?.());
+
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/post/[postId]/comments',
+        params: { postId: '1', authorId: '7', authorName: '제동은옵션' },
+      }),
+    );
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  test('그냥 열면 댓글 시트를 띄우지 않는다', async () => {
+    mockGetPostDetail.mockResolvedValue({ activity: makePostDetail() });
+    await renderScreen();
+    await screen.findByText('Great Ride!');
+
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   test('⋮ 버튼은 글 번호와 글쓴이를 넘겨 메뉴 시트를 연다', async () => {

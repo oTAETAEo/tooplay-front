@@ -10,14 +10,20 @@ import { useCallback, useRef } from 'react';
 /** 글을 한 번 연 뒤 다시 열기를 받지 않는 시간(ms). 연타로 같은 화면이 여러 장 쌓이지 않게 한다 */
 export const OPEN_POST_LOCK_MS = 1000;
 
-/** 글 상세를 여는 함수를 돌려준다. 연 뒤 OPEN_POST_LOCK_MS 동안은 다시 눌러도 열지 않는다. */
+/**
+ * 글 상세를 여는 함수를 돌려준다. 연 뒤 OPEN_POST_LOCK_MS 동안은 다시 눌러도 열지 않는다.
+ * `comments`면 글 상세가 다 들어온 뒤 그 위에 댓글 시트를 띄운다(댓글 알림).
+ */
 export function useOpenPost() {
   const lastOpenAt = useRef(-Infinity);
-  return useCallback((postId: number) => {
+  return useCallback((postId: number, { comments = false }: { comments?: boolean } = {}) => {
     const now = Date.now();
     if (now - lastOpenAt.current < OPEN_POST_LOCK_MS) return;
     lastOpenAt.current = now;
-    router.push({ pathname: '/post/[postId]', params: { postId: String(postId) } });
+    router.push({
+      pathname: '/post/[postId]',
+      params: { postId: String(postId), ...(comments ? { comments: '1' } : {}) },
+    });
   }, []);
 }
 

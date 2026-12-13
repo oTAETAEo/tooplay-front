@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { notificationKeys } from '@/shared/api/notifications';
 import { getErrorMessage } from '@/shared/i18n';
-import { openPostComments, useOpenPost } from '@/shared/lib/post-routes';
+import { useOpenPost } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
 import { uniqueById } from '@/shared/lib/unique';
 import { fontFamily, useTheme } from '@/shared/theme';
@@ -39,8 +39,6 @@ const BACK_ICON_SIZE = 28;
 const TITLE_FONT_SIZE = 22;
 
 type NotificationsScreenProps = {
-  /** 댓글 알림은 내 글의 댓글 시트를 연다. 시트가 내 글인지(삭제 권한) 이 값으로 안다 */
-  myUserId: number | null;
   onBack: () => void;
 };
 
@@ -48,7 +46,7 @@ type NotificationsScreenProps = {
  * 홈 종으로 여는 알림 화면(ADR-0014). 인스타그램 알림 화면처럼 오늘 / 이번 주 / 이번 달 / 이전 활동으로 나눈다.
  * 연 뒤 받은 목록에서 안 읽은 줄을 기억해 옅게 강조하고, 서버에는 모두 읽음을 보낸다.
  */
-export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenProps) {
+export function NotificationsScreen({ onBack }: NotificationsScreenProps) {
   const { t } = useTranslation();
   const { colors, layout, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -95,8 +93,8 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
   const open = (target: NotificationTarget) => {
     if (!target) return;
     if (target.screen === 'post') openPost(target.postId);
-    else if (target.screen === 'comments')
-      openPostComments({ postId: target.postId, authorId: myUserId });
+    // 댓글은 알림 화면 위가 아니라 그 글 상세 위에 시트로 띄운다(인스타그램처럼)
+    else if (target.screen === 'comments') openPost(target.postId, { comments: true });
     else openProfile(target.userId);
   };
 
