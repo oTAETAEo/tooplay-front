@@ -63,8 +63,8 @@ export function PushWatcher({ signedIn }: { signedIn: boolean }) {
   // 이번 실행에서 로그인한 적이 있는지. 로그인한 채로 껐다 켠 앱을 열 때는 토큰을 지우지 않는다
   const wasSignedIn = useRef(false);
   // 이번 로그인에서 등록했거나 등록 중인 토큰. 처음 설치한 기기는 토큰 받기와 토큰 바뀜 알림이 같은 토큰으로
-  // 거의 함께 와서, 그대로 보내면 같은 토큰 등록이 동시에 두 번 가고 서버가 DB 교착으로 500을 낸다
-  // (백엔드 fix/fcm-token-deadlock). 같은 토큰은 한 번만 보내고, 실패하면 비워 다음에 다시 보낸다
+  // 거의 함께 와서 같은 등록이 두 번 간다. 서버는 이것을 견디지만(예전에는 DB 교착으로 500이 났다, 백엔드 #539)
+  // 쓸데없는 요청이니 같은 토큰은 한 번만 보내고, 실패하면 비워 다음에 다시 보낸다
   const registeredToken = useRef<string | null>(null);
 
   useEffect(() => {
