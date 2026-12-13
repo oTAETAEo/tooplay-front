@@ -92,6 +92,8 @@ export function DetailSheet({
     <BottomSheet
       ref={ref}
       index={SHEET_INDEX.mid}
+      // 열 때 화면 아래에서 밀려 올라오지 않게 한다. 사진·지도가 시트 윗변을 따라가니 함께 움직여 버린다
+      animateOnMount={false}
       snapPoints={snapPoints}
       animatedPosition={sheetTop}
       enableDynamicSizing={false}
@@ -106,7 +108,14 @@ export function DetailSheet({
         scrollEnabled={!locked}
         contentContainerStyle={styles.content}
       >
-        <Animated.View testID="detail-body" style={[styles.body, bodyStyle]}>
+        {/* 아래 상태에서는 흐리게 감춘 본문이 손잡이 밑(홈 표시줄 자리)에 남아 있다. 눌리지 않고 화면 읽기에서도 빠지게 한다 */}
+        <Animated.View
+          testID="detail-body"
+          pointerEvents={peeking ? 'none' : 'auto'}
+          accessibilityElementsHidden={peeking}
+          importantForAccessibility={peeking ? 'no-hide-descendants' : 'auto'}
+          style={[styles.body, bodyStyle]}
+        >
           {children}
         </Animated.View>
       </BottomSheetScrollView>
