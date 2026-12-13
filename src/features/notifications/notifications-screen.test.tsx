@@ -219,6 +219,31 @@ describe('NotificationsScreen', () => {
     expect(await screen.findAllByRole('button', { name: /좋아요를 눌렀어요/ })).toHaveLength(1);
   });
 
+  test('줄을 누르고 있는 동안에도 줄은 불투명해서 아래 깔린 휴지통이 비치지 않는다', async () => {
+    mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([makeNotification({ id: 1 })]));
+    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    const row = await screen.findByTestId('notification-row-1');
+
+    // 손가락을 댄 채로(떼지 않은 상태) 눌림 표시를 본다
+    await act(async () => {
+      fireEvent(row, 'responderGrant', {
+        persist: jest.fn(),
+        nativeEvent: {
+          touches: [],
+          changedTouches: [],
+          locationX: 0,
+          locationY: 0,
+          pageX: 0,
+          pageY: 0,
+          timestamp: 0,
+        },
+        currentTarget: { measure: jest.fn() },
+      });
+    });
+
+    expect(row).toHaveStyle({ opacity: 1 });
+  });
+
   test('스크린 리더의 삭제 동작으로 알림을 지운다', async () => {
     mockGetNotifications.mockResolvedValueOnce(makeNotificationPage([makeNotification({ id: 9 })]));
     await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);

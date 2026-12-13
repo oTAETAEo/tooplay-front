@@ -81,6 +81,8 @@ export function NotificationRow({
   const { width: rowWidth } = useWindowDimensions();
   // 미는 동안과 열려 있는 동안은 줄을 카드로 보인다(인스타그램처럼)
   const [swiping, setSwiping] = useState(false);
+  // 누르고 있는 동안. 줄 바탕과 종류 표시 테두리를 함께 바꾸려고 상태로 든다
+  const [pressed, setPressed] = useState(false);
   // 지우는 중이면 줄 내용을 감추고, 휴지통을 줄 폭만큼 늘린 채 높이를 접는다
   const [removing, setRemoving] = useState(false);
   const removingValue = useSharedValue(0);
@@ -92,12 +94,14 @@ export function NotificationRow({
   // 스크린 리더는 굵게 표시 없이 읽는다
   const message =
     view.serverMessage ?? t(view.messageKey, { name: view.name }).replace(/<\/?b>/g, '');
-  // 줄 바탕. 종류 표시 테두리도 이 색으로 둘러 사진과 떼어 보인다
-  const background = swiping
-    ? colors.surfaceSubtle
-    : highlighted
-      ? colors.notificationUnread
-      : colors.surface;
+  // 줄 바탕. 종류 표시 테두리도 이 색으로 둘러 사진과 떼어 보인다.
+  // 휴지통이 줄 아래에 깔려 있어 줄은 늘 불투명해야 하므로, 눌림도 투명도 대신 이 바탕색으로 보인다
+  const background =
+    swiping || pressed
+      ? colors.surfaceSubtle
+      : highlighted
+        ? colors.notificationUnread
+        : colors.surface;
 
   const closeRow = useCallback(() => swipeRef.current?.close(), []);
 
@@ -173,7 +177,9 @@ export function NotificationRow({
           }}
           disabled={!onPress}
           onPress={onPress}
-          style={({ pressed }) => [
+          onPressIn={() => setPressed(true)}
+          onPressOut={() => setPressed(false)}
+          style={[
             styles.row,
             {
               paddingHorizontal: layout.screenMargin,
@@ -182,7 +188,7 @@ export function NotificationRow({
               backgroundColor: background,
               borderTopRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
               borderBottomRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
-              opacity: removing ? 0 : pressed ? 0.6 : 1,
+              opacity: removing ? 0 : 1,
             },
           ]}
         >
