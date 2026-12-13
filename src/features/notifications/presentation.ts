@@ -13,10 +13,29 @@ export type NotificationTarget =
   | { screen: 'profile'; userId: number }
   | null;
 
+/** notifications.json의 message 아래 문구 이름 */
+type MessageName =
+  | 'like'
+  | 'likeNoName'
+  | 'comment'
+  | 'commentNoName'
+  | 'follow'
+  | 'followNoName'
+  | 'followerActivity'
+  | 'followerActivityNoName'
+  | 'postPublished'
+  | 'postPublishedNoName'
+  | 'myActivity'
+  | 'backfillStarted'
+  | 'backfillCompleted'
+  | 'unknown';
+
+export type NotificationMessageKey = `notifications.message.${MessageName}`;
+
 export type NotificationView = {
   kind: NotificationKind;
   /** notifications.json의 문구 키. 이름이 있는 키는 {{name}}을 넣는다 */
-  messageKey: string;
+  messageKey: NotificationMessageKey;
   name: string | null;
   /** 서버 문구를 그대로 보일 때(SYSTEM_ALERT). 있으면 messageKey 대신 쓴다 */
   serverMessage: string | null;
@@ -26,7 +45,12 @@ export type NotificationView = {
 };
 
 /** 보낸 사람이 있는 종류: 서버 종류 → [갈래, 문구 키 이름, 갈 곳] */
-const SENDER_KINDS: Record<string, [NotificationKind, string, 'post' | 'comments' | 'profile']> = {
+type SenderMessage = 'like' | 'comment' | 'follow' | 'followerActivity' | 'postPublished';
+
+const SENDER_KINDS: Record<
+  string,
+  [NotificationKind, SenderMessage, 'post' | 'comments' | 'profile']
+> = {
   LIKE: ['like', 'like', 'post'],
   COMMENT: ['comment', 'comment', 'comments'],
   FOLLOW: ['follow', 'follow', 'profile'],
@@ -34,7 +58,7 @@ const SENDER_KINDS: Record<string, [NotificationKind, string, 'post' | 'comments
   POST_PUBLISHED: ['postPublished', 'postPublished', 'post'],
 };
 
-const SYSTEM_KEYS: Record<string, string> = {
+const SYSTEM_KEYS: Record<string, MessageName> = {
   TERRA_BACKFILL_STARTED: 'backfillStarted',
   TERRA_BACKFILL_COMPLETED: 'backfillCompleted',
 };
@@ -66,7 +90,7 @@ export function toNotificationView(item: AppNotification): NotificationView {
     return {
       ...base,
       kind,
-      messageKey: `notifications.message.${key}${sender ? '' : 'NoName'}`,
+      messageKey: sender ? `notifications.message.${key}` : `notifications.message.${key}NoName`,
       name: sender?.nickName ?? null,
       avatarUri: sender?.profileImage ?? null,
       target,

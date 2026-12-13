@@ -183,3 +183,21 @@ jest.mock('react-native-gesture-handler', () => ({
   ...jest.requireActual('react-native-gesture-handler'),
   GestureDetector: ({ children }: { children: unknown }) => children,
 }));
+
+// 밀어서 지우기(알림 줄)는 reanimated 워클릿이 있어야 돈다. 테스트는 줄만 그리고, 삭제는 스크린 리더 동작으로 확인한다.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { forwardRef, useImperativeHandle } = jest.requireActual('react');
+  const noop = () => undefined;
+  return {
+    __esModule: true,
+    default: forwardRef(({ children }: { children: unknown }, ref: unknown) => {
+      useImperativeHandle(ref, () => ({
+        close: noop,
+        openLeft: noop,
+        openRight: noop,
+        reset: noop,
+      }));
+      return children;
+    }),
+  };
+});

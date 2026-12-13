@@ -94,6 +94,12 @@ export const palette = {
   /** 텍스트 도구를 쓰는 동안 사진 위에 덮는 막(녹화에서 흰 화면이 #6E6E6E로 보인다) */
   editorScrim: 'rgba(0, 0, 0, 0.57)',
 
+  /** 알림 시안(TOOPLAY_알림.svg) 프로필 사진 위 종류 표시: 좋아요, 팔로우, 팔로우한 사람의 운동, 댓글 */
+  notificationRose: '#F43F5E',
+  notificationBlue: '#3B82F6',
+  notificationAmber: '#F59E0B',
+  notificationIndigo: '#6366F1',
+
   /**
    * 다크 모드 색. 다크 디자인이 아직 없어 인스타그램 다크 화면(프로필 탭) 스크린샷에서 잰 값이다.
    * 원본이 손실 압축이라 ±2~3 차이가 날 수 있다. 1px 선은 배경과 섞여 찍혀 섞인 양을 되돌려 어림했다.
@@ -245,6 +251,14 @@ const lightColors = {
   surfaceInverse: palette.black,
   /** surfaceInverse 위 글자. 다크 모드에서는 어두운 글자가 된다. 사진·영상 위 흰 글자는 mediaText를 쓴다 */
   textInverse: palette.pureWhite,
+  /**
+   * 알림 줄의 종류 표시(프로필 사진 오른쪽 아래 작은 원, 위 아이콘은 onPrimary).
+   * 사진 위에 붙는 표시라 다크에서도 같은 색이다(시안 색 그대로)
+   */
+  notificationLike: palette.notificationRose,
+  notificationFollow: palette.notificationBlue,
+  notificationActivity: palette.notificationAmber,
+  notificationComment: palette.notificationIndigo,
   /** 카드 그림자 색. 투명도는 쓰는 곳에서 정한다 */
   shadow: palette.black,
   ...mediaColors,

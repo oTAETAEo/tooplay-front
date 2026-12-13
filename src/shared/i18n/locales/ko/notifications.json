@@ -30,5 +30,7 @@
     "body": "지금 바로 운동 기록을 확인할 수 있어요.\n운동 화면으로 이동할까요?",
     "later": "나중에",
     "view": "기록보기"
-  }
+  },
+  "rowLabel": "{{message}} {{time}}",
+  "timeSuffix": " {{time}}"
 }
