@@ -144,6 +144,21 @@ describe('앱을 열었을 때 나오는 화면', () => {
     await expectPathname('/search');
     expect(screen.getByRole('tab', { name: '검색' })).toBeSelected();
   });
+
+  test('탭은 처음 열 때 그리고, 다른 탭으로 가도 그린 탭은 옆에 남겨 둔다(밀어 넘길 때 바로 보이게)', async () => {
+    mockRestoredStatus = 'signedIn';
+    await renderRouter('./src/app', { initialUrl: '/' });
+    await expectPathname('/');
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getByTestId('tab-page-index', hidden)).toBeOnTheScreen();
+    expect(screen.queryByTestId('tab-page-search', hidden)).toBeNull();
+
+    await userEvent.press(await screen.findByRole('tab', { name: '검색' }));
+
+    await expectPathname('/search');
+    expect(screen.getByTestId('tab-page-search', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('tab-page-index', hidden)).toBeOnTheScreen();
+  });
 });
 
 describe('프로필과 팔로우 목록 라우트', () => {

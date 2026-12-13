@@ -1,9 +1,12 @@
-import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { BottomTabBar, type BottomTabItem } from '@/shared/ui';
+import { PagerTabs } from '@/shared/ui/pager-tabs';
 
-/** 로그인 뒤 화면들. 화면 아래에 붙은 탭 바로 오간다(ADR-0007). 순서는 시안(tab-bar-mockup) 그대로 */
+/**
+ * 로그인 뒤 화면들. 화면 아래에 붙은 탭 바로 오간다(ADR-0007). 순서는 시안(tab-bar-mockup) 그대로.
+ * 화면이 내준 곳(내 프로필 머리)을 옆으로 끌면 손가락을 따라 옆 탭으로 넘어간다(ADR-0015)
+ */
 const TABS = [
   { key: 'index', icon: 'home', labelKey: 'common.tabs.home' },
   { key: 'search', icon: 'search', labelKey: 'common.tabs.search' },
@@ -21,27 +24,20 @@ export default function TabsLayout() {
   }));
 
   return (
-    <Tabs
-      screenOptions={{ headerShown: false }}
-      tabBar={({ state, navigateToTab }) => {
-        const activeKey = state.routes[state.index]?.name ?? 'index';
-        return (
-          <BottomTabBar
-            items={items}
-            activeKey={activeKey}
-            // 쇽은 화면 가득 어두운 미디어라 탭 바도 어둡게 한다(라이트, 다크 모드와 상관없이)
-            appearance={activeKey === 'shok' ? 'media' : 'default'}
-            onPress={(name) => {
-              const route = state.routes.find((r) => r.name === name);
-              if (route) navigateToTab(route.key);
-            }}
-          />
-        );
-      }}
+    <PagerTabs
+      renderTabBar={({ activeName, onPress }) => (
+        <BottomTabBar
+          items={items}
+          activeKey={activeName}
+          // 쇽은 화면 가득 어두운 미디어라 탭 바도 어둡게 한다(라이트, 다크 모드와 상관없이)
+          appearance={activeName === 'shok' ? 'media' : 'default'}
+          onPress={onPress}
+        />
+      )}
     >
       {TABS.map((tab) => (
-        <Tabs.Screen key={tab.key} name={tab.key} />
+        <PagerTabs.Screen key={tab.key} name={tab.key} />
       ))}
-    </Tabs>
+    </PagerTabs>
   );
 }

@@ -140,8 +140,8 @@ describe('ProfileScreen', () => {
     expect(screen.getByRole('tab', { name: '전체' })).toBeSelected();
     expect(screen.getByRole('tab', { name: '쇽' })).not.toBeSelected();
     expect(tileRatio(1)).toBeCloseTo(4 / 3);
-    // 쇽 탭은 열기 전까지 부르지 않는다
-    expect(mockGetMyProfileShokGrid).not.toHaveBeenCalled();
+    // 두 격자를 나란히 두고 밀어 넘기므로 쇽 격자도 처음부터 받는다
+    expect(mockGetMyProfileShokGrid).toHaveBeenCalledWith(undefined);
   });
 
   test('쇽 탭을 누르면 쇽 글만 9:16 칸으로 보이고, 칸에 쇽 표시는 붙이지 않는다(모두 쇽이다)', async () => {
