@@ -93,6 +93,16 @@ type TextEditorOverlayProps = {
  * 텍스트 도구(인스타그램 녹화처럼): 어두운 막 위 입력창, 왼쪽 글자 크기 막대, 오른쪽 위 완료,
  * 키보드 뒤에서 함께 올라오는 시트(키보드, 글꼴, 색 탭과 글자 배경, 정렬 버튼).
  */
+type Ink = { light: string; dark: string };
+
+const inputColorOf = (style: TextStyle, ink: Ink) =>
+  style.background ? readableTextOn(style.color, ink) : style.color;
+
+// iOS(RN 0.88)는 떠 있는 입력창의 글자색·글꼴·크기 바꾸기를 이미 쓴 글자에 그리지 않아, 바뀌면 새로 그린다
+// (크기는 막대를 끄는 동안 너무 자주 새로 그리지 않게 5% 단위로)
+const inputKeyOf = (style: TextStyle, ink: Ink, os: 'ios' | 'android') =>
+  `${inputColorOf(style, ink)}|${textFontSpec(style.font, os).native}|${style.background}|${Math.round(style.size * 20)}`;
+
 export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOverlayProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
@@ -134,7 +144,21 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
     }),
   }));
 
-  const update = (patch: Partial<TextStyle>) => setStyle((s) => ({ ...s, ...patch }));
+  const os = Platform.OS === 'android' ? 'android' : 'ios';
+  const spec = textFontSpec(style.font, os);
+  const fontSize = textFontSize(style, width);
+  const ink = { light: colors.mediaText, dark: colors.mediaTextBlack };
+  const inputColor = inputColorOf(style, ink);
+  const inputKey = inputKeyOf(style, ink, os);
+  const keyboardHolder = useRef<ComponentRef<typeof TextInput>>(null);
+  const update = (patch: Partial<TextStyle>) => {
+    // 입력창을 새로 그려야 하는 바꾸기면, 사라지는 입력창이 키보드를 내리지 않게 숨은 입력창이 잠시 키보드를 든다.
+    // 입력창끼리 바로 넘기면 iOS는 키보드를 내리지 않고, 새 입력창이 다음 프레임에 다시 받아 간다
+    if (tab === 'keyboard' && inputKeyOf({ ...style, ...patch }, ink, os) !== inputKey) {
+      keyboardHolder.current?.focus();
+    }
+    setStyle((s) => ({ ...s, ...patch }));
+  };
   const pickColor = (next: Hsv) => {
     setHsv(next);
     update({ color: hsvToHex(next) });
@@ -149,16 +173,9 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
   };
   const done = () => onDone(text.trim(), style);
 
-  const spec = textFontSpec(style.font, Platform.OS === 'android' ? 'android' : 'ios');
-  const fontSize = textFontSize(style, width);
-  const ink = { light: colors.mediaText, dark: colors.mediaTextBlack };
-  const inputColor = style.background ? readableTextOn(style.color, ink) : style.color;
   // 글자가 없으면 배경을 켜도 빈 상자를 그리지 않는다(첫 글자를 치면 바로 보인다)
   const showBackground = style.background && text.length > 0;
   const padX = showBackground ? fontSize * BACKGROUND_PAD_X : 0;
-  // iOS(RN 0.88)는 떠 있는 입력창의 글자색·글꼴·크기 바꾸기를 이미 쓴 글자에 그리지 않아, 바뀌면 새로 그린다
-  // (크기는 막대를 끄는 동안 너무 자주 새로 그리지 않게 5% 단위로)
-  const inputKey = `${inputColor}|${spec.native}|${style.background}|${Math.round(style.size * 20)}`;
 
   // 키보드 탭이면 입력창이 키보드를 잡는다. 새로 그린 입력창은 autoFocus로 잡으면 앞 입력창이 사라지며
   // 키보드를 내려 버려서, 다음 프레임에 잡는다
@@ -223,6 +240,15 @@ export function TextEditorOverlay({ initial, frameWidth, onDone }: TextEditorOve
             ]}
           />
         </View>
+        {/* 입력창을 새로 그리는 동안만 키보드를 드는 숨은 입력창 */}
+        <TextInput
+          ref={keyboardHolder}
+          style={styles.keyboardHolder}
+          keyboardAppearance="dark"
+          caretHidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
         <View style={styles.sizeSlider}>
           <TextSizeSlider
             label={t('postEdit.editor.text.size')}
@@ -442,6 +468,7 @@ const styles = StyleSheet.create({
   done: { fontFamily: fontFamily.semiBold },
   area: { position: 'absolute', left: 0, right: 0 },
   inputWrap: { flex: 1, justifyContent: 'center' },
+  keyboardHolder: { position: 'absolute', width: 1, height: 1, opacity: 0, left: -10 },
   input: { minWidth: 24, padding: 0, paddingTop: 0, paddingBottom: 0 },
   sizeSlider: { position: 'absolute', left: 0, bottom: 16 },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
