@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { getMediaSheetTop, mediaShrink } from '@/shared/lib/media-sheet';
 import { useTheme } from '@/shared/theme';
 import { AppText, WorkoutStats } from '@/shared/ui';
+import { TabSwipeArea } from '@/shared/ui/tab-pager-swipe';
 
 import type { ShokPost } from '../types';
 import { ShokActions } from './shok-actions';
@@ -129,14 +130,18 @@ export const ShokItem = memo(function ShokItem({
             <ShokActions post={post} onToggleLike={onToggleLike} />
           </View>
           <View style={styles.info} pointerEvents="box-none">
-            <ShokAuthor
-              post={post}
-              canFollow={canFollow}
-              onToggleFollow={onToggleFollow}
-              onAuthorPress={
-                authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
-              }
-            />
+            {/* 작성자 줄을 옆으로 끌면 밑에 깔린 사진 대신 아래 탭이 넘어간다(홈 글의 작성자 줄과 같다, ADR-0015).
+                이어 보기처럼 탭 위에 쌓은 화면에서는 아무 일도 하지 않는다 */}
+            <TabSwipeArea testID="shok-author-swipe">
+              <ShokAuthor
+                post={post}
+                canFollow={canFollow}
+                onToggleFollow={onToggleFollow}
+                onAuthorPress={
+                  authorId != null && onAuthorPress ? () => onAuthorPress(authorId) : undefined
+                }
+              />
+            </TabSwipeArea>
             {title || body ? (
               <Pressable
                 accessibilityRole="button"
