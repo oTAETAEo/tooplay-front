@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import type { Language } from '@/shared/i18n';
+import { toLanguage } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib/number-format';
 import { useTheme } from '@/shared/theme';
 import { AppText, Icon, iconShadow, type IconName } from '@/shared/ui';
@@ -55,7 +55,7 @@ export function GridTile({
   const { colors, spacing } = useTheme();
 
   const badge = showBadge ? badgeOf(item) : null;
-  const language: Language = i18n.language === 'ja' ? 'ja' : 'ko';
+  const language = toLanguage(i18n.language);
   // 사진 글도 영상 글도 붙인다(사용자 결정, 2026-12-13). 썸네일이 없는 칸은 옅은 바탕이라 흰 글자가 보이지 않아 뺀다
   const views =
     item.thumbnail && item.viewCount != null ? formatCompactCount(item.viewCount, language) : null;
@@ -79,7 +79,10 @@ export function GridTile({
       accessibilityLabel={
         views == null
           ? t('profile.openPost')
-          : `${t('profile.openPost')}, ${t('profile.views', { n: views })}`
+          : t('common.labelValue', {
+              label: t('profile.openPost'),
+              value: t('profile.views', { n: views }),
+            })
       }
       onPress={() => onPress(item.postId)}
       style={[

@@ -47,7 +47,7 @@ export function useMyProfileGrid() {
   });
 }
 
-/** 내 프로필 쇽 탭 격자. 쇽 탭을 처음 열 때(enabled)부터 받는다. */
+/** 내 프로필 쇽 탭 격자. enabled가 false면 받지 않는다(내 프로필 화면은 늘 받는다). */
 export function useMyProfileShokGrid(enabled: boolean) {
   return useInfiniteQuery({
     queryKey: profileKeys.grid('shok'),
@@ -74,7 +74,7 @@ export function useUserProfileGrid(userId: number, enabled: boolean) {
   });
 }
 
-/** 남의 프로필 쇽 탭 격자. 볼 수 있고 쇽 탭을 열었을 때만 부른다. */
+/** 남의 프로필 쇽 탭 격자. 볼 수 있을 때만 부른다(쇽 글이 있어야 탭을 보이니 프로필을 열면 바로 받는다). */
 export function useUserProfileShokGrid(userId: number, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: profileKeys.userGrid(userId, 'shok'),

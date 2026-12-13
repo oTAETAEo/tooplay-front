@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ShokTile as ShokTileData } from '@/shared/api/shok-tiles';
-import type { Language } from '@/shared/i18n';
+import { toLanguage } from '@/shared/i18n';
 import { formatCompactCount } from '@/shared/lib/number-format';
 import { useTheme } from '@/shared/theme';
 import { AppText, Icon, iconShadow } from '@/shared/ui';
@@ -25,7 +25,7 @@ export function ShokTile({ tile, width, onPress }: ShokTileProps) {
   const { t, i18n } = useTranslation();
   const { colors, spacing } = useTheme();
 
-  const language: Language = i18n.language === 'ja' ? 'ja' : 'ko';
+  const language = toLanguage(i18n.language);
   const media = tile.previewMedia;
   const showViews = media?.type === 'VIDEO' && tile.viewCount != null;
 
@@ -35,7 +35,10 @@ export function ShokTile({ tile, width, onPress }: ShokTileProps) {
       accessibilityRole="button"
       accessibilityLabel={
         showViews
-          ? `${t('search.openShok')}, ${t('search.views', { n: formatCompactCount(tile.viewCount ?? 0, language) })}`
+          ? t('common.labelValue', {
+              label: t('search.openShok'),
+              value: t('search.views', { n: formatCompactCount(tile.viewCount ?? 0, language) }),
+            })
           : t('search.openShok')
       }
       onPress={() => onPress(tile.postId)}

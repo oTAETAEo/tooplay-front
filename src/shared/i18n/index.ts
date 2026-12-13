@@ -30,5 +30,5 @@ export function setupI18n(language: Language = resolveLanguage(getLocales())) {
 }
 
 export { i18n };
-export { SUPPORTED_LANGUAGES, type Language } from './languages';
+export { SUPPORTED_LANGUAGES, toLanguage, type Language } from './languages';
 export { getErrorMessage, getFieldErrorMessage } from './error-message';

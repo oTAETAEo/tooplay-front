@@ -1,4 +1,4 @@
-import { t } from 'i18next';
+import { t, type TFunction } from 'i18next';
 
 import { ApiError } from '@/shared/api/client';
 import { getErrorMessage, getFieldErrorMessage } from '@/shared/i18n';
@@ -11,6 +11,11 @@ export type ProfileFormErrorKey =
   | 'statusMsgTooLong'
   | 'photoRejected'
   | 'photoUploadFailed';
+
+/** 폼 에러 message(문구 키)를 칸 아래에 보일 문구로 바꾼다. 에러가 없으면 undefined */
+export function formErrorText(translate: TFunction, message?: string) {
+  return message ? translate(`profileSetup.errors.${message as ProfileFormErrorKey}`) : undefined;
+}
 
 /** 서버 에러를 보여 줄 수 있는 화면의 칸 */
 export type SubmitErrorField = 'nickName' | 'statusMsg' | 'photo';
@@ -95,6 +100,27 @@ export function resolveSubmitError(
     default:
       return toastOnly(getErrorMessage(cause));
   }
+}
+
+/**
+ * 저장(가입완료, 프로필 편집)이 실패했을 때 에러를 해당 칸(닉네임, 상태 메시지, 사진) 아래에 보이고
+ * 첫 칸으로 포커스를 옮기고, 토스트로도 알린다.
+ */
+export function showSubmitError(
+  error: unknown,
+  options: { hadPhoto: boolean; inSignup: boolean },
+  setError: (
+    name: SubmitErrorField,
+    error: { message: string },
+    options: { shouldFocus: boolean },
+  ) => void,
+  showToast: (message: string) => void,
+) {
+  const resolved = resolveSubmitError(error, options);
+  resolved.fields.forEach(({ name, key }, index) =>
+    setError(name, { message: key }, { shouldFocus: index === 0 }),
+  );
+  showToast(resolved.toast);
 }
 
 function resolveFieldErrors(error: ApiError): SubmitErrorResolution {

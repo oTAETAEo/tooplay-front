@@ -7,6 +7,8 @@ import {
 } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
+import { nextCursor } from '@/shared/lib/cursor-page';
+
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -40,8 +42,7 @@ export function useUserSearch(keyword: string, enabled: boolean) {
     queryKey: searchKeys.users(keyword),
     queryFn: ({ pageParam }) => searchUsers(keyword, pageParam),
     initialPageParam: undefined as number | undefined,
-    getNextPageParam: (last) =>
-      last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+    getNextPageParam: nextCursor,
     enabled: enabled && keyword !== '',
   });
 }
@@ -73,8 +74,7 @@ export function useAllRecentSearches() {
     queryKey: searchKeys.recent('all'),
     queryFn: ({ pageParam }) => getRecentSearches(pageParam, ALL_PAGE_SIZE),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) =>
-      last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+    getNextPageParam: nextCursor,
   });
 }
 

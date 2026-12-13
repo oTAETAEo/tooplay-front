@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { fontFamily, useTheme } from '@/shared/theme';
@@ -15,6 +16,7 @@ type SelectRowProps = {
 
 /** 설정 카드 안의 한 줄: 왼쪽 이름, 오른쪽 지금 값(누르면 선택 시트) */
 export function SelectRow({ label, value, onPress }: SelectRowProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
 
   return (
@@ -25,7 +27,7 @@ export function SelectRow({ label, value, onPress }: SelectRowProps) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${value}`}
+        accessibilityLabel={t('common.labelValue', { label, value })}
         hitSlop={8}
         style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
       >

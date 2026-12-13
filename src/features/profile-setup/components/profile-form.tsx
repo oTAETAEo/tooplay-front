@@ -14,7 +14,7 @@ import {
   STATUS_MESSAGE_MAX_LENGTH,
   type ProfileFormInput,
 } from '../schemas';
-import type { ProfileFormErrorKey } from '../submit-error';
+import { formErrorText } from '../submit-error';
 import { FormField } from './form-field';
 import { GenderSelector } from './gender-selector';
 import { ProfileAvatar } from './profile-avatar';
@@ -82,8 +82,7 @@ export function ProfileForm<T extends ProfileFormInput>({
   const form = control as unknown as Control<ProfileFormInput>;
   const values = useWatch({ control: form });
 
-  const errorText = (message?: string) =>
-    message ? t(`profileSetup.errors.${message as ProfileFormErrorKey}`) : undefined;
+  const errorText = (message?: string) => formErrorText(t, message);
 
   const optionLabel = (field: OptionField) =>
     optionShortLabel(t, field, String(values[field] ?? DEFAULT_PROFILE_FORM[field]));
@@ -206,7 +205,10 @@ export function ProfileForm<T extends ProfileFormInput>({
           <Pressable
             onPress={() => onOpenOption('country')}
             accessibilityRole="button"
-            accessibilityLabel={`${t('profileSetup.country')}, ${optionLabel('country')}`}
+            accessibilityLabel={t('common.labelValue', {
+              label: t('profileSetup.country'),
+              value: optionLabel('country'),
+            })}
             style={[styles.readonly, styles.select, { borderColor: colors.border }]}
           >
             <AppText variant="s">{optionLabel('country')}</AppText>

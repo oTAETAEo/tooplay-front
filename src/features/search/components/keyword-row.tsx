@@ -12,7 +12,7 @@ const REMOVE_ICON_SIZE = 22;
 type KeywordRowProps = {
   keyword: string;
   onPress: (keyword: string) => void;
-  onRemove: (keyword: string) => void;
+  onRemove: () => void;
 };
 
 /** 최근 검색어 한 줄. 사람 줄과 높이를 맞추려고 같은 크기의 원 안에 기록 아이콘을 둔다 */
@@ -44,7 +44,7 @@ export function KeywordRow({ keyword, onPress, onRemove }: KeywordRowProps) {
         accessibilityRole="button"
         accessibilityLabel={t('search.removeRecent')}
         hitSlop={12}
-        onPress={() => onRemove(keyword)}
+        onPress={onRemove}
         style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
       >
         <Icon name="close" size={REMOVE_ICON_SIZE} color={colors.text} />

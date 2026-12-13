@@ -44,19 +44,16 @@ export type NotificationView = {
   thumbnailUri: string | null;
 };
 
-/** 보낸 사람이 있는 종류: 서버 종류 → [갈래, 문구 키 이름, 갈 곳] */
-type SenderMessage = 'like' | 'comment' | 'follow' | 'followerActivity' | 'postPublished';
+/** 보낸 사람이 있는 종류: 서버 종류 → [갈래(문구 키 이름도 같다), 갈 곳] */
+type SenderKind = 'like' | 'comment' | 'follow' | 'followerActivity' | 'postPublished';
 
 // 서버 종류 문자열로 찾으므로 Map에 둔다. 일반 객체는 'constructor' 같은 이름에 기본 속성을 돌려준다
-const SENDER_KINDS = new Map<
-  string,
-  [NotificationKind, SenderMessage, 'post' | 'comments' | 'profile']
->([
-  ['LIKE', ['like', 'like', 'post']],
-  ['COMMENT', ['comment', 'comment', 'comments']],
-  ['FOLLOW', ['follow', 'follow', 'profile']],
-  ['FOLLOWER_ACTIVITY', ['followerActivity', 'followerActivity', 'post']],
-  ['POST_PUBLISHED', ['postPublished', 'postPublished', 'post']],
+const SENDER_KINDS = new Map<string, [SenderKind, 'post' | 'comments' | 'profile']>([
+  ['LIKE', ['like', 'post']],
+  ['COMMENT', ['comment', 'comments']],
+  ['FOLLOW', ['follow', 'profile']],
+  ['FOLLOWER_ACTIVITY', ['followerActivity', 'post']],
+  ['POST_PUBLISHED', ['postPublished', 'post']],
 ]);
 
 const SYSTEM_KEYS = new Map<string, MessageName>([
@@ -80,7 +77,7 @@ export function toNotificationView(item: AppNotification): NotificationView {
 
   const senderKind = SENDER_KINDS.get(item.type);
   if (senderKind) {
-    const [kind, key, screen] = senderKind;
+    const [kind, screen] = senderKind;
     const sender = item.sender;
     const target =
       screen === 'profile'
@@ -91,7 +88,7 @@ export function toNotificationView(item: AppNotification): NotificationView {
     return {
       ...base,
       kind,
-      messageKey: sender ? `notifications.message.${key}` : `notifications.message.${key}NoName`,
+      messageKey: sender ? `notifications.message.${kind}` : `notifications.message.${kind}NoName`,
       name: sender?.nickName ?? null,
       avatarUri: sender?.profileImage ?? null,
       target,

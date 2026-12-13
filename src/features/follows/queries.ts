@@ -11,6 +11,7 @@ import {
 import { followListKeys } from '@/shared/api/follow';
 import { getMyProfile, meKeys, type MyProfile } from '@/shared/api/me';
 import { getUserProfile, userKeys } from '@/shared/api/user';
+import { nextCursor } from '@/shared/lib/cursor-page';
 
 import { getFollowList, removeFollower, unfollow } from './api';
 import type { FollowCursor, FollowOwner, FollowPage, FollowTab } from './types';
@@ -42,8 +43,7 @@ export function useFollowList(owner: FollowOwner, tab: FollowTab, keyword: strin
     queryKey: followKeys.list(owner, tab, keyword),
     queryFn: ({ pageParam }) => getFollowList(owner, tab, { keyword, cursor: pageParam }),
     initialPageParam: undefined as FollowCursor | undefined,
-    getNextPageParam: (last) =>
-      last.hasNext && last.nextCursor != null ? last.nextCursor : undefined,
+    getNextPageParam: nextCursor,
     // 검색어를 바꾸는 동안 목록이 로딩 화면으로 깜빡이지 않게 앞 결과를 보여 둔다
     placeholderData: keepPreviousData,
   });

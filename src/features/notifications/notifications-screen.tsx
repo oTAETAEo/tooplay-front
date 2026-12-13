@@ -14,6 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { notificationKeys } from '@/shared/api/notifications';
 import { getErrorMessage } from '@/shared/i18n';
 import { uniqueById } from '@/shared/lib/unique';
+import { useInfiniteListActions } from '@/shared/lib/use-infinite-list-actions';
 import { fontFamily, useTheme } from '@/shared/theme';
 import { AppText, EmptyView, ErrorView, Icon, LoadingView, useToast } from '@/shared/ui';
 
@@ -65,8 +66,6 @@ export function NotificationsScreen({ onBack }: NotificationsScreenProps) {
     if (openRowCloseRef.current && openRowCloseRef.current !== close) openRowCloseRef.current();
     openRowCloseRef.current = close;
   }, []);
-  // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다
-  const [pulling, setPulling] = useState(false);
 
   const items = uniqueById(list.data?.pages.flatMap((page) => page.items) ?? []);
 
@@ -88,9 +87,9 @@ export function NotificationsScreen({ onBack }: NotificationsScreenProps) {
     markAllRead();
   }, [fresh, freshUnreadCount, dataUpdatedAt, queryClient, markAllRead]);
 
-  const showError = (result: { isError: boolean; error: unknown }) => {
-    if (result.isError) toast.show(getErrorMessage(result.error));
-  };
+  const { loadMore, pulling, pullToRefresh } = useInfiniteListActions(list, (error) =>
+    toast.show(getErrorMessage(error)),
+  );
 
   const body = () => {
     if (list.isPending) return <LoadingView />;
@@ -141,22 +140,14 @@ export function NotificationsScreen({ onBack }: NotificationsScreenProps) {
             <ActivityIndicator style={{ paddingVertical: spacing.md }} color={colors.accent} />
           ) : undefined
         }
-        onEndReached={() => {
-          if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage().then(showError);
-        }}
+        onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         // 탭 바가 없는 화면이라 목록 끝이 홈 인디케이터에 겹치지 않게 띄운다
         contentContainerStyle={{ paddingBottom: insets.bottom, flexGrow: 1 }}
         refreshControl={
           <RefreshControl
             refreshing={pulling}
-            onRefresh={() => {
-              setPulling(true);
-              list
-                .refetch()
-                .then(showError)
-                .finally(() => setPulling(false));
-            }}
+            onRefresh={pullToRefresh}
             tintColor={colors.accent}
           />
         }
