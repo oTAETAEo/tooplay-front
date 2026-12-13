@@ -29,7 +29,11 @@ jest.mock('@/shared/api/follow', () => ({
   followUser: jest.fn(),
   unfollowUser: jest.fn(),
 }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+const mockSetOptions = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  useNavigation: () => ({ setOptions: mockSetOptions }),
+}));
 const mockGetUserProfile = jest.mocked(getUserProfile);
 const mockGetUserProfileGrid = jest.mocked(getUserProfileGrid);
 const mockGetUserProfileShokGrid = jest.mocked(getUserProfileShokGrid);
@@ -138,6 +142,24 @@ describe('UserProfileScreen', () => {
 
     expect(await screen.findByTestId('profile-tile-31')).toBeOnTheScreen();
     expect(mockGetUserProfileShokGrid).toHaveBeenCalledWith(7, undefined);
+  });
+
+  test('쇽 탭에서는 화면 아무 데서나 밀어 뒤로 가기를 끈다(오른쪽으로 밀면 전체 탭으로 간다)', async () => {
+    const user = userEvent.setup();
+    mockGetUserProfileShokGrid.mockResolvedValue({
+      items: [gridItem({ postId: 31, isShok: true, contentType: 'VIDEO' })],
+      nextCursor: null,
+      hasNext: false,
+    });
+    await renderScreen();
+    // 전체 탭에서는 오른쪽으로 밀면 뒤로 간다
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ fullScreenGestureEnabled: true });
+
+    await user.press(await screen.findByRole('tab', { name: '쇽' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ fullScreenGestureEnabled: false });
+
+    await user.press(screen.getByRole('tab', { name: '전체' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ fullScreenGestureEnabled: true });
   });
 
   test('쇽에 올린 글이 없는 회원이면 탭 없이 전체 격자만 보인다', async () => {

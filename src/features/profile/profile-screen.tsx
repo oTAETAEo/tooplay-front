@@ -22,10 +22,9 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
   const { t } = useTranslation();
   const profile = useMyProfile();
   const [tab, setTab] = useState<ProfileGridTab>('all');
-  // 쇽 탭은 한 번 열면 그 뒤로는 받아 둔 채 둔다(전체로 돌아갔다 와도 다시 기다리지 않게)
-  const [shokOpened, setShokOpened] = useState(false);
   const all = useMyProfileGrid();
-  const shok = useMyProfileShokGrid(shokOpened);
+  // 두 탭 격자를 나란히 두고 밀어 넘기므로 쇽 격자도 처음부터 받아 둔다(밀 때 옆 격자가 비어 보이지 않게)
+  const shok = useMyProfileShokGrid(true);
   const processingPostIds = usePostsInProcessing();
 
   return (
@@ -33,10 +32,7 @@ export function ProfileScreen({ onBack }: ProfileScreenProps) {
       profile={profile}
       grids={{ all, shok }}
       tab={tab}
-      onTabChange={(next) => {
-        setTab(next);
-        if (next === 'shok') setShokOpened(true);
-      }}
+      onTabChange={setTab}
       action={{
         label: t('profile.editProfile'),
         tone: 'secondary',

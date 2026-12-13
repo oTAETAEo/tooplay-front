@@ -19,6 +19,7 @@ src/shared/     theme(토큰, 폰트), ui(공용 컴포넌트), api(공통 HTTP 
 - 토큰과 언어는 `shared/api/client`의 `configureApiClient`로 넣어 준다. shared가 features를 import하지 않기 위해서다.
 - 로그인이 필요한 화면은 `app/_layout.tsx`의 `Stack.Protected guard={signedIn}` 안에 둔다. 세션 상태(`useSessionStore`)는 화면에서 읽기만 하고, 바꾸는 것은 `token-store.ts`만 한다.
 - 로그인 뒤 탭 화면은 `src/app/(tabs)/`에 둔다(홈 `index`, `search`, `shok`, `profile`, `records`). 탭 바(`shared/ui`의 `BottomTabBar`)는 화면 아래에 붙어 있고 화면 위에 겹치지 않으니, 탭 화면 목록에 탭 바만큼 아래 여백을 따로 두지 않는다([ADR-0007](docs/adr/0007-home-feed-tabs-and-static-map.md)).
+- 탭 틀은 expo-router `Tabs`가 아니라 직접 만든 `shared/ui/pager-tabs`의 `PagerTabs`다. 탭 화면들을 나란히 두고, 화면이 `shared/ui/tab-pager-swipe`의 `useTabPagerSwipe()`로 받은 제스처를 붙인 곳(지금은 내 프로필 머리)을 끌면 손가락을 따라 옆 탭으로 넘어간다. 두 파일은 제스처·라우터를 불러오니 `shared/ui` 묶음(index)에 넣지 않고 파일에서 바로 불러온다. 한 번 간 탭은 뒤에 그려 둔 채 남으니 화면에 있는지는 `useIsFocused`로 본다([ADR-0015](docs/adr/0015-pager-tabs-swipe-between-tabs.md)).
 - 위 규칙은 `eslint.config.js`가 린트 에러로 막는다. 규칙을 끄거나 예외를 추가하지 말고, 코드를 올바른 계층으로 옮긴다.
 - 새 기능 폴더를 만들면 규칙이 자동으로 적용된다(`src/features` 아래 폴더를 읽어서 만든다).
 
