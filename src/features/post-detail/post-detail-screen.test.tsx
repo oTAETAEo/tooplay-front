@@ -14,16 +14,19 @@ import { setupI18n } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { ToastProvider } from '@/shared/ui';
 
-import { getPostDetail, likePost, recordPostView, unlikePost } from './api';
+import { likePost, recordPostView, unlikePost } from '@/shared/api/post-actions';
+import { getPostDetail } from './api';
 import { postDetailKeys } from './queries';
 import { PostDetailScreen } from './post-detail-screen';
 import { makePostDetail } from './test-utils/post-detail-fixture';
 
 jest.mock('./api', () => ({
   getPostDetail: jest.fn(),
-  recordPostView: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 // 화면 들어오기 끝(transitionEnd)은 기본으로 바로 알린다. 미루기를 보는 테스트만 붙잡아 둔다
 let mockHoldTransition = false;

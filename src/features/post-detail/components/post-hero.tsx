@@ -8,14 +8,18 @@ import { getMapboxConfig, type MapboxConfig } from '@/shared/lib/mapbox';
 import { radius, useTheme } from '@/shared/theme';
 import { Icon } from '@/shared/ui';
 
-import { isSwipeUp, photoOffset, SWIPE_UP_BAND_HEIGHT, toggleTop } from '../media-sheet-layout';
+import {
+  isSwipeUp,
+  photoOffset,
+  SWIPE_UP_BAND_HEIGHT,
+  TOGGLE_MARGIN,
+  TOGGLE_SIZE,
+  toggleTop,
+} from '../media-sheet-layout';
 import type { DetailMedia, PostDetail } from '../types';
 import { PhotoPager } from './photo-pager';
 import { RouteMap } from './route-map';
 
-/** 시안의 사진 바꾸기 버튼 한 변(pt). 시트 윗변에서 띄우는 거리는 media-sheet-layout.ts의 toggleTop */
-const TOGGLE_SIZE = 40;
-const TOGGLE_MARGIN = 12;
 /** 위로 이만큼 움직이면 쓸어 올리기로 본다. 옆으로 먼저 이만큼 움직이면 사진 넘기기라 포기한다(pt) */
 const SWIPE_START = 12;
 

@@ -13,17 +13,3 @@ export function getShokFeed(page: number, size = SHOK_FEED_PAGE_SIZE) {
 export function getShokPost(postId: number) {
   return api.get<ShokPost>(`/api/v1/post/shok/${postId}`);
 }
-
-/** 조회 기록(글 상세와 같은 API지만 기능끼리 import하지 않는다). */
-export function recordShokView(postId: number) {
-  return api.post<void>(`/api/v1/post/${postId}/view`);
-}
-
-/** 좋아요. 성공하면 본문 없이 응답한다(홈과 같은 API지만 기능끼리 import하지 않는다). */
-export function likePost(postId: number) {
-  return api.post<void>(`/api/v1/post/${postId}/like`);
-}
-
-export function unlikePost(postId: number) {
-  return api.delete<void>(`/api/v1/post/${postId}/like`);
-}

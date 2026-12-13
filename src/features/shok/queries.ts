@@ -8,11 +8,13 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { likePost, recordPostView, unlikePost } from '@/shared/api/post-actions';
+import { withCommentDelta, withLike } from '@/shared/lib/post-social';
 import { followUser, subscribeFollowChanges, unfollowUser } from '@/shared/api/follow';
 import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { subscribePostRemovals } from '@/shared/api/post-removal';
 
-import { getShokFeed, getShokPost, likePost, recordShokView, unlikePost } from './api';
+import { getShokFeed, getShokPost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
 
 export const shokKeys = {
@@ -55,7 +57,7 @@ export function useRecordShokView(postId: number | undefined): void {
   useEffect(() => {
     if (postId === undefined || sent.current.has(postId)) return;
     sent.current.add(postId);
-    recordShokView(postId).catch(() => undefined);
+    recordPostView(postId).catch(() => undefined);
   }, [postId]);
 }
 
@@ -95,11 +97,7 @@ function setLiked(queryClient: QueryClient, postId: number, liked: boolean) {
   updateSocial(
     queryClient,
     (post) => post.id === postId && post.social?.isLiked !== liked,
-    (social) => ({
-      ...social,
-      isLiked: liked,
-      likeCount: Math.max(0, social.likeCount + (liked ? 1 : -1)),
-    }),
+    (social) => withLike(social, liked),
   );
 }
 
@@ -175,7 +173,7 @@ export function adjustShokCommentCount(queryClient: QueryClient, postId: number,
   updateSocial(
     queryClient,
     (post) => post.id === postId,
-    (social) => ({ ...social, commentCount: Math.max(0, social.commentCount + delta) }),
+    (social) => withCommentDelta(social, delta),
   );
 }
 

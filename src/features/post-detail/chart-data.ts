@@ -84,3 +84,22 @@ export function xAxisTicks(ts: number[], xAxisUnit: 'sec' | 'm' | null): Map<num
   if (ticks.size === 0) ticks.set(0, String(Math.round(values[0])));
   return ticks;
 }
+
+/** 1, 2, 5 × 10^k 중 raw 이상인 가장 작은 눈금 간격 */
+export function niceStep(raw: number): number {
+  if (raw <= 0) return 1;
+  const base = 10 ** Math.floor(Math.log10(raw));
+  const unit = [1, 2, 5, 10].find((u) => u * base >= raw) ?? 10;
+  return unit * base;
+}
+
+/**
+ * 값의 범위를 눈금에 맞춰 넓힌다(y축 칸 수는 targetSections 근처). 그래프는 lo에서 시작한다(yAxisOffset).
+ * 글자를 정수로 보여 주는 채널은 minStep 1로 둬서 "12, 13, 13"처럼 겹치지 않게 한다.
+ */
+export function niceDomain(min: number, max: number, minStep: number, targetSections: number) {
+  const step = Math.max(niceStep((max - min) / targetSections), minStep);
+  const lo = Math.floor(min / step) * step;
+  const hi = Math.max(Math.ceil(max / step) * step, lo + step);
+  return { lo, hi, step, sections: Math.round((hi - lo) / step) };
+}

@@ -1,4 +1,11 @@
-import { CHANNEL_ORDER, pickChannels, toChartSeries, xAxisTicks } from './chart-data';
+import {
+  CHANNEL_ORDER,
+  niceDomain,
+  niceStep,
+  pickChannels,
+  toChartSeries,
+  xAxisTicks,
+} from './chart-data';
 import type { GraphChannel, PostDetail } from './types';
 
 const channel = (): GraphChannel => ({
@@ -179,5 +186,21 @@ describe('xAxisTicks', () => {
   test('값이 유한하지 않으면 끝나지 않고 눈금 없이 돌려준다', () => {
     expect(xAxisTicks([0, Infinity], 'sec').size).toBe(0);
     expect(xAxisTicks([0, NaN], 'm').size).toBe(0);
+  });
+});
+
+describe('niceStep, niceDomain', () => {
+  test('눈금 간격은 1, 2, 5 × 10^k 가운데 넘치지 않는 가장 작은 값이다', () => {
+    expect(niceStep(0)).toBe(1);
+    expect(niceStep(3)).toBe(5);
+    expect(niceStep(12)).toBe(20);
+    expect(niceStep(0.3)).toBe(0.5);
+    expect(niceStep(100)).toBe(100);
+  });
+
+  test('범위를 눈금에 맞춰 넓히고, 정수 채널은 간격을 1보다 줄이지 않는다', () => {
+    expect(niceDomain(103, 287, 1, 4)).toEqual({ lo: 100, hi: 300, step: 50, sections: 4 });
+    expect(niceDomain(12, 13, 1, 4)).toEqual({ lo: 12, hi: 13, step: 1, sections: 1 });
+    expect(niceDomain(5, 5, 1, 4)).toEqual({ lo: 5, hi: 6, step: 1, sections: 1 });
   });
 });

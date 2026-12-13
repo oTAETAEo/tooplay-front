@@ -14,15 +14,19 @@ import { getHasUnreadNotifications } from '@/shared/api/notifications';
 import { setupI18n } from '@/shared/i18n';
 import { ToastProvider } from '@/shared/ui';
 
-import { getHomeFeed, likePost } from './api';
+import { likePost } from '@/shared/api/post-actions';
+import { getHomeFeed } from './api';
 import { HomeScreen } from './home-screen';
 import { makePage, makePost } from './test-utils/home-fixture';
 
 jest.mock('./api', () => ({
   HOME_FEED_PAGE_SIZE: 20,
   getHomeFeed: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 const mockGetHomeFeed = jest.mocked(getHomeFeed);
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useIsFocused: () => true }));

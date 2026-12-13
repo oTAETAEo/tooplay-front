@@ -9,7 +9,7 @@ import { formatPace } from '@/shared/lib/workout-format';
 import { AppText, Icon } from '@/shared/ui';
 import { useTheme } from '@/shared/theme';
 
-import { toChartSeries, xAxisTicks } from '../chart-data';
+import { niceDomain, toChartSeries, xAxisTicks } from '../chart-data';
 import { cursorIndexFor, useChartCursor } from '../chart-cursor';
 import { formatAxisPosition } from '../format';
 import type { ChannelKey, ElevationChannel, GraphChannel } from '../types';
@@ -69,25 +69,6 @@ const CHANNEL_COLORS = {
   elevation: 'chartElevation',
 } as const;
 
-/** 1, 2, 5 × 10^k 중 raw 이상인 가장 작은 눈금 간격 */
-function niceStep(raw: number): number {
-  if (raw <= 0) return 1;
-  const base = 10 ** Math.floor(Math.log10(raw));
-  const unit = [1, 2, 5, 10].find((u) => u * base >= raw) ?? 10;
-  return unit * base;
-}
-
-/**
- * 값의 범위를 눈금에 맞춰 넓힌다. 그래프는 lo에서 시작한다(yAxisOffset).
- * 글자를 정수로 보여 주는 채널은 minStep 1로 둬서 "12, 13, 13"처럼 겹치지 않게 한다.
- */
-function niceDomain(min: number, max: number, minStep: number) {
-  const step = Math.max(niceStep((max - min) / Y_SECTION_COUNT), minStep);
-  const lo = Math.floor(min / step) * step;
-  const hi = Math.max(Math.ceil(max / step) * step, lo + step);
-  return { lo, hi, step, sections: Math.round((hi - lo) / step) };
-}
-
 /**
  * x축 글자 하나의 자리. 라이브러리는 글자 상자 왼쪽을 (점 - 점 간격/2)에 두므로 marginLeft로 옮긴다.
  * 보통은 글자 가운데가 점 위에 오고, 그래프 양 끝에서 잘릴 만큼 가까우면 끝에 맞춰 붙인다.
@@ -135,7 +116,7 @@ export const ChannelChart = memo(function ChannelChart({
     // 그래프의 어느 점보다 느릴 수 있다(평균 34'54", 점은 33분대까지인 글이 있었다)
     const lowest = avg === null ? series.min : Math.min(series.min, avg);
     const highest = avg === null ? series.max : Math.max(series.max, avg);
-    const { lo, hi, step, sections } = niceDomain(lowest, highest, isPace ? 0 : 1);
+    const { lo, hi, step, sections } = niceDomain(lowest, highest, isPace ? 0 : 1, Y_SECTION_COUNT);
     // 페이스는 낮을수록 빠르니 위로 오도록 눈금 범위 안에서 뒤집는다(lo ↔ hi). 눈금 글자도 그대로 딱 떨어진다
     const plotted = (v: number) => (isPace ? lo + hi - v : v);
     const ticks = xAxisTicks(
@@ -280,7 +261,9 @@ export const ChannelChart = memo(function ChannelChart({
     if (!point) return '';
     const value = formatValue(point.value);
     const position = formatAxis(point.t);
-    return position ? `${value} ${channel.unit} · ${position}` : `${value} ${channel.unit}`;
+    return position
+      ? t('postDetail.valueAt', { value, unit: channel.unit, position })
+      : t('postDetail.valueWithUnit', { value, unit: channel.unit });
   };
 
   return (
@@ -298,7 +281,7 @@ export const ChannelChart = memo(function ChannelChart({
           <View style={styles.legend}>
             <View style={[styles.legendSquare, { backgroundColor: color }]} />
             <AppText variant="xs" tone="secondary">
-              {`${name} (${channel.unit})`}
+              {t('postDetail.legendWithUnit', { name, unit: channel.unit })}
             </AppText>
             {isElevation ? null : (
               <>
@@ -345,7 +328,10 @@ export const ChannelChart = memo(function ChannelChart({
                 ? '-'
                 : isPace
                   ? formatPace(cell.value)
-                  : `${formatCount(cell.value)} ${channel.unit}`}
+                  : t('postDetail.valueWithUnit', {
+                      value: formatCount(cell.value),
+                      unit: channel.unit,
+                    })}
             </AppText>
           </View>
         ))}

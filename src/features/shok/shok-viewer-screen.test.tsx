@@ -17,23 +17,26 @@ import { setupI18n } from '@/shared/i18n';
 import { getMediaSheetTop } from '@/shared/lib/media-sheet';
 import { ToastProvider } from '@/shared/ui';
 
-import { getShokPost, recordShokView } from './api';
+import { recordPostView } from '@/shared/api/post-actions';
+import { getShokPost } from './api';
 import { ShokViewerScreen } from './shok-viewer-screen';
 import { makeShokPost } from './test-utils/shok-fixture';
 import type { ShokPost } from './types';
 
 jest.mock('./api', () => ({
   getShokPost: jest.fn(),
-  recordShokView: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 jest.mock('@/shared/api/client', () => ({
   ...jest.requireActual('@/shared/api/client'),
   api: { get: jest.fn() },
 }));
 const mockGetShokPost = jest.mocked(getShokPost);
-const mockRecordShokView = jest.mocked(recordShokView);
+const mockRecordShokView = jest.mocked(recordPostView);
 const mockApiGet = jest.mocked(api.get);
 const mockSetOptions = jest.fn();
 const mockSetParentOptions = jest.fn();

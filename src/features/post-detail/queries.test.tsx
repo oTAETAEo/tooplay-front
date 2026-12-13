@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
 
-import { getPostDetail, likePost, recordPostView, unlikePost } from './api';
+import { likePost, recordPostView, unlikePost } from '@/shared/api/post-actions';
+import { getPostDetail } from './api';
 import {
   adjustDetailCommentCount,
   postDetailKeys,
@@ -19,9 +20,11 @@ import type { PostDetailResponse } from './types';
 
 jest.mock('./api', () => ({
   getPostDetail: jest.fn(),
-  recordPostView: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 const mockGetPostDetail = jest.mocked(getPostDetail);
 const mockRecordPostView = jest.mocked(recordPostView);

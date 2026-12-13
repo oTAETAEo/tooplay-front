@@ -6,7 +6,8 @@ import type { ReactNode } from 'react';
 import { followUser, unfollowUser } from '@/shared/api/follow';
 import { notifyPostRemoved } from '@/shared/api/post-removal';
 
-import { getShokFeed, getShokPost, likePost, recordShokView } from './api';
+import { likePost, recordPostView } from '@/shared/api/post-actions';
+import { getShokFeed, getShokPost } from './api';
 import {
   adjustShokCommentCount,
   connectShokToFollowChanges,
@@ -26,9 +27,11 @@ jest.mock('./api', () => ({
   SHOK_FEED_PAGE_SIZE: 20,
   getShokFeed: jest.fn(),
   getShokPost: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
-  recordShokView: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 jest.mock('@/shared/api/client', () => ({
   ...jest.requireActual('@/shared/api/client'),
@@ -42,7 +45,7 @@ jest.mock('@/shared/api/follow', () => ({
 const mockGetShokFeed = jest.mocked(getShokFeed);
 const mockGetShokPost = jest.mocked(getShokPost);
 const mockLikePost = jest.mocked(likePost);
-const mockRecordShokView = jest.mocked(recordShokView);
+const mockRecordShokView = jest.mocked(recordPostView);
 const mockFollowUser = jest.mocked(followUser);
 const mockUnfollowUser = jest.mocked(unfollowUser);
 

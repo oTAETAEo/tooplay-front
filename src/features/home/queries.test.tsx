@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 
 import { notifyPostRemoved } from '@/shared/api/post-removal';
 
-import { getHomeFeed, likePost, unlikePost } from './api';
+import { likePost, unlikePost } from '@/shared/api/post-actions';
+import { getHomeFeed } from './api';
 import {
   adjustCommentCount,
   connectHomeToPostRemovals,
@@ -22,8 +23,11 @@ import type { HomeFeedPage } from './types';
 jest.mock('./api', () => ({
   HOME_FEED_PAGE_SIZE: 20,
   getHomeFeed: jest.fn(),
+}));
+jest.mock('@/shared/api/post-actions', () => ({
   likePost: jest.fn(),
   unlikePost: jest.fn(),
+  recordPostView: jest.fn(),
 }));
 const mockGetHomeFeed = jest.mocked(getHomeFeed);
 const mockLikePost = jest.mocked(likePost);

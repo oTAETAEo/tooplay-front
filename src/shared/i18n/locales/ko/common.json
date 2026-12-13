@@ -41,7 +41,8 @@
   "workoutStats": {
     "distance": "거리",
     "elevation": "획득고도",
-    "calories": "칼로리"
+    "calories": "칼로리",
+    "item": "{{label}} {{value}}{{unit}}"
   },
   "postProcessingFailed": "글에 올린 사진이나 영상을 처리하지 못했어요. 다시 수정해 주세요."
 }
