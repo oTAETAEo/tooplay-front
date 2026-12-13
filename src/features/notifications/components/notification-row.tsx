@@ -93,7 +93,14 @@ export function NotificationRow({
           },
         ]}
       >
-        {highlighted ? <View testID={`notification-unread-${item.id}`} /> : null}
+        {/* 강조 표시(테스트와 확인용). absolute로 두어 줄의 gap 한 칸을 차지하지 않게 한다 */}
+        {highlighted ? (
+          <View
+            testID={`notification-unread-${item.id}`}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
         <NotificationAvatar kind={view.kind} uri={view.avatarUri} />
         <AppText variant="s" numberOfLines={MAX_LINES} style={styles.text}>
           {view.serverMessage ?? (
