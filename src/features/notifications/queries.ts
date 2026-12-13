@@ -38,14 +38,28 @@ export function useNotificationList() {
 }
 
 /**
- * 알림 화면을 열면 부른다. 끝나면 홈 종의 점을 다시 받는다.
- * 목록은 다시 받지 않는다(화면이 처음 받은 목록으로 안 읽은 줄을 강조하고 있다).
+ * 알림 화면을 열면 부른다. 끝나면 목록 캐시의 알림을 모두 읽음으로 바꾸고(다시 열 때 예전 강조가 남지 않게),
+ * 홈 종의 점과 안 읽은 새 운동을 다시 받는다. 목록은 다시 받지 않는다(화면이 강조할 줄을 따로 기억한다).
  */
 export function useReadAllNotifications() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => readAllNotifications(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: notificationKeys.hasUnread() }),
+    onSuccess: () => {
+      queryClient.setQueryData<NotificationListData>(notificationListKeys.list(), (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.map((item) => (item.isRead ? item : { ...item, isRead: true })),
+              })),
+            }
+          : data,
+      );
+      queryClient.invalidateQueries({ queryKey: notificationKeys.hasUnread() });
+      queryClient.invalidateQueries({ queryKey: notificationListKeys.unreadWorkouts() });
+    },
   });
 }
 

@@ -88,7 +88,7 @@ export function NotificationRow({
             paddingHorizontal: layout.screenMargin,
             paddingVertical: spacing.sm,
             gap: spacing.md,
-            backgroundColor: highlighted ? colors.primaryTint : colors.surface,
+            backgroundColor: highlighted ? colors.notificationUnread : colors.surface,
             opacity: pressed ? 0.6 : 1,
           },
         ]}

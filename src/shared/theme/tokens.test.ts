@@ -109,6 +109,12 @@ describe('색 대비 (dark만)', () => {
     ]);
   });
 
+  describe('안 읽은 알림 줄 바탕이 화면 바탕과 구분된다', () => {
+    // primaryTint(라이트 1.03, 다크 1.06)로는 강조가 눈에 보이지 않았다
+    testContrast('light', [['notificationUnread', 'surface', 1.08]]);
+    testContrast('dark', [['notificationUnread', 'surface', 1.08]]);
+  });
+
   describe('떠 있는 면과 구분선이 바탕과 구분된다', () => {
     // surface가 바탕과 같아(1.0) 뒤로 가기 버튼과 댓글 시트 윗변이 보이지 않았다
     testContrast('dark', [
