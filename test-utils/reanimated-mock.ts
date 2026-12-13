@@ -18,6 +18,8 @@ export function reanimatedMock() {
     __esModule: true,
     SlideInDown: layoutAnimation,
     SlideOutDown: layoutAnimation,
+    Easing: { out: (easing: unknown) => easing, cubic: () => 0 },
+    LayoutAnimationConfig: ({ children }: { children: unknown }) => children,
     // 제스처 라이브러리가 default.createAnimatedComponent가 있으면 부른다. 애니메이션 없이 그대로 돌려준다
     default: { View, createAnimatedComponent: <C>(component: C) => component },
     useSharedValue: sharedValue,
