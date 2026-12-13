@@ -1,0 +1,34 @@
+{
+  "title": "お知らせ",
+  "sections": {
+    "today": "今日",
+    "thisWeek": "今週",
+    "thisMonth": "今月",
+    "earlier": "以前のアクティビティ"
+  },
+  "message": {
+    "like": "<b>{{name}}</b>さんがあなたのアクティビティにいいねしました。",
+    "likeNoName": "あなたのアクティビティに新しいいいねがあります。",
+    "comment": "<b>{{name}}</b>さんがあなたのアクティビティにコメントしました。",
+    "commentNoName": "あなたのアクティビティに新しいコメントがあります。",
+    "follow": "<b>{{name}}</b>さんがあなたをフォローしました。",
+    "followNoName": "新しいフォロワーがいます。",
+    "followerActivity": "<b>{{name}}</b>さんが運動を完了しました。記録を確認してみましょう。",
+    "followerActivityNoName": "フォロー中の人が運動を完了しました。",
+    "postPublished": "<b>{{name}}</b>さんが新しい投稿をしました。",
+    "postPublishedNoName": "フォロー中の人が新しい投稿をしました。",
+    "myActivity": "運動を完了しました！今日の記録を確認してみましょう。",
+    "backfillStarted": "以前の運動記録を読み込んでいます。",
+    "backfillCompleted": "以前の運動記録をすべて読み込みました。",
+    "unknown": "新しいお知らせがあります。"
+  },
+  "empty": "まだお知らせはありません",
+  "delete": "削除",
+  "unread": "未読",
+  "workoutDone": {
+    "title": "運動記録の登録完了",
+    "body": "今すぐ運動記録を確認できます。\n運動画面に移動しますか？",
+    "later": "あとで",
+    "view": "記録を見る"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "title": "알림",
+  "sections": {
+    "today": "오늘",
+    "thisWeek": "이번 주",
+    "thisMonth": "이번 달",
+    "earlier": "이전 활동"
+  },
+  "message": {
+    "like": "<b>{{name}}</b>님이 회원님의 활동에 좋아요를 눌렀어요.",
+    "likeNoName": "회원님의 활동에 새 좋아요가 있어요.",
+    "comment": "<b>{{name}}</b>님이 회원님의 활동에 댓글을 남겼어요.",
+    "commentNoName": "회원님의 활동에 새 댓글이 있어요.",
+    "follow": "<b>{{name}}</b>님이 회원님을 팔로우하기 시작했어요.",
+    "followNoName": "새 팔로워가 생겼어요.",
+    "followerActivity": "<b>{{name}}</b>님이 운동을 완료했어요. 기록을 확인해 보세요.",
+    "followerActivityNoName": "팔로우하는 사람이 운동을 완료했어요.",
+    "postPublished": "<b>{{name}}</b>님이 새 글을 올렸어요.",
+    "postPublishedNoName": "팔로우하는 사람이 새 글을 올렸어요.",
+    "myActivity": "운동을 완료했어요! 오늘의 기록을 확인해 보세요.",
+    "backfillStarted": "이전 운동 기록을 불러오고 있어요.",
+    "backfillCompleted": "이전 운동 기록을 모두 불러왔어요.",
+    "unknown": "새 알림이 있어요."
+  },
+  "empty": "아직 알림이 없어요",
+  "delete": "삭제",
+  "unread": "읽지 않음",
+  "workoutDone": {
+    "title": "운동 기록 등록 완료",
+    "body": "지금 바로 운동 기록을 확인할 수 있어요.\n운동 화면으로 이동할까요?",
+    "later": "나중에",
+    "view": "기록보기"
+  }
+}
