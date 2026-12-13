@@ -91,6 +91,8 @@ v2가 나오기 전까지 화면은 가짜 데이터로 만들고, 기능 폴더
 
 ## 다음 작업: 푸시(FCM)
 
+[ADR-0015](0015-push-notifications-fcm.md)로 했다.
+
 알림 화면과 운동 완료 시트를 머지한 뒤 시작한다.
 
 - `@react-native-firebase/messaging`(서버가 FCM으로 보내니 iOS도 FCM 토큰을 받아야 한다)과 `expo-notifications`를 넣고 개발 빌드를 다시 한다.
