@@ -154,11 +154,9 @@ export default function RootLayout() {
                     options={{ presentation: 'transparentModal', animation: 'none' }}
                   />
                   {/* 홈 종으로 여는 알림 화면. 탭 위에 쌓여 오른쪽에서 밀려 들어온다.
-                  줄을 왼쪽으로 밀어 지우므로 화면 전체 끌기 뒤로 가기를 끄고 왼쪽 가장자리에서 끄는 뒤로 가기만 남긴다 */}
-                  <Stack.Screen
-                    name="notifications"
-                    options={{ animation: 'slide_from_right', fullScreenGestureEnabled: false }}
-                  />
+                  인스타그램처럼 화면 아무 데서나 오른쪽으로 끌면 뒤로 간다. 줄은 왼쪽으로만 밀어 열고,
+                  닫힌 줄은 오른쪽 끌기를 가져가지 않아 서로 부딪히지 않는다 */}
+                  <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
                   {/* 검색 탭의 "모두 보기"로 여는 최근 검색 목록. 탭 위에 쌓여 오른쪽에서 밀려 들어온다 */}
                   <Stack.Screen name="search/recent" options={{ animation: 'slide_from_right' }} />
                   {/* 검색 탭 격자에서 연 쇽 이어 보기. 탭 위에 쌓여 탭 바를 가리고 오른쪽에서 밀려 들어온다.
