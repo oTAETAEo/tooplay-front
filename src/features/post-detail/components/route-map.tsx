@@ -1,5 +1,6 @@
 import Mapbox, { Camera, LineLayer, MapView, MarkerView, ShapeSource } from '@rnmapbox/maps';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +17,8 @@ import type { PostDetail } from '../types';
 const MAP_PADDING = 48;
 /** 점이 하나이거나 아주 짧은 경로를 처음 보여 줄 때의 확대 한도. 피드 정적 지도의 MAX_ZOOM과 같다. 손으로는 더 확대할 수 있다 */
 const MAX_FIT_ZOOM = 16;
+/** 시트가 멈춰 경로를 다시 맞출 때 카메라가 움직이는 시간(ms) */
+const REFIT_DURATION = 300;
 /** 경로선 굵기(pt) */
 const LINE_WIDTH = 4;
 /** 원 가장자리와 꼬리표 사이(pt). 피드처럼 원 중심에서 꼬리표까지 DOT_SIZE */
@@ -42,61 +45,76 @@ type RouteMapProps = {
   /** 지도 세로(pt) */
   height: number;
   config: MapboxConfig;
-  /** 지도에 손가락이 닿고(true) 모두 떨어질 때(false) 부른다. 화면은 그동안 스크롤을 멈춘다 */
-  onTouchingChange?: (touching: boolean) => void;
+  /**
+   * 지도 아래를 덮은 높이(pt, 글 상세의 기록 시트). 경로는 그 위 공간에 맞춘다.
+   * 바뀌면 다시 맞추되, 사람이 지도를 한 번이라도 만졌으면 그 자리를 지킨다
+   */
+  bottomInset?: number;
 };
 
 /** 움직이는 경로 지도. 확대와 이동은 되고 회전과 기울이기는 막는다. */
-export function RouteMap({ map, width, height, config, onTouchingChange }: RouteMapProps) {
+export function RouteMap({ map, width, height, config, bottomInset = 0 }: RouteMapProps) {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   ensureAccessToken(config.token);
 
-  const points = decodePolyline(map.encoded_polyline ?? '');
-  const ends = [map.start, map.end].filter((p): p is LatLng => p !== null);
-  const fitPoints = points.length > 0 ? points : ends;
-  const lats = fitPoints.map((p) => p.lat);
-  const lngs = fitPoints.map((p) => p.lng);
+  const markers = useMemo(() => {
+    const decoded = decodePolyline(map.encoded_polyline ?? '');
+    return { points: decoded, list: routeMarkers(map.start, map.end, decoded) };
+  }, [map.encoded_polyline, map.start, map.end]);
+  const { points } = markers;
 
-  const markers = routeMarkers(map.start, map.end, points);
+  // 사람이 지도를 만진 뒤로는 시트 높이가 바뀌어도 경로를 다시 맞추지 않는다(옮겨 둔 자리를 지킨다).
+  // 처음 만질 때의 아래 여백에 고정한다
+  const [frozenInset, setFrozenInset] = useState<number | null>(null);
+  const fitBottom = frozenInset ?? bottomInset;
 
-  // 지도가 상태 표시줄 밑까지 올라가니 위 여백은 그 아래에서부터 둔다.
-  // 여백 48이 뒤로 가기 버튼(위 8 + 지름 40)을 덮어서 경로 끝이 버튼에 가리지 않는다
-  const padding = {
-    paddingTop: insets.top + MAP_PADDING,
-    paddingRight: MAP_PADDING,
-    paddingBottom: MAP_PADDING,
-    paddingLeft: MAP_PADDING,
-  };
-  const ne: [number, number] = [Math.max(...lngs), Math.max(...lats)];
-  const sw: [number, number] = [Math.min(...lngs), Math.min(...lats)];
-  const tooClose =
-    fitZoom(fitPoints, width, height, {
-      top: padding.paddingTop,
-      right: MAP_PADDING,
-      bottom: MAP_PADDING,
-      left: MAP_PADDING,
-    }) > MAX_FIT_ZOOM;
-  const camera = tooClose
-    ? {
-        centerCoordinate: [(ne[0] + sw[0]) / 2, (ne[1] + sw[1]) / 2] as [number, number],
-        zoomLevel: MAX_FIT_ZOOM,
-        padding,
-      }
-    : { bounds: { ne, sw, ...padding } };
-
-  // 손가락이 남아 있는 동안은 닿아 있다. 두 손가락 중 하나만 떼도 아직 확대 중이다
-  const reportTouches = (event: GestureResponderEvent) =>
-    onTouchingChange?.(event.nativeEvent.touches.length > 0);
+  // 카메라 값은 맞출 값이 바뀔 때만 새로 만든다. 다른 이유로 다시 그려질 때 새 객체를 넘기면
+  // 지도가 손으로 옮긴 자리에서 처음 위치로 튈 수 있다
+  const camera = useMemo(() => {
+    const ends = [map.start, map.end].filter((p): p is LatLng => p !== null);
+    const fitPoints = points.length > 0 ? points : ends;
+    if (fitPoints.length === 0) return null;
+    const lats = fitPoints.map((p) => p.lat);
+    const lngs = fitPoints.map((p) => p.lng);
+    // 지도가 상태 표시줄 밑까지 올라가니 위 여백은 그 아래에서부터 둔다.
+    // 여백 48이 뒤로 가기 버튼(위 8 + 지름 40)을 덮어서 경로 끝이 버튼에 가리지 않는다.
+    // 아래는 시트가 덮은 높이 위에서부터 둔다
+    const padding = {
+      paddingTop: insets.top + MAP_PADDING,
+      paddingRight: MAP_PADDING,
+      paddingBottom: fitBottom + MAP_PADDING,
+      paddingLeft: MAP_PADDING,
+    };
+    const ne: [number, number] = [Math.max(...lngs), Math.max(...lats)];
+    const sw: [number, number] = [Math.min(...lngs), Math.min(...lats)];
+    const tooClose =
+      fitZoom(fitPoints, width, height, {
+        top: padding.paddingTop,
+        right: padding.paddingRight,
+        bottom: padding.paddingBottom,
+        left: padding.paddingLeft,
+      }) > MAX_FIT_ZOOM;
+    return tooClose
+      ? {
+          centerCoordinate: [(ne[0] + sw[0]) / 2, (ne[1] + sw[1]) / 2] as [number, number],
+          zoomLevel: MAX_FIT_ZOOM,
+          padding,
+        }
+      : { bounds: { ne, sw, ...padding } };
+  }, [points, map.start, map.end, width, height, insets.top, fitBottom]);
+  // 처음은 바로 맞추고, 그 뒤 시트가 멈춰 다시 맞출 때는 부드럽게 옮긴다
+  const [firstCamera] = useState(camera);
+  const animationDuration = camera === firstCamera ? 0 : REFIT_DURATION;
 
   return (
     <View
       accessibilityLabel={t('postDetail.routeMap')}
       style={{ width, height, backgroundColor: colors.surfaceSubtle }}
-      onTouchStart={() => onTouchingChange?.(true)}
-      onTouchEnd={reportTouches}
-      onTouchCancel={reportTouches}
+      onTouchStart={() => {
+        if (frozenInset === null) setFrozenInset(bottomInset);
+      }}
     >
       <MapView
         style={StyleSheet.absoluteFill}
@@ -105,10 +123,8 @@ export function RouteMap({ map, width, height, config, onTouchingChange }: Route
         pitchEnabled={false}
         // 축척 막대는 왼쪽 위에 그려져 뒤로 가기 버튼과 겹친다. 로고와 저작권 표시는 끄지 않는다
         scaleBarEnabled={false}
-        // 손을 뗀 신호를 놓쳐도 지도가 멈추면 화면 스크롤을 되살린다(손가락이 남아 있어도 이미 시작한 손짓에는 끼지 않는다)
-        onMapIdle={() => onTouchingChange?.(false)}
       >
-        {fitPoints.length > 0 && <Camera defaultSettings={camera} />}
+        {camera && <Camera {...camera} animationDuration={animationDuration} />}
         {points.length > 1 && (
           <ShapeSource
             id="route"
@@ -129,7 +145,7 @@ export function RouteMap({ map, width, height, config, onTouchingChange }: Route
             />
           </ShapeSource>
         )}
-        {markers.map(({ kind, point, side, shift }) => {
+        {markers.list.map(({ kind, point, side, shift }) => {
           // 원 양옆에 같은 꼬리표를 두고 한쪽만 보이게 한다. 그래야 원이 표시의 가운데, 곧 좌표 위에 온다
           const label = (visible: boolean) => (
             <RouteMarkerLabel
