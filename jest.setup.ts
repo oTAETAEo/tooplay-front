@@ -185,19 +185,30 @@ jest.mock('react-native-gesture-handler', () => ({
 }));
 
 // 밀어서 지우기(알림 줄)는 reanimated 워클릿이 있어야 돈다. 테스트는 줄만 그리고, 삭제는 스크린 리더 동작으로 확인한다.
+// 밀기 콜백(한 번에 한 줄만 열기 등)은 아래 __swipeables로 직접 부른다.
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
-  const { forwardRef, useImperativeHandle } = jest.requireActual('react');
+  const { forwardRef, useImperativeHandle, useRef } = jest.requireActual('react');
   const noop = () => undefined;
+  // 그려진 밀기 줄마다 props와 close 목을 남긴다. 테스트는 jest.requireMock(...).__swipeables로
+  // 밀기 시작(onSwipeableOpenStartDrag) 같은 콜백을 직접 부르고 close가 불렸는지 본다.
+  const swipeables: { props: Record<string, unknown>; close: jest.Mock }[] = [];
   return {
     __esModule: true,
-    default: forwardRef(({ children }: { children: unknown }, ref: unknown) => {
+    __swipeables: swipeables,
+    default: forwardRef((props: { children: unknown }, ref: unknown) => {
+      const instance = useRef(null);
+      if (!instance.current) {
+        instance.current = { props, close: jest.fn() };
+        swipeables.push(instance.current);
+      }
+      instance.current.props = props;
       useImperativeHandle(ref, () => ({
-        close: noop,
+        close: () => instance.current.close(),
         openLeft: noop,
         openRight: noop,
         reset: noop,
       }));
-      return children;
+      return props.children;
     }),
   };
 });

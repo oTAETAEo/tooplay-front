@@ -1,10 +1,19 @@
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, {
+  type SharedValue,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { formatRelativeTime } from '@/shared/lib/date';
 import { fontFamily, radius, useTheme } from '@/shared/theme';
@@ -32,6 +41,13 @@ const ACTION_WIDTH = DELETE_GAP + DELETE_BUTTON_SIZE + DELETE_GAP;
 const DELETE_ICON_SIZE = 28;
 /** 밀고 있는 줄은 오른쪽 모서리가 둥근 카드로 보인다. 같은 캡처에서 약 45px(15pt) */
 const SWIPING_CARD_RADIUS = 15;
+/**
+ * 화면 폭의 이 비율보다 더 민 채 놓으면 휴지통을 누르지 않아도 지운다. 인스타그램 화면 녹화에서
+ * 휴지통이 줄 절반 넘게 늘어난 뒤 손을 떼면 지워졌다. 넘는 순간 가볍게 진동한다.
+ */
+const FULL_SWIPE_RATIO = 0.5;
+/** 지운 줄이 접혀 사라지는 시간. 같은 녹화에서 약 0.2~0.3초 */
+const COLLAPSE_MS = 250;
 /** 문장 줄 수 제한. 인스타그램처럼 길면 셋째 줄에서 자른다 */
 const MAX_LINES = 3;
 
@@ -43,116 +59,215 @@ type NotificationRowProps = {
   /** 누를 곳이 있을 때만 넘긴다 */
   onPress?: () => void;
   onDelete: () => void;
+  /** 이 줄을 밀기 시작하면 이 줄을 닫는 함수를 넘긴다. 화면이 먼저 열려 있던 줄을 닫는다(한 번에 한 줄) */
+  onSwipeStart?: (close: () => void) => void;
 };
 
-/** 알림 한 줄: 사진(종류 표시), 문장과 상대 시간, 글 썸네일. 왼쪽으로 밀면 삭제 */
+/**
+ * 알림 한 줄: 사진(종류 표시), 문장과 상대 시간, 글 썸네일.
+ * 왼쪽으로 조금 밀면 휴지통이 나오고, 더 밀면 휴지통이 늘어나며 절반 넘게 민 채 놓으면 지운다(인스타그램처럼).
+ */
 export function NotificationRow({
   item,
   view,
   highlighted,
   onPress,
   onDelete,
+  onSwipeStart,
 }: NotificationRowProps) {
   const { t } = useTranslation();
   const { colors, spacing, layout } = useTheme();
   const swipeRef = useRef<SwipeableMethods>(null);
+  const { width: rowWidth } = useWindowDimensions();
   // 미는 동안과 열려 있는 동안은 줄을 카드로 보인다(인스타그램처럼)
   const [swiping, setSwiping] = useState(false);
+  // 지우는 중이면 줄 내용을 감추고, 휴지통을 줄 폭만큼 늘린 채 높이를 접는다
+  const [removing, setRemoving] = useState(false);
+  const removingValue = useSharedValue(0);
+  const rowHeight = useSharedValue(0);
+  const collapse = useSharedValue(1);
+  // 끝까지 밀어 지울 만큼 민 상태인지. 손을 떼는 순간(onSwipeableWillOpen) 읽는다
+  const armedRef = useRef(false);
   const time = formatRelativeTime(item.createdAt);
   // 스크린 리더는 굵게 표시 없이 읽는다
   const message =
     view.serverMessage ?? t(view.messageKey, { name: view.name }).replace(/<\/?b>/g, '');
 
-  const remove = () => {
-    swipeRef.current?.close();
-    onDelete();
+  const closeRow = useCallback(() => swipeRef.current?.close(), []);
+
+  const handleArmedChange = useCallback((armed: boolean) => {
+    armedRef.current = armed;
+    if (armed) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  }, []);
+
+  const startRemove = () => {
+    if (removing) return;
+    setRemoving(true);
+    removingValue.value = 1;
+    collapse.value = withTiming(0, { duration: COLLAPSE_MS }, (finished) => {
+      if (finished) scheduleOnRN(onDelete);
+    });
   };
 
+  const collapseStyle = useAnimatedStyle(() =>
+    removingValue.value === 1
+      ? { height: rowHeight.value * collapse.value, overflow: 'hidden' }
+      : {},
+  );
+
   return (
-    <ReanimatedSwipeable
-      ref={swipeRef}
-      friction={2}
-      rightThreshold={ACTION_WIDTH / 2}
-      overshootRight={false}
-      onSwipeableOpenStartDrag={() => setSwiping(true)}
-      onSwipeableWillOpen={() => setSwiping(true)}
-      onSwipeableClose={() => setSwiping(false)}
-      renderRightActions={() => (
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('notifications.delete')}
-            onPress={remove}
-            style={({ pressed }) => [
-              styles.deleteButton,
-              { backgroundColor: colors.swipeDelete, opacity: pressed ? 0.7 : 1 },
-            ]}
-          >
-            <Icon name="delete" size={DELETE_ICON_SIZE} color={colors.onPrimary} />
-          </Pressable>
-        </View>
-      )}
+    <Animated.View
+      style={collapseStyle}
+      onLayout={(event) => {
+        if (!removing) rowHeight.value = event.nativeEvent.layout.height;
+      }}
     >
-      <Pressable
-        testID={`notification-row-${item.id}`}
-        accessible
-        accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityLabel={t('notifications.rowLabel', { message, time })}
-        accessibilityActions={[{ name: 'delete', label: t('notifications.delete') }]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'delete') onDelete();
+      <ReanimatedSwipeable
+        ref={swipeRef}
+        friction={1}
+        rightThreshold={ACTION_WIDTH / 2}
+        overshootRight
+        enabled={!removing}
+        onSwipeableOpenStartDrag={() => {
+          setSwiping(true);
+          onSwipeStart?.(closeRow);
         }}
-        disabled={!onPress}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.row,
-          {
-            paddingHorizontal: layout.screenMargin,
-            paddingVertical: spacing.sm,
-            gap: spacing.md,
-            backgroundColor: swiping
-              ? colors.surfaceSubtle
-              : highlighted
-                ? colors.notificationUnread
-                : colors.surface,
-            borderTopRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
-            borderBottomRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
-            opacity: pressed ? 0.6 : 1,
-          },
-        ]}
+        onSwipeableWillOpen={() => {
+          setSwiping(true);
+          if (armedRef.current) startRemove();
+        }}
+        onSwipeableClose={() => setSwiping(false)}
+        renderRightActions={(_progress, translation) => (
+          <DeleteAction
+            translation={translation}
+            removing={removingValue}
+            rowWidth={rowWidth}
+            label={t('notifications.delete')}
+            background={colors.swipeDelete}
+            iconColor={colors.onPrimary}
+            onPress={startRemove}
+            onArmedChange={handleArmedChange}
+          />
+        )}
       >
-        {/* 강조 표시(테스트와 확인용). absolute로 두어 줄의 gap 한 칸을 차지하지 않게 한다 */}
-        {highlighted ? (
-          <View
-            testID={`notification-unread-${item.id}`}
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-          />
-        ) : null}
-        <NotificationAvatar kind={view.kind} uri={view.avatarUri} />
-        <AppText numberOfLines={MAX_LINES} style={[styles.text, styles.message]}>
-          {view.serverMessage ?? (
-            <Trans
-              i18nKey={view.messageKey}
-              values={{ name: view.name }}
-              components={{
-                b: <AppText style={[styles.message, { fontFamily: fontFamily.semiBold }]} />,
-              }}
+        <Pressable
+          testID={`notification-row-${item.id}`}
+          accessible
+          accessibilityRole={onPress ? 'button' : undefined}
+          accessibilityLabel={t('notifications.rowLabel', { message, time })}
+          accessibilityActions={[{ name: 'delete', label: t('notifications.delete') }]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === 'delete') onDelete();
+          }}
+          disabled={!onPress}
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.row,
+            {
+              paddingHorizontal: layout.screenMargin,
+              paddingVertical: spacing.sm,
+              gap: spacing.md,
+              backgroundColor: swiping
+                ? colors.surfaceSubtle
+                : highlighted
+                  ? colors.notificationUnread
+                  : colors.surface,
+              borderTopRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
+              borderBottomRightRadius: swiping ? SWIPING_CARD_RADIUS : 0,
+              opacity: removing ? 0 : pressed ? 0.6 : 1,
+            },
+          ]}
+        >
+          {/* 강조 표시(테스트와 확인용). absolute로 두어 줄의 gap 한 칸을 차지하지 않게 한다 */}
+          {highlighted ? (
+            <View
+              testID={`notification-unread-${item.id}`}
+              pointerEvents="none"
+              style={StyleSheet.absoluteFill}
             />
-          )}
-          <AppText tone="secondary" style={styles.message}>
-            {t('notifications.timeSuffix', { time })}
+          ) : null}
+          <NotificationAvatar kind={view.kind} uri={view.avatarUri} />
+          <AppText numberOfLines={MAX_LINES} style={[styles.text, styles.message]}>
+            {view.serverMessage ?? (
+              <Trans
+                i18nKey={view.messageKey}
+                values={{ name: view.name }}
+                components={{
+                  b: <AppText style={[styles.message, { fontFamily: fontFamily.semiBold }]} />,
+                }}
+              />
+            )}
+            <AppText tone="secondary" style={styles.message}>
+              {t('notifications.timeSuffix', { time })}
+            </AppText>
           </AppText>
-        </AppText>
-        {view.thumbnailUri ? (
-          <Image
-            source={{ uri: view.thumbnailUri }}
-            style={[styles.thumbnail, { backgroundColor: colors.surfaceSubtle }]}
-            contentFit="cover"
-          />
-        ) : null}
-      </Pressable>
-    </ReanimatedSwipeable>
+          {view.thumbnailUri ? (
+            <Image
+              source={{ uri: view.thumbnailUri }}
+              style={[styles.thumbnail, { backgroundColor: colors.surfaceSubtle }]}
+              contentFit="cover"
+            />
+          ) : null}
+        </Pressable>
+      </ReanimatedSwipeable>
+    </Animated.View>
+  );
+}
+
+type DeleteActionProps = {
+  /** 줄이 밀린 거리(왼쪽이 음수) */
+  translation: SharedValue<number>;
+  /** 지우는 중이면 1 */
+  removing: SharedValue<number>;
+  rowWidth: number;
+  label: string;
+  background: string;
+  iconColor: string;
+  onPress: () => void;
+  /** 끝까지 밀어 지울 만큼 밀었는지가 바뀔 때 부른다 */
+  onArmedChange: (armed: boolean) => void;
+};
+
+/** 줄을 밀면 오른쪽에 나오는 휴지통. 버튼 폭보다 더 밀면 그만큼 왼쪽으로 늘어난다 */
+function DeleteAction({
+  translation,
+  removing,
+  rowWidth,
+  label,
+  background,
+  iconColor,
+  onPress,
+  onArmedChange,
+}: DeleteActionProps) {
+  const fullSwipe = rowWidth * FULL_SWIPE_RATIO;
+
+  useAnimatedReaction(
+    () => translation.value < -fullSwipe,
+    (armed, previous) => {
+      if (previous !== null && armed !== previous) scheduleOnRN(onArmedChange, armed);
+    },
+  );
+
+  const stretchStyle = useAnimatedStyle(() => ({
+    width:
+      removing.value === 1
+        ? rowWidth - DELETE_GAP * 2
+        : Math.max(DELETE_BUTTON_SIZE, -translation.value - DELETE_GAP * 2),
+  }));
+
+  return (
+    <View style={styles.actions}>
+      <Animated.View style={[styles.deleteButton, { backgroundColor: background }, stretchStyle]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={onPress}
+          style={({ pressed }) => [styles.deletePress, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Icon name="delete" size={DELETE_ICON_SIZE} color={iconColor} />
+        </Pressable>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -165,16 +280,17 @@ const styles = StyleSheet.create({
     fontSize: MESSAGE_FONT_SIZE,
     letterSpacing: MESSAGE_FONT_SIZE * -0.02,
   },
+  // 휴지통은 오른쪽 끝에서 DELETE_GAP 띄워 붙이고, 늘어날 때는 왼쪽으로 넘쳐 자란다
   actions: {
     width: ACTION_WIDTH,
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
+    paddingRight: DELETE_GAP,
   },
   deleteButton: {
-    width: DELETE_BUTTON_SIZE,
     height: DELETE_BUTTON_SIZE,
     borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
+  deletePress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

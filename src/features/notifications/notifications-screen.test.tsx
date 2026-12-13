@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render as rntlRender,
   screen,
@@ -18,6 +19,12 @@ import { deleteNotification, getNotifications, readAllNotifications } from './ap
 import { NotificationsScreen } from './notifications-screen';
 import { makeNotification, makeNotificationPage } from './test-utils/notification-fixture';
 
+// 알림 줄은 워클릿에서 JS를 부를 때 react-native-worklets의 scheduleOnRN을 쓴다. 이 패키지는 네이티브 모듈이
+// 있어야 불러올 수 있어 이 테스트에서만 그 자리에서 바로 부르는 목으로 바꾼다. jest.setup.ts에 두면 제스처
+// 라이브러리가 워클릿이 있다고 보고 네이티브 연결을 시도해 다른 테스트가 깨진다.
+jest.mock('react-native-worklets', () => ({
+  scheduleOnRN: (fn: (...args: unknown[]) => unknown, ...args: unknown[]) => fn(...args),
+}));
 jest.mock('./api', () => ({
   NOTIFICATION_PAGE_SIZE: 20,
   getNotifications: jest.fn(),
@@ -29,6 +36,10 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const mockGetNotifications = jest.mocked(getNotifications);
 const mockReadAll = jest.mocked(readAllNotifications);
 const mockDelete = jest.mocked(deleteNotification);
+type MockSwipeable = { props: Record<string, (...args: unknown[]) => void>; close: jest.Mock };
+const swipeables: MockSwipeable[] = jest.requireMock(
+  'react-native-gesture-handler/ReanimatedSwipeable',
+).__swipeables;
 
 const clients: QueryClient[] = [];
 
@@ -50,6 +61,7 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).to
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
   jest.clearAllMocks();
+  swipeables.length = 0;
   mockReadAll.mockResolvedValue(undefined);
   mockDelete.mockResolvedValue(undefined);
 });
@@ -217,6 +229,23 @@ describe('NotificationsScreen', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /좋아요를 눌렀어요/ })).toBeNull(),
     );
+  });
+
+  test('한 줄을 밀어 열면 먼저 열려 있던 줄은 닫힌다(한 번에 한 줄만 열린다)', async () => {
+    mockGetNotifications.mockResolvedValueOnce(
+      makeNotificationPage([makeNotification({ id: 1 }), makeNotification({ id: 2 })]),
+    );
+    await render(<NotificationsScreen myUserId={1} onBack={jest.fn()} />);
+    await screen.findByTestId('notification-row-2');
+    const [first, second] = swipeables;
+
+    await act(async () => first?.props.onSwipeableOpenStartDrag?.('left'));
+    await act(async () => first?.props.onSwipeableOpenStartDrag?.('left'));
+    expect(first?.close).not.toHaveBeenCalled();
+
+    await act(async () => second?.props.onSwipeableOpenStartDrag?.('left'));
+    expect(first?.close).toHaveBeenCalledTimes(1);
+    expect(second?.close).not.toHaveBeenCalled();
   });
 
   test('알림이 없으면 빈 화면 문구를 보인다', async () => {

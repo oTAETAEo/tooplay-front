@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -63,6 +63,12 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
   const [unreadIds, setUnreadIds] = useState<ReadonlySet<number>>(() => new Set());
   // 모두 읽음을 보낸 목록(dataUpdatedAt). 같은 목록으로 두 번 보내지 않고, 실패해도 같은 목록으로 다시 보내지 않는다
   const markedAtRef = useRef<number | null>(null);
+  // 지금 밀어 열린 줄을 닫는 함수. 다른 줄을 밀기 시작하면 이것을 불러 한 번에 한 줄만 열리게 한다
+  const openRowCloseRef = useRef<(() => void) | null>(null);
+  const handleSwipeStart = useCallback((close: () => void) => {
+    if (openRowCloseRef.current && openRowCloseRef.current !== close) openRowCloseRef.current();
+    openRowCloseRef.current = close;
+  }, []);
   // 당겨서 새로고침 표시는 사람이 당겼을 때만 켠다
   const [pulling, setPulling] = useState(false);
 
@@ -131,6 +137,7 @@ export function NotificationsScreen({ myUserId, onBack }: NotificationsScreenPro
               highlighted={unreadIds.has(item.id)}
               onPress={view.target ? () => open(view.target) : undefined}
               onDelete={() => remove.mutate(item.id)}
+              onSwipeStart={handleSwipeStart}
             />
           );
         }}
