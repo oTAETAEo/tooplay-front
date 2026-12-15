@@ -5,6 +5,7 @@ import { Alert, type AlertButton } from 'react-native';
 
 import { ApiError } from '@/shared/api/client';
 import { getMyProfile } from '@/shared/api/me';
+import { registerPostCache } from '@/shared/entities/post';
 import { setupI18n } from '@/shared/i18n';
 import { getMediaSheetTop } from '@/shared/lib/media-sheet';
 import { ToastProvider } from '@/shared/ui';
@@ -41,6 +42,7 @@ const mockDeleteComment = jest.mocked(deleteComment);
 const POST_ID = 5;
 const PLACEHOLDER = '라이더님에게 댓글 추가';
 const clients: QueryClient[] = [];
+const unregisters: (() => void)[] = [];
 
 beforeAll(() => setupI18n('ko'));
 beforeEach(() => {
@@ -49,7 +51,10 @@ beforeEach(() => {
     .mocked(getMyProfile)
     .mockResolvedValue({ nickName: '나', profileImage: null, ...EMPTY_COUNTS });
 });
-afterEach(() => clients.splice(0).forEach((client) => client.clear()));
+afterEach(() => {
+  unregisters.splice(0).forEach((fn) => fn());
+  clients.splice(0).forEach((client) => client.clear());
+});
 
 async function renderSheet({ myUserId = 3 as number | null, overMedia = false } = {}) {
   const client = new QueryClient({
@@ -57,6 +62,12 @@ async function renderSheet({ myUserId = 3 as number | null, overMedia = false } 
   });
   clients.push(client);
   const onCommentCountChange = jest.fn();
+  const unregister = registerPostCache({
+    adjustCommentCount: (_qc, postId, delta) => {
+      if (postId === POST_ID) onCommentCountChange(delta);
+    },
+  });
+  unregisters.push(unregister);
   const onClose = jest.fn();
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
@@ -70,7 +81,6 @@ async function renderSheet({ myUserId = 3 as number | null, overMedia = false } 
       postAuthorName="라이더"
       myUserId={myUserId}
       overMedia={overMedia}
-      onCommentCountChange={onCommentCountChange}
       onClose={onClose}
     />,
     { wrapper: Wrapper },

@@ -1,22 +1,19 @@
 import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
-import { notifyPostRemoved } from '@/shared/api/post-removal';
-
 import { likePost, unlikePost } from '@/shared/api/post-actions';
-import { getHomeFeed } from './api';
 import {
-  adjustCommentCount,
-  connectHomeToPostRemovals,
-  getFeedMap,
-  homeKeys,
-  setFeedLiked,
-  useHomeFeed,
-  useToggleLike,
-  connectHomeToPostEdits,
-} from './queries';
+  findCachedPostMap,
+  syncPostCommentCount,
+  syncPostEdited,
+  syncPostLiked,
+  syncPostRemoved,
+  useTogglePostLike,
+} from '@/shared/entities/post';
+
+import { getHomeFeed } from './api';
+import { homeKeys, useHomeFeed } from './queries';
 import { makePage, makePost } from './test-utils/home-fixture';
 import type { HomeFeedPage } from './types';
 
@@ -102,12 +99,14 @@ describe('useHomeFeed', () => {
   });
 });
 
-describe('useToggleLike', () => {
+describe('홈 피드 좋아요 동기화 (useTogglePostLike)', () => {
   test('누르자마자 하트와 수를 바꾼다(서버 응답 전)', async () => {
     let finish: () => void = () => undefined;
     mockLikePost.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleLike(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useTogglePostLike(), {
+      wrapper: wrapperFor(client),
+    });
 
     await act(async () => result.current.mutate({ postId: 1, liked: true }));
 
@@ -121,7 +120,7 @@ describe('useToggleLike', () => {
     mockLikePost.mockRejectedValueOnce(new Error('fail'));
     const onError = jest.fn();
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleLike({ onError }), {
+    const { result } = await renderHook(() => useTogglePostLike({ onError }), {
       wrapper: wrapperFor(client),
     });
 
@@ -135,7 +134,9 @@ describe('useToggleLike', () => {
     mockLikePost.mockResolvedValueOnce(undefined);
     mockUnlikePost.mockResolvedValueOnce(undefined);
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleLike(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useTogglePostLike(), {
+      wrapper: wrapperFor(client),
+    });
 
     await act(async () => result.current.mutate({ postId: 1, liked: true }));
     await act(async () => result.current.mutate({ postId: 1, liked: false }));
@@ -148,7 +149,9 @@ describe('useToggleLike', () => {
   test('소셜 정보가 없는 글은 캐시를 바꾸지 않는다', async () => {
     mockLikePost.mockResolvedValueOnce(undefined);
     const client = seededClient(makePost({ social: null }));
-    const { result } = await renderHook(() => useToggleLike(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useTogglePostLike(), {
+      wrapper: wrapperFor(client),
+    });
 
     await act(async () => result.current.mutate({ postId: 1, liked: true }));
 
@@ -157,7 +160,7 @@ describe('useToggleLike', () => {
   });
 });
 
-describe('adjustCommentCount', () => {
+describe('홈 피드 댓글 수 동기화 (syncPostCommentCount)', () => {
   const commentCountOf = (client: QueryClient, postId: number) =>
     client
       .getQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed())
@@ -176,19 +179,19 @@ describe('adjustCommentCount', () => {
   test('그 글의 댓글 수만 하나 늘리거나 줄인다', () => {
     const client = clientWith(3);
 
-    adjustCommentCount(client, 1, 1);
+    syncPostCommentCount(client, 1, 1);
     expect(commentCountOf(client, 1)).toBe(4);
     expect(commentCountOf(client, 2)).toBe(3);
 
-    adjustCommentCount(client, 1, -1);
-    adjustCommentCount(client, 1, -1);
+    syncPostCommentCount(client, 1, -1);
+    syncPostCommentCount(client, 1, -1);
     expect(commentCountOf(client, 1)).toBe(2);
   });
 
   test('0 밑으로 내려가지 않는다', () => {
     const client = clientWith(0);
 
-    adjustCommentCount(client, 1, -1);
+    syncPostCommentCount(client, 1, -1);
 
     expect(commentCountOf(client, 1)).toBe(0);
   });
@@ -196,16 +199,16 @@ describe('adjustCommentCount', () => {
   test('피드 캐시가 없으면 아무것도 하지 않는다', () => {
     const client = createClient();
 
-    expect(() => adjustCommentCount(client, 1, 1)).not.toThrow();
+    expect(() => syncPostCommentCount(client, 1, 1)).not.toThrow();
     expect(client.getQueryData(homeKeys.feed())).toBeUndefined();
   });
 });
 
-describe('setFeedLiked', () => {
+describe('syncPostLiked (홈 피드 어댑터)', () => {
   test('피드 캐시 글의 하트와 수를 바꾼다', () => {
     const client = seededClient();
 
-    setFeedLiked(client, 1, true);
+    syncPostLiked(client, 1, true);
 
     expect(cachedPost(client)?.social).toMatchObject({ isLiked: true, likeCount: 171 });
   });
@@ -213,37 +216,35 @@ describe('setFeedLiked', () => {
   test('이미 같은 상태면 그대로 둔다', () => {
     const client = seededClient();
 
-    setFeedLiked(client, 1, false);
+    syncPostLiked(client, 1, false);
 
     expect(cachedPost(client)?.social).toMatchObject({ isLiked: false, likeCount: 170 });
   });
 });
 
-describe('getFeedMap', () => {
+describe('findCachedPostMap (홈 피드 어댑터)', () => {
   test('피드 캐시에 있는 글의 지도를 돌려준다', () => {
     const post = makePost({ id: 1 });
     const client = seededClient(post);
 
-    expect(getFeedMap(client, 1)).toEqual(post.map);
+    expect(findCachedPostMap(client, 1)).toEqual(post.map);
   });
 
   test('캐시에 없는 글이거나 피드를 받기 전이면 null', () => {
-    expect(getFeedMap(seededClient(), 99)).toBeNull();
-    expect(getFeedMap(createClient(), 1)).toBeNull();
+    expect(findCachedPostMap(seededClient(), 99)).toBeNull();
+    expect(findCachedPostMap(createClient(), 1)).toBeNull();
   });
 });
 
-describe('connectHomeToPostRemovals', () => {
+describe('syncPostRemoved (홈 피드 어댑터)', () => {
   test('아카이브하거나 지운 글을 피드에서 뺀다', () => {
     const client = createClient();
     client.setQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed(), {
       pages: [makePage([makePost({ id: 1 }), makePost({ id: 2 })])],
       pageParams: [0],
     });
-    const disconnect = connectHomeToPostRemovals(client);
 
-    notifyPostRemoved(1);
-    disconnect();
+    syncPostRemoved(client, 1);
 
     const ids = client
       .getQueryData<InfiniteData<HomeFeedPage, number>>(homeKeys.feed())
@@ -252,17 +253,13 @@ describe('connectHomeToPostRemovals', () => {
   });
 });
 
-describe('connectHomeToPostEdits', () => {
-  test('글을 고쳤다는 알림을 받으면 피드를 다시 받는다', () => {
+describe('syncPostEdited (홈 피드 어댑터)', () => {
+  test('글을 고치면 피드를 무효화한다', () => {
     const client = new QueryClient();
     const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const disconnect = connectHomeToPostEdits(client);
 
-    notifyPostEdited(1);
-    disconnect();
-    notifyPostEdited(2);
+    syncPostEdited(client, 1);
 
-    expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: homeKeys.feed() });
     client.clear();
   });

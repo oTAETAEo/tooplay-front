@@ -9,25 +9,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { connectAuthToApiClient, restoreSession } from '@/features/auth/token-store';
-import { connectHomeToPostEdits, connectHomeToPostRemovals } from '@/features/home/queries';
 import { PushWatcher } from '@/features/notifications/components/push-watcher';
 import { WorkoutDoneWatcher } from '@/features/notifications/components/workout-done-watcher';
-import { connectPostDetailToPostEdits } from '@/features/post-detail/queries';
-import {
-  connectProfileToPostEdits,
-  connectProfileToPostRemovals,
-} from '@/features/profile/queries';
-import {
-  connectShokToFollowChanges,
-  connectShokToPostEdits,
-  connectShokToPostRemovals,
-} from '@/features/shok/queries';
 import { AppSplash } from '@/features/splash/app-splash';
 import { queryClient } from '@/shared/api/query-client';
-import {
-  connectShokTilesToPostEdits,
-  connectShokTilesToPostRemovals,
-} from '@/shared/api/shok-tiles';
+import { connectPostCacheEvents } from '@/shared/entities/post';
 import { setupI18n } from '@/shared/i18n';
 import { colors, fontAssets, navigationTheme, radius, useTheme } from '@/shared/theme';
 import { PostProcessingWatcher, ToastProvider } from '@/shared/ui';
@@ -38,19 +24,8 @@ SplashScreen.preventAutoHideAsync();
 connectAuthToApiClient();
 // 기기 언어로 문구와 Accept-Language를 정한다(ADR-0005).
 setupI18n();
-// 프로필, 팔로우 목록에서 바꾼 팔로우를 쇽 화면의 팔로우 버튼에도 맞춘다(기능끼리는 서로 import하지 못한다).
-connectShokToFollowChanges(queryClient);
-// 메뉴 시트에서 아카이브하거나 지운 글을 모든 목록에서 뺀다(기능끼리는 서로 import하지 못한다).
-connectHomeToPostRemovals(queryClient);
-connectShokToPostRemovals(queryClient);
-connectProfileToPostRemovals(queryClient);
-connectShokTilesToPostRemovals(queryClient);
-// 수정 화면에서 고친 글을 모든 목록과 글 상세에서 다시 받는다(새 미디어가 있으면 처리가 끝난 뒤).
-connectHomeToPostEdits(queryClient);
-connectShokToPostEdits(queryClient);
-connectPostDetailToPostEdits(queryClient);
-connectProfileToPostEdits(queryClient);
-connectShokTilesToPostEdits(queryClient);
+// 팔로우 API 알림을 등록된 게시글 캐시들에 잇는다(좋아요·댓글·수정·삭제는 shared/entities/post가 직접 맞춘다, ADR-0016).
+connectPostCacheEvents(queryClient);
 // gorhom 바텀시트가 Reanimated 4에서 무시되는 의존성 배열을 넘겨 경고가 계속 뜬다(동작에는 영향 없음).
 // 개발 화면의 경고 토스트가 댓글 입력창을 가리므로 이 경고만 숨긴다.
 LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);

@@ -1,25 +1,19 @@
 import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
-import { notifyPostRemoved } from '@/shared/api/post-removal';
-
 import { likePost, recordPostView } from '@/shared/api/post-actions';
-import { getShokFeed, getShokPost } from './api';
 import {
-  adjustShokCommentCount,
-  connectShokToFollowChanges,
-  connectShokToPostRemovals,
-  shokKeys,
-  useRecordShokView,
-  useShokFeed,
-  useShokPost,
-  useToggleFollow,
-  useToggleShokLike,
-  connectShokToPostEdits,
-} from './queries';
+  connectPostCacheEvents,
+  syncPostCommentCount,
+  syncPostEdited,
+  syncPostRemoved,
+  useTogglePostLike,
+} from '@/shared/entities/post';
+
+import { getShokFeed, getShokPost } from './api';
+import { shokKeys, useRecordShokView, useShokFeed, useShokPost, useToggleFollow } from './queries';
 import { makeShokPage, makeShokPost } from './test-utils/shok-fixture';
 import type { ShokFeedPage, ShokPost } from './types';
 
@@ -100,12 +94,12 @@ describe('useShokFeed', () => {
   });
 });
 
-describe('useToggleShokLike', () => {
+describe('쇽 좋아요 동기화 (useTogglePostLike)', () => {
   test('누르자마자 하트와 수를 바꾼다', async () => {
     let finish: () => void = () => undefined;
     mockLikePost.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleShokLike(), {
+    const { result } = await renderHook(() => useTogglePostLike(), {
       wrapper: wrapperFor(client),
     });
 
@@ -120,7 +114,7 @@ describe('useToggleShokLike', () => {
     mockLikePost.mockRejectedValueOnce(new Error('fail'));
     const onError = jest.fn();
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleShokLike({ onError }), {
+    const { result } = await renderHook(() => useTogglePostLike({ onError }), {
       wrapper: wrapperFor(client),
     });
 
@@ -186,7 +180,7 @@ describe('useToggleFollow', () => {
   });
 });
 
-describe('connectShokToFollowChanges', () => {
+describe('connectPostCacheEvents (쇽 팔로우 어댑터)', () => {
   // 프로필이나 팔로우 목록은 shared/api/follow의 실제 함수를 부른다. 그 함수가 보내는 알림을 그대로 쓴다
   const actualFollow =
     jest.requireActual<typeof import('@/shared/api/follow')>('@/shared/api/follow');
@@ -205,7 +199,7 @@ describe('connectShokToFollowChanges', () => {
       makeShokPost({ id: 2, social, author: author(5) }),
     ]);
     client.setQueryData(shokKeys.post(3), makeShokPost({ id: 3, social, author: author(28) }));
-    disconnect = connectShokToFollowChanges(client);
+    disconnect = connectPostCacheEvents(client);
 
     await actualFollow.followUser(28);
     expect(postsOf(client).map((p) => p.social?.isFollowing)).toEqual([true, false]);
@@ -217,23 +211,23 @@ describe('connectShokToFollowChanges', () => {
   });
 });
 
-describe('adjustShokCommentCount', () => {
+describe('syncPostCommentCount (쇽 어댑터)', () => {
   test('그 글의 댓글 수만 바꾸고 0 밑으로 내려가지 않는다', () => {
     const social = { likeCount: 0, commentCount: 1, isLiked: false, isFollowing: false, url: null };
     const client = seededClient([makeShokPost({ id: 1, social }), makeShokPost({ id: 2, social })]);
 
-    adjustShokCommentCount(client, 1, 1);
+    syncPostCommentCount(client, 1, 1);
     expect(postsOf(client).map((p) => p.social?.commentCount)).toEqual([2, 1]);
 
-    adjustShokCommentCount(client, 2, -1);
-    adjustShokCommentCount(client, 2, -1);
+    syncPostCommentCount(client, 2, -1);
+    syncPostCommentCount(client, 2, -1);
     expect(postsOf(client).map((p) => p.social?.commentCount)).toEqual([2, 0]);
   });
 
   test('캐시가 없으면 아무것도 하지 않는다', () => {
     const client = createClient();
 
-    expect(() => adjustShokCommentCount(client, 1, 1)).not.toThrow();
+    expect(() => syncPostCommentCount(client, 1, 1)).not.toThrow();
     expect(client.getQueryData(shokKeys.feed())).toBeUndefined();
   });
 });
@@ -299,7 +293,7 @@ describe('단건 캐시 갱신', () => {
   test('좋아요하면 단건 캐시의 수가 오르고 실패하면 되돌린다', async () => {
     mockLikePost.mockResolvedValueOnce(undefined);
     const client = clientWithSingles();
-    const { result } = await renderHook(() => useToggleShokLike(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useTogglePostLike(), { wrapper: wrapperFor(client) });
 
     await act(async () => result.current.mutate({ postId: 1, liked: true }));
 
@@ -312,7 +306,7 @@ describe('단건 캐시 갱신', () => {
     mockLikePost.mockRejectedValueOnce(new Error('fail'));
     const onError = jest.fn();
     const client = clientWithSingles();
-    const { result } = await renderHook(() => useToggleShokLike({ onError }), {
+    const { result } = await renderHook(() => useTogglePostLike({ onError }), {
       wrapper: wrapperFor(client),
     });
 
@@ -325,7 +319,7 @@ describe('단건 캐시 갱신', () => {
   test('댓글 수를 맞추면 단건 캐시도 바뀐다', () => {
     const client = clientWithSingles();
 
-    adjustShokCommentCount(client, 1, 1);
+    syncPostCommentCount(client, 1, 1);
 
     expect(single(client, 1)?.social?.commentCount).toBe(1140);
     expect(single(client, 2)?.social?.commentCount).toBe(1139);
@@ -335,7 +329,7 @@ describe('단건 캐시 갱신', () => {
     mockLikePost.mockResolvedValueOnce(undefined);
     const client = clientWithSingles();
     const cancel = jest.spyOn(client, 'cancelQueries');
-    const { result } = await renderHook(() => useToggleShokLike(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useTogglePostLike(), { wrapper: wrapperFor(client) });
 
     await act(async () => result.current.mutate({ postId: 1, liked: true }));
 
@@ -362,31 +356,25 @@ describe('useRecordShokView', () => {
   });
 });
 
-describe('connectShokToPostRemovals', () => {
+describe('syncPostRemoved (쇽 어댑터)', () => {
   test('아카이브하거나 지운 글을 목록과 단건 캐시에서 뺀다', () => {
     const client = seededClient([makeShokPost({ id: 1 }), makeShokPost({ id: 2 })]);
     client.setQueryData(shokKeys.post(1), makeShokPost({ id: 1 }));
-    const disconnect = connectShokToPostRemovals(client);
 
-    notifyPostRemoved(1);
-    disconnect();
+    syncPostRemoved(client, 1);
 
     expect(postsOf(client).map((post) => post.id)).toEqual([2]);
     expect(client.getQueryData(shokKeys.post(1))).toBeUndefined();
   });
 });
 
-describe('connectShokToPostEdits', () => {
-  test('글을 고쳤다는 알림을 받으면 쇽 피드와 그 글 단건을 다시 받는다', () => {
+describe('syncPostEdited (쇽 어댑터)', () => {
+  test('글을 고치면 쇽 피드와 그 글 단건을 무효화한다', () => {
     const client = new QueryClient();
     const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const disconnect = connectShokToPostEdits(client);
 
-    notifyPostEdited(1);
-    disconnect();
-    notifyPostEdited(2);
+    syncPostEdited(client, 1);
 
-    expect(invalidate).toHaveBeenCalledTimes(2);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: shokKeys.feed() });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: shokKeys.post(1), exact: true });
     client.clear();

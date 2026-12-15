@@ -5,6 +5,8 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 
+import { syncPostCommentCount } from '@/shared/entities/post';
+
 import { createComment, deleteComment, getComments, reportComment } from './api';
 import type { CommentPage } from './types';
 
@@ -36,6 +38,7 @@ export function useCreateComment(postId: number, { onSuccess }: { onSuccess?: ()
   return useMutation({
     mutationFn: (content: string) => createComment(postId, content),
     onSuccess: async () => {
+      syncPostCommentCount(queryClient, postId, 1);
       queryClient.setQueryData<CommentsData>(queryKey, (data) =>
         data ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
       );
@@ -76,7 +79,10 @@ export function useDeleteComment(
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
       onError?.(error);
     },
-    onSuccess: () => onSuccess?.(),
+    onSuccess: () => {
+      syncPostCommentCount(queryClient, postId, -1);
+      onSuccess?.();
+    },
   });
 }
 

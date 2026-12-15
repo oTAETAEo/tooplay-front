@@ -1,20 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
-
 import { likePost, recordPostView, unlikePost } from '@/shared/api/post-actions';
-import { getPostDetail } from './api';
 import {
-  adjustDetailCommentCount,
-  postDetailKeys,
-  usePostDetail,
-  useRecordView,
-  useToggleDetailLike,
-  connectPostDetailToPostEdits,
-} from './queries';
+  registerPostCache,
+  syncPostCommentCount,
+  syncPostEdited,
+  useTogglePostLike,
+} from '@/shared/entities/post';
+
+import { getPostDetail } from './api';
+import { postDetailKeys, useCachedPostFallbackMap, usePostDetail, useRecordView } from './queries';
 import { makePostDetail } from './test-utils/post-detail-fixture';
 import type { PostDetailResponse } from './types';
 
@@ -116,13 +114,12 @@ describe('useRecordView', () => {
   });
 });
 
-describe('useToggleDetailLike', () => {
-  test('누르자마자 하트와 수를 바꾸고 onLikedChange를 부른다', async () => {
+describe('글 상세 좋아요 동기화 (useTogglePostLike)', () => {
+  test('누르자마자 상세 캐시의 하트와 수를 바꾼다', async () => {
     let finish: () => void = () => undefined;
     mockLikePost.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
-    const onLikedChange = jest.fn();
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleDetailLike({ onLikedChange }), {
+    const { result } = await renderHook(() => useTogglePostLike(), {
       wrapper: wrapperFor(client),
     });
 
@@ -130,17 +127,15 @@ describe('useToggleDetailLike', () => {
 
     await waitFor(() => expect(cached(client)?.social).toMatchObject({ isLiked: true }));
     expect(cached(client)?.social?.likeCount).toBe(171);
-    expect(onLikedChange).toHaveBeenCalledWith(1, true);
     expect(mockLikePost).toHaveBeenCalledWith(1);
     await act(async () => finish());
   });
 
-  test('서버가 실패하면 되돌리고 onLikedChange(!liked)와 onError를 부른다', async () => {
+  test('서버가 실패하면 되돌리고 onError를 부른다', async () => {
     mockLikePost.mockRejectedValueOnce(new Error('fail'));
     const onError = jest.fn();
-    const onLikedChange = jest.fn();
     const client = seededClient();
-    const { result } = await renderHook(() => useToggleDetailLike({ onError, onLikedChange }), {
+    const { result } = await renderHook(() => useTogglePostLike({ onError }), {
       wrapper: wrapperFor(client),
     });
 
@@ -148,7 +143,6 @@ describe('useToggleDetailLike', () => {
 
     await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
     expect(cached(client)?.social).toMatchObject({ isLiked: false, likeCount: 170 });
-    expect(onLikedChange).toHaveBeenLastCalledWith(1, false);
   });
 
   test('취소는 DELETE를 부르고 수를 줄인다', async () => {
@@ -158,7 +152,7 @@ describe('useToggleDetailLike', () => {
         social: { likeCount: 170, commentCount: 15, isLiked: true, isFollowing: false, url: null },
       }),
     );
-    const { result } = await renderHook(() => useToggleDetailLike(), {
+    const { result } = await renderHook(() => useTogglePostLike(), {
       wrapper: wrapperFor(client),
     });
 
@@ -171,7 +165,7 @@ describe('useToggleDetailLike', () => {
   test('소셜 정보가 없으면 캐시를 그대로 두고 서버는 부른다', async () => {
     mockLikePost.mockResolvedValueOnce(undefined);
     const client = seededClient(makePostDetail({ social: null }));
-    const { result } = await renderHook(() => useToggleDetailLike(), {
+    const { result } = await renderHook(() => useTogglePostLike(), {
       wrapper: wrapperFor(client),
     });
 
@@ -183,16 +177,16 @@ describe('useToggleDetailLike', () => {
   });
 });
 
-describe('adjustDetailCommentCount', () => {
+describe('syncPostCommentCount (글 상세 어댑터)', () => {
   test('댓글 수를 하나 올린다', () => {
     const client = seededClient();
-    adjustDetailCommentCount(client, 1, 1);
+    syncPostCommentCount(client, 1, 1);
     expect(cached(client)?.social?.commentCount).toBe(16);
   });
 
   test('캐시가 없으면 아무 일 없다', () => {
     const client = createClient();
-    expect(() => adjustDetailCommentCount(client, 1, 1)).not.toThrow();
+    expect(() => syncPostCommentCount(client, 1, 1)).not.toThrow();
     expect(client.getQueryData(postDetailKeys.detail(1))).toBeUndefined();
   });
 
@@ -202,22 +196,40 @@ describe('adjustDetailCommentCount', () => {
         social: { likeCount: 1, commentCount: 0, isLiked: false, isFollowing: false, url: null },
       }),
     );
-    adjustDetailCommentCount(client, 1, -1);
+    syncPostCommentCount(client, 1, -1);
     expect(cached(client)?.social?.commentCount).toBe(0);
   });
 });
 
-describe('connectPostDetailToPostEdits', () => {
-  test('글을 고쳤다는 알림을 받으면 그 글의 상세를 다시 받는다', () => {
+describe('useCachedPostFallbackMap', () => {
+  test('등록된 피드 캐시에 경로가 있으면 상세 지도 모양으로 바꿔 돌려준다', async () => {
+    const unregister = registerPostCache({
+      getMap: (_qc, postId) =>
+        postId === 1
+          ? { encodedPolyline: 'poly_abc', start: { lat: 37, lng: 127 }, end: null }
+          : null,
+    });
+    const client = createClient();
+    const { result } = await renderHook(() => useCachedPostFallbackMap(1), {
+      wrapper: wrapperFor(client),
+    });
+
+    expect(result.current).toEqual({
+      encoded_polyline: 'poly_abc',
+      start: { lat: 37, lng: 127 },
+      end: null,
+    });
+    unregister();
+  });
+});
+
+describe('syncPostEdited (글 상세 어댑터)', () => {
+  test('글을 고치면 그 글의 상세 캐시를 무효화한다', () => {
     const client = new QueryClient();
     const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const disconnect = connectPostDetailToPostEdits(client);
 
-    notifyPostEdited(1);
-    disconnect();
-    notifyPostEdited(2);
+    syncPostEdited(client, 1);
 
-    expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: postDetailKeys.detail(1) });
     client.clear();
   });

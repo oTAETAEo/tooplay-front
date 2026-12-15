@@ -1,10 +1,9 @@
-import { useInfiniteQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 
+import { registerPostCache } from '@/shared/entities/post';
 import { nextCursor } from '@/shared/lib/cursor-page';
 
 import { api } from './client';
-import { subscribePostEdits } from './post-edit-events';
-import { subscribePostRemovals } from './post-removal';
 
 /** 쇽 격자 한 칸의 미리보기 미디어 */
 export type ShokTileMedia = {
@@ -77,9 +76,8 @@ export function useShokTiles(source: ShokTileSource, options?: { enabled?: boole
   });
 }
 
-/** 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 둘러보기와 검색 격자에서 뺀다. 돌려준 함수를 부르면 그만 듣는다. */
-export function connectShokTilesToPostRemovals(queryClient: QueryClient): () => void {
-  return subscribePostRemovals((postId) => {
+registerPostCache({
+  removePost: (queryClient, postId) => {
     queryClient.setQueriesData<InfiniteData<ShokTilePage, string | undefined>>(
       { queryKey: shokTileKeys.all },
       (data) =>
@@ -91,12 +89,8 @@ export function connectShokTilesToPostRemovals(queryClient: QueryClient): () => 
           })),
         },
     );
-  });
-}
-
-/** 앱 시작 때 한 번 불러, 고친 글(쇽에서 빼거나 넣거나 미디어를 바꿈)이 격자에 맞게 모든 쇽 격자를 다시 받는다 */
-export function connectShokTilesToPostEdits(queryClient: QueryClient): () => void {
-  return subscribePostEdits(() => {
+  },
+  invalidatePost: (queryClient) => {
     queryClient.invalidateQueries({ queryKey: shokTileKeys.all });
-  });
-}
+  },
+});

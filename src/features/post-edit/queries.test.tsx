@@ -3,9 +3,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
-import { subscribePostEdits } from '@/shared/api/post-edit-events';
 import { untrackPostProcessing, usePostsInProcessing } from '@/shared/api/post-processing';
 import { uploadFileToUrl } from '@/shared/api/upload';
+import { subscribePostEdits } from '@/shared/entities/post';
 
 import { getPostEdit, getPostWorkout, requestMediaUploadUrls, savePostEdit } from './api';
 import { postEditFormSchema, type PostEditFormInput } from './edit-form';

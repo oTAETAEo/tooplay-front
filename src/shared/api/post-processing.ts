@@ -1,10 +1,10 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { syncPostEdited } from '@/shared/entities/post';
 import { createEmitter } from '@/shared/lib/emitter';
 
 import { api } from './client';
-import { notifyPostEdited } from './post-edit-events';
 
 /** 백엔드 `GET /api/v1/post/{postId}/processing-status`에서 쓰는 칸만 */
 export type PostProcessingStatus = {
@@ -84,7 +84,7 @@ export function usePostProcessingWatcher(onFailed: (postId: number) => void) {
       untrackPostProcessing(postId);
       // 같은 글을 다시 고쳐 처리 중이 되면 지난 결과(READY)가 아니라 새로 묻게 지운다
       queryClient.removeQueries({ queryKey: postProcessingKeys.status(postId), exact: true });
-      notifyPostEdited(postId);
+      syncPostEdited(queryClient, postId);
       if (status === 'FAILED') onFailed(postId);
     });
   }, [ids, results, queryClient, onFailed]);

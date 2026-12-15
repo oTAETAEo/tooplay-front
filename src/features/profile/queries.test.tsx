@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import type { ReactNode } from 'react';
 
 import { followUser, unfollowUser } from '@/shared/api/follow';
 import { meKeys } from '@/shared/api/me';
-import { notifyPostRemoved } from '@/shared/api/post-removal';
+import { syncPostEdited, syncPostRemoved } from '@/shared/entities/post';
 
 import {
   getMyProfileGrid,
@@ -15,7 +14,6 @@ import {
   getUserProfileShokGrid,
 } from './api';
 import {
-  connectProfileToPostRemovals,
   profileKeys,
   useMyProfileGrid,
   useMyProfileShokGrid,
@@ -23,7 +21,6 @@ import {
   useUserProfile,
   useUserProfileGrid,
   useUserProfileShokGrid,
-  connectProfileToPostEdits,
 } from './queries';
 import type { ProfileGridItem, UserProfile } from './types';
 
@@ -271,7 +268,7 @@ describe('useToggleUserFollow', () => {
   );
 });
 
-describe('connectProfileToPostRemovals', () => {
+describe('syncPostRemoved (프로필 격자 어댑터)', () => {
   const item = (postId: number): ProfileGridItem => ({
     postId,
     title: null,
@@ -292,10 +289,8 @@ describe('connectProfileToPostRemovals', () => {
       pageParams: [undefined],
     });
     client.setQueryData(meKeys.me(), { userId: 1 });
-    const disconnect = connectProfileToPostRemovals(client);
 
-    notifyPostRemoved(1);
-    disconnect();
+    syncPostRemoved(client, 1);
 
     const ids = (tab: 'all' | 'shok') =>
       client
@@ -307,17 +302,13 @@ describe('connectProfileToPostRemovals', () => {
   });
 });
 
-describe('connectProfileToPostEdits', () => {
-  test('글을 고쳤다는 알림을 받으면 내 전체·쇽 격자를 다시 받는다(쇽에 넣거나 뺐을 수 있다)', () => {
+describe('syncPostEdited (프로필 격자 어댑터)', () => {
+  test('글을 고치면 내 전체·쇽 격자를 다시 받게 무효화한다', () => {
     const client = new QueryClient();
     const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const disconnect = connectProfileToPostEdits(client);
 
-    notifyPostEdited(1);
-    disconnect();
-    notifyPostEdited(2);
+    syncPostEdited(client, 1);
 
-    expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.grids() });
     client.clear();
   });
