@@ -116,8 +116,6 @@ type CommentsSheetScreenProps = {
    * 미디어가 시트 위 공간에 맞게 줄어든다(shared/lib/media-sheet)
    */
   overMedia?: boolean;
-  /** 댓글을 쓰거나 지웠을 때. 라우트 파일이 피드의 댓글 수를 맞춘다 */
-  onCommentCountChange: (delta: 1 | -1) => void;
   /** 시트를 끝까지 내려 닫았을 때. 라우트 파일이 화면을 닫는다 */
   onClose: () => void;
 };
@@ -134,7 +132,6 @@ export function CommentsSheetScreen({
   postAuthorName,
   myUserId,
   overMedia = false,
-  onCommentCountChange,
   onClose,
 }: CommentsSheetScreenProps) {
   const { t } = useTranslation();
@@ -150,13 +147,9 @@ export function CommentsSheetScreen({
   const showError = (error: unknown) => toast.show(getErrorMessage(error));
   const comments = useComments(postId);
   const create = useCreateComment(postId, {
-    onSuccess: () => {
-      setText('');
-      onCommentCountChange(1);
-    },
+    onSuccess: () => setText(''),
   });
   const remove = useDeleteComment(postId, {
-    onSuccess: () => onCommentCountChange(-1),
     onError: showError,
   });
   const report = useReportComment(postId);

@@ -1,11 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { useSessionStore } from '@/features/auth/session-store';
 import { CommentsSheetScreen } from '@/features/comments/comments-sheet-screen';
-import { adjustCommentCount } from '@/features/home/queries';
-import { adjustDetailCommentCount } from '@/features/post-detail/queries';
-import { adjustShokCommentCount } from '@/features/shok/queries';
 import { parseRouteId } from '@/shared/lib/route-params';
 import { ErrorView } from '@/shared/ui';
 
@@ -17,7 +13,6 @@ export default function PostCommentsRoute() {
     /** 쇽에서 열면 '1'(shared/lib/post-routes의 openPostComments) */
     overMedia?: string;
   }>();
-  const queryClient = useQueryClient();
   const myUserId = useSessionStore((state) => state.userId);
   const id = parseRouteId(postId);
 
@@ -32,12 +27,6 @@ export default function PostCommentsRoute() {
         postAuthorName={authorName || null}
         myUserId={myUserId}
         overMedia={overMedia === '1'}
-        // 댓글 시트는 홈, 글 상세, 쇽 기능을 모른다. 세 화면의 댓글 수는 여기서 이어 준다
-        onCommentCountChange={(delta) => {
-          adjustCommentCount(queryClient, id, delta);
-          adjustDetailCommentCount(queryClient, id, delta);
-          adjustShokCommentCount(queryClient, id, delta);
-        }}
         onClose={() => router.back()}
       />
     </>

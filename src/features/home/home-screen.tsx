@@ -12,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTogglePostLike } from '@/shared/entities/post';
 import { getErrorMessage } from '@/shared/i18n';
 import { useOpenPost } from '@/shared/lib/post-routes';
 import { openProfile } from '@/shared/lib/profile-routes';
@@ -22,7 +23,7 @@ import { EmptyView, ErrorView, LoadingView, useToast } from '@/shared/ui';
 
 import { HOME_HEADER_HEIGHT, HomeHeader } from './components/home-header';
 import { PostItem } from './components/post-item';
-import { useHomeFeed, useToggleLike } from './queries';
+import { useHomeFeed } from './queries';
 import type { HomePost } from './types';
 import { useCollapsingHeader } from './use-collapsing-header';
 
@@ -45,7 +46,7 @@ export function HomeScreen() {
   const toast = useToast();
   const header = useCollapsingHeader(HOME_HEADER_HEIGHT);
   const feed = useHomeFeed();
-  const toggleLike = useToggleLike({ onError: (error) => toast.show(getErrorMessage(error)) });
+  const toggleLike = useTogglePostLike({ onError: (error) => toast.show(getErrorMessage(error)) });
   const openPost = useOpenPost();
   // 홈 탭이 맨 위에 있고 앱이 앞에 있을 때만 재생한다. 글 상세, 다른 탭, 시트가 덮으면 멈춘다
   const focused = useIsFocused();

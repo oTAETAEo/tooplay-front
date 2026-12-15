@@ -6,6 +6,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/shared/api/client';
+import { useTogglePostLike } from '@/shared/entities/post';
 import { getErrorMessage } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
 import { openPostComments, openPostMenu } from '@/shared/lib/post-routes';
@@ -29,7 +30,7 @@ import { ChannelChart } from './components/channel-chart';
 import { DetailSheet, type DetailSheetHandle } from './components/detail-sheet';
 import { hasHero, PostHero } from './components/post-hero';
 import { StatGrid } from './components/stat-grid';
-import { useRecordView, usePostDetail, useToggleDetailLike } from './queries';
+import { useCachedPostFallbackMap, usePostDetail, useRecordView } from './queries';
 import type { PostDetail } from './types';
 import { useAfterTransition, useStaggeredCount } from './use-deferred-render';
 import { ChartCursorProvider } from './chart-cursor';
@@ -50,11 +51,8 @@ const HEADER_GAP = 6;
 
 type PostDetailScreenProps = {
   postId: number;
-  /** 좋아요가 바뀔 때(실패해서 되돌릴 때도) 부른다. 피드 캐시는 라우트 파일이 이어 준다 */
-  onLikedChange?: (postId: number, liked: boolean) => void;
   /**
-   * 상세 API가 지도를 주지 않을 때 대신 그릴 경로. 서버는 자세한 경로가 없는 옛 글에 상세 지도를 비워 주지만,
-   * 피드에는 같은 글의 경로가 있다. 피드 캐시는 라우트 파일이 꺼내 준다
+   * 상세 API가 지도를 주지 않을 때 대신 그릴 경로. 넘기지 않으면 이미 받아 둔 피드 캐시에서 찾는다
    */
   fallbackMap?: PostDetail['map'];
   /** 글이 다 들어온 뒤 그 위에 댓글 시트를 한 번 띄운다(댓글 알림으로 열 때) */
@@ -69,8 +67,7 @@ type PostDetailScreenProps = {
  */
 export function PostDetailScreen({
   postId,
-  onLikedChange,
-  fallbackMap = null,
+  fallbackMap,
   openComments = false,
   onBack,
 }: PostDetailScreenProps) {
@@ -94,12 +91,13 @@ export function PostDetailScreen({
   const [chartScrubbing, setChartScrubbing] = useState(false);
 
   const detail = usePostDetail(postId);
+  const cachedFallbackMap = useCachedPostFallbackMap(postId);
+  const resolvedFallbackMap = fallbackMap ?? cachedFallbackMap;
   useRecordView(postId);
   // 메뉴 시트에서 이 글을 아카이브하거나 지우면 시트가 닫힌 뒤 이 화면도 닫는다
   useLeaveWhenPostRemoved(postId, onBack);
-  const toggleLike = useToggleDetailLike({
+  const toggleLike = useTogglePostLike({
     onError: (error) => toast.show(getErrorMessage(error)),
-    onLikedChange,
   });
 
   // 머리 줄이 없는 화면이라 불러오는 중이나 에러 화면에도 뒤로 가기 버튼을 겹쳐 둔다
@@ -140,8 +138,8 @@ export function PostDetailScreen({
 
   const received = detail.data;
   const post =
-    received && !received.map?.encoded_polyline && fallbackMap
-      ? { ...received, map: fallbackMap }
+    received && !received.map?.encoded_polyline && resolvedFallbackMap
+      ? { ...received, map: resolvedFallbackMap }
       : received;
   // 그래프는 무거워(개발 빌드에서 다섯 개에 1초 넘게) 첫 그리기에 넣으면 화면이 늦게 넘어간다.
   // 화면이 다 들어온 뒤 한 프레임에 하나씩 그린다

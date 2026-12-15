@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { ApiError } from '@/shared/api/client';
-import { subscribePostRemovals } from '@/shared/api/post-removal';
+import { subscribePostRemovals } from '@/shared/entities/post';
 
 import { archivePost, deletePost } from './api';
 import { useArchivePost, useDeletePostPermanently } from './queries';

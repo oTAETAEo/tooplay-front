@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
 import { ApiError } from '@/shared/api/client';
-import { notifyPostRemoved } from '@/shared/api/post-removal';
+import { notifyPostRemoved, registerPostCache } from '@/shared/entities/post';
 import { colors } from '@/shared/theme';
 import { setupI18n } from '@/shared/i18n';
 import { getMapboxConfig } from '@/shared/lib/mapbox';
@@ -78,22 +78,25 @@ beforeEach(() => {
   mockGetPostDetail.mockReset();
   mockRecordPostView.mockResolvedValue(undefined as never);
 });
-afterEach(() => queryClient.clear());
+const unregisters: (() => void)[] = [];
+afterEach(() => {
+  unregisters.splice(0).forEach((fn) => fn());
+  queryClient.clear();
+});
 
 async function renderScreen(
   onLikedChange = jest.fn(),
   onBack = jest.fn(),
   { openComments = false } = {},
 ) {
-  await render(
-    <PostDetailScreen
-      postId={1}
-      onLikedChange={onLikedChange}
-      onBack={onBack}
-      openComments={openComments}
-    />,
-    { wrapper },
+  unregisters.push(
+    registerPostCache({
+      setLiked: (_qc, postId, liked) => onLikedChange(postId, liked),
+    }),
   );
+  await render(<PostDetailScreen postId={1} onBack={onBack} openComments={openComments} />, {
+    wrapper,
+  });
   return { onLikedChange, onBack };
 }
 

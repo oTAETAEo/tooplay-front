@@ -4,14 +4,12 @@ import {
   useQuery,
   useQueryClient,
   type InfiniteData,
-  type QueryClient,
 } from '@tanstack/react-query';
 
 import { followListKeys, followUser, unfollowUser } from '@/shared/api/follow';
 import { meKeys } from '@/shared/api/me';
-import { subscribePostEdits } from '@/shared/api/post-edit-events';
-import { subscribePostRemovals } from '@/shared/api/post-removal';
 import { userKeys } from '@/shared/api/user';
+import { registerPostCache } from '@/shared/entities/post';
 
 import {
   getMyProfileGrid,
@@ -133,12 +131,8 @@ export function useToggleUserFollow(
   });
 }
 
-/**
- * 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 내 프로필 전체·쇽 격자에서 뺀다.
- * 머리의 글 수도 바뀌니 내 정보를 다시 받게 한다.
- */
-export function connectProfileToPostRemovals(queryClient: QueryClient): () => void {
-  return subscribePostRemovals((postId) => {
+registerPostCache({
+  removePost: (queryClient, postId) => {
     queryClient.setQueriesData<InfiniteData<ProfileGridPage, string | undefined>>(
       { queryKey: profileKeys.grids() },
       (data) =>
@@ -151,12 +145,8 @@ export function connectProfileToPostRemovals(queryClient: QueryClient): () => vo
         },
     );
     queryClient.invalidateQueries({ queryKey: meKeys.me() });
-  });
-}
-
-/** 앱 시작 때 한 번 불러, 고친 글의 썸네일·쇽 여부가 맞게 내 전체·쇽 격자를 다시 받는다 */
-export function connectProfileToPostEdits(queryClient: QueryClient): () => void {
-  return subscribePostEdits(() => {
+  },
+  invalidatePost: (queryClient) => {
     queryClient.invalidateQueries({ queryKey: profileKeys.grids() });
-  });
-}
+  },
+});

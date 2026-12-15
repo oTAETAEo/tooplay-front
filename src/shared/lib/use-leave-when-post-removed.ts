@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
-import { subscribePostRemovals } from '@/shared/api/post-removal';
+import { subscribePostRemovals } from '@/shared/entities/post';
 
 /**
  * 보고 있는 글을 아카이브하거나 지우면 화면을 닫는다(글 상세). 메뉴 시트가 위에 떠 있는 동안에는 기다렸다가

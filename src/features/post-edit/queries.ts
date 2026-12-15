@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { notifyPostEdited } from '@/shared/api/post-edit-events';
 import { trackPostProcessing } from '@/shared/api/post-processing';
 import { uploadFileToUrl } from '@/shared/api/upload';
+import { syncPostEdited } from '@/shared/entities/post';
 
 import { getPostEdit, getPostWorkout, requestMediaUploadUrls, savePostEdit } from './api';
 import { toEditRequest, type PostEditFormValues } from './edit-form';
@@ -112,7 +112,7 @@ export function useSavePostEdit(postId: number) {
     onSuccess: ({ hasNewMedia }) => {
       queryClient.removeQueries({ queryKey: postEditKeys.edit(postId) });
       if (hasNewMedia) trackPostProcessing(postId);
-      else notifyPostEdited(postId);
+      else syncPostEdited(queryClient, postId);
     },
   });
 }

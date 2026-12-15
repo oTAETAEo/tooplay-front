@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { notifyPostRemoved } from '@/shared/api/post-removal';
+import { notifyPostRemoved } from '@/shared/entities/post';
 
 import { useLeaveWhenPostRemoved } from './use-leave-when-post-removed';
 

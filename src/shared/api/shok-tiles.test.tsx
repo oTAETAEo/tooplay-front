@@ -1,19 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { notifyPostEdited } from './post-edit-events';
 import type { ReactNode } from 'react';
 
+import { syncPostEdited, syncPostRemoved } from '@/shared/entities/post';
+
 import { api } from './client';
-import { notifyPostRemoved } from './post-removal';
 import {
-  connectShokTilesToPostRemovals,
   getShokExplore,
   isSearchableKeyword,
   searchShoks,
   shokTileKeys,
   shokTileKeysFor,
   useShokTiles,
-  connectShokTilesToPostEdits,
 } from './shok-tiles';
 
 jest.mock('./client', () => ({ api: { get: jest.fn() } }));
@@ -95,15 +93,13 @@ describe('useShokTiles', () => {
   });
 });
 
-describe('connectShokTilesToPostRemovals', () => {
+describe('syncPostRemoved (쇽 격자 어댑터)', () => {
   test('아카이브하거나 지운 글을 둘러보기와 검색 격자에서 뺀다', () => {
     const page = { posts: [tile(1), tile(2)], nextCursor: null, hasNext: false };
     client.setQueryData(shokTileKeys.explore(), { pages: [page], pageParams: [undefined] });
     client.setQueryData(shokTileKeys.search('run'), { pages: [page], pageParams: [undefined] });
-    const disconnect = connectShokTilesToPostRemovals(client);
 
-    notifyPostRemoved(1);
-    disconnect();
+    syncPostRemoved(client, 1);
 
     for (const key of [shokTileKeys.explore(), shokTileKeys.search('run')]) {
       const data = client.getQueryData<{ pages: { posts: { postId: number }[] }[] }>(key);
@@ -112,18 +108,14 @@ describe('connectShokTilesToPostRemovals', () => {
   });
 });
 
-describe('connectShokTilesToPostEdits', () => {
-  test('글을 고쳤다는 알림을 받으면 모든 쇽 격자를 다시 받는다', () => {
-    const client = new QueryClient();
-    const invalidate = jest.spyOn(client, 'invalidateQueries');
-    const disconnect = connectShokTilesToPostEdits(client);
+describe('syncPostEdited (쇽 격자 어댑터)', () => {
+  test('글을 고치면 모든 쇽 격자를 무효화한다', () => {
+    const localClient = new QueryClient();
+    const invalidate = jest.spyOn(localClient, 'invalidateQueries');
 
-    notifyPostEdited(1);
-    disconnect();
-    notifyPostEdited(2);
+    syncPostEdited(localClient, 1);
 
-    expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: shokTileKeys.all });
-    client.clear();
+    localClient.clear();
   });
 });

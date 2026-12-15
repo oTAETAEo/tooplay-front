@@ -8,11 +8,14 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import { likePost, recordPostView, unlikePost } from '@/shared/api/post-actions';
-import { withCommentDelta, withLike } from '@/shared/lib/post-social';
-import { followUser, subscribeFollowChanges, unfollowUser } from '@/shared/api/follow';
-import { subscribePostEdits } from '@/shared/api/post-edit-events';
-import { subscribePostRemovals } from '@/shared/api/post-removal';
+import { followUser, unfollowUser } from '@/shared/api/follow';
+import { recordPostView } from '@/shared/api/post-actions';
+import {
+  registerPostCache,
+  syncPostAuthorFollowing,
+  withCommentDelta,
+  withLike,
+} from '@/shared/entities/post';
 
 import { getShokFeed, getShokPost } from './api';
 import type { ShokFeedPage, ShokPost, ShokPostSocial } from './types';
@@ -109,39 +112,6 @@ function setFollowing(queryClient: QueryClient, userId: number, following: boole
   );
 }
 
-/**
- * 앱 시작 때 한 번 불러, 프로필이나 팔로우 목록에서 바꾼 팔로우를 쇽 목록과 단건 글의 팔로우 버튼에 맞춘다.
- * 맞추지 않으면 돌아왔을 때 버튼이 그대로라 다시 누르면 서버가 '이미 팔로우한 사용자'로 거절한다.
- * 쇽에서 누른 팔로우도 알림이 오지만 이미 바꾼 값과 같아 그대로다. 돌려준 함수를 부르면 그만 듣는다.
- */
-export function connectShokToFollowChanges(queryClient: QueryClient): () => void {
-  return subscribeFollowChanges((userId, following) =>
-    setFollowing(queryClient, userId, following),
-  );
-}
-
-type ToggleLike = { postId: number; liked: boolean };
-
-/**
- * 좋아요 누르기/취소. 누르자마자 화면에 반영하고(낙관적 업데이트), 서버가 실패하면 그 동작만 되돌린다.
- * 성공해도 목록을 다시 받지 않는다(무작위 순서라 다시 받으면 보던 글이 바뀐다).
- */
-export function useToggleShokLike({ onError }: { onError?: (error: unknown) => void } = {}) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ postId, liked }: ToggleLike) => (liked ? likePost(postId) : unlikePost(postId)),
-    onMutate: async ({ postId, liked }) => {
-      await cancelShokQueries(queryClient);
-      setLiked(queryClient, postId, liked);
-    },
-    onError: (error, { postId, liked }) => {
-      setLiked(queryClient, postId, !liked);
-      onError?.(error);
-    },
-  });
-}
-
 type ToggleFollow = { userId: number; following: boolean };
 
 /**
@@ -156,30 +126,26 @@ export function useToggleFollow({ onError }: { onError?: (error: unknown) => voi
       following ? followUser(userId) : unfollowUser(userId),
     onMutate: async ({ userId, following }) => {
       await cancelShokQueries(queryClient);
-      setFollowing(queryClient, userId, following);
+      syncPostAuthorFollowing(queryClient, userId, following);
     },
     onError: (error, { userId, following }) => {
-      setFollowing(queryClient, userId, !following);
+      syncPostAuthorFollowing(queryClient, userId, !following);
       onError?.(error);
     },
   });
 }
 
-/**
- * 댓글을 쓰거나 지운 뒤 쇽에 보이는 그 글의 댓글 수를 맞춘다.
- * 댓글 시트(다른 기능)는 이 파일을 import하지 않고, 라우트 파일이 이 함수를 이어 준다.
- */
-export function adjustShokCommentCount(queryClient: QueryClient, postId: number, delta: 1 | -1) {
-  updateSocial(
-    queryClient,
-    (post) => post.id === postId,
-    (social) => withCommentDelta(social, delta),
-  );
-}
-
-/** 앱 시작 때 한 번 불러, 아카이브하거나 지운 글을 쇽 목록과 단건 캐시에서 뺀다. */
-export function connectShokToPostRemovals(queryClient: QueryClient): () => void {
-  return subscribePostRemovals((postId) => {
+registerPostCache({
+  cancelQueries: (queryClient) => cancelShokQueries(queryClient),
+  setLiked,
+  adjustCommentCount: (queryClient, postId, delta) => {
+    updateSocial(
+      queryClient,
+      (post) => post.id === postId,
+      (social) => withCommentDelta(social, delta),
+    );
+  },
+  removePost: (queryClient, postId) => {
     queryClient.setQueryData<FeedData>(shokKeys.feed(), (data) => {
       if (!data) return data;
       return {
@@ -191,13 +157,10 @@ export function connectShokToPostRemovals(queryClient: QueryClient): () => void 
       };
     });
     queryClient.removeQueries({ queryKey: shokKeys.post(postId), exact: true });
-  });
-}
-
-/** 앱 시작 때 한 번 불러, 고친 글(제목, 미디어, 쇽 공개 여부)이 쇽 피드와 단건에 보이게 다시 받는다 */
-export function connectShokToPostEdits(queryClient: QueryClient): () => void {
-  return subscribePostEdits((postId) => {
+  },
+  invalidatePost: (queryClient, postId) => {
     queryClient.invalidateQueries({ queryKey: shokKeys.feed() });
     queryClient.invalidateQueries({ queryKey: shokKeys.post(postId), exact: true });
-  });
-}
+  },
+  setAuthorFollowing: setFollowing,
+});
