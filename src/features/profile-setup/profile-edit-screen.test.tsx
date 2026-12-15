@@ -167,7 +167,9 @@ describe('ProfileEditScreen', () => {
     mockPermission.mockResolvedValue('granted');
     mockLaunch.mockResolvedValue({
       canceled: false,
-      assets: [{ uri: 'file:///new.jpg', width: 10, height: 10, mimeType: 'image/jpeg' }],
+      assets: [
+        { uri: 'file:///new.jpg', fileSize: 100, width: 10, height: 10, mimeType: 'image/jpeg' },
+      ],
     });
     await renderScreen({ profileImage: null });
     const user = userEvent.setup();
